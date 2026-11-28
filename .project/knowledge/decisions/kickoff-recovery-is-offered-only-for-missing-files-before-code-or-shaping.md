@@ -32,3 +32,20 @@ copy-to-root the bundle's own README stays.
 
 ## References
 - `.claude/skills/project-kickoff/SKILL.md`, `.claude/skills/setup/SKILL.md` (Step 0), `SETUP.md` (Step 4)
+
+## The interview contract and its no-gos (kept from the pitch)
+
+- Ask purpose, users, success and non-goals before technology. Required: purpose, users, one behavior, non-goals. Every statement is labelled
+  `decided`, `proposed` or `open`; unstated means `open`. With no technology choice there is no `first-version` draft.
+- At most three technology options with one recommendation; unchecked versions are marked unverified. Contradictions are quoted back.
+- No application code, scaffolding tool or install; nothing is shaped, bet, planned or built by the kickoff; no secret is asked for or stored;
+  no document it did not write is overwritten without showing the difference and asking.
+- The command is `project-kickoff` (owner chose the fallback name and skipped the by-hand host check).
+
+## Open limits at close (2026-11-28)
+
+- Behavior was observed with prepared answers, one run each, Claude only. Unrun: `user-does-not-know-the-stack`, `contradictory-requirements`,
+  `definition-to-first-version`, `revise-and-defer`, `copy-to-root-choice`. No live owner run; the command name is unchecked in every host.
+- The final security and recovery wording was not independently re-reviewed.
+- Ordinary setup's Merge view can print a credential already in a project file (older than the kickoff); whether a leftover credential reaches
+  the graph is unverified.

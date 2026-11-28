@@ -1,0 +1,304 @@
+{
+  "schemaVersion": 1,
+  "slug": "04-greenfield-kickoff",
+  "sourceRoot": ".project/pitches/04-greenfield-kickoff",
+  "archivedAt": "2026-11-28T21:30:42.446Z",
+  "files": {
+    "SHIPPED-part-a.md": {
+      "hash": "974534707c98c8e26abdd88c71b0bbbd31ce69342bb57aa39ea73e21ed06c497",
+      "mode": 420
+    },
+    "SHIPPED-part-b1.md": {
+      "hash": "738343943d747261b04086de4a309c375b71c41d682e482651aace67a063480b",
+      "mode": 420
+    },
+    "SHIPPED-part-b2a.md": {
+      "hash": "373cf2b088700a4e153036eb4f4f50cc1dd552ee61f2cf4e2b4a8cda70a87815",
+      "mode": 420
+    },
+    "SHIPPED.md": {
+      "hash": "f428b7fa0ea07cf9d6f1a7685bdcfad8aacad74c3cb36ee16f94fa219e77def3",
+      "mode": 420
+    },
+    "audit-b1-reports/code.md": {
+      "hash": "99466542a613735b319a97d0f58849fec9d2e625ab9e6ff65c2b69c46f1011a2",
+      "mode": 420
+    },
+    "audit-b1-reports/code.prompt.txt": {
+      "hash": "d26ce4f75c83cc840e0116d189273a74524b1836bbf6d9861af20e2f0f12972b",
+      "mode": 420
+    },
+    "audit-b1-reports/cross.md": {
+      "hash": "487776b48f4c0b9776dc7d81d986947357599835d9e13b9286b6281585fa5203",
+      "mode": 420
+    },
+    "audit-b1-reports/cross.prompt.txt": {
+      "hash": "535025ccae86155055fc8b479fdb7730dcd8bce7788bb27eb02df2210d7c68a3",
+      "mode": 420
+    },
+    "audit-b1-reports/eval.md": {
+      "hash": "077942f811e161841f3b7afb163c7f4b4071b116d1157155af999ac68051a853",
+      "mode": 420
+    },
+    "audit-b1-reports/eval.prompt.txt": {
+      "hash": "a8275cea38f8ee7fc29b7f7c9e7fd97a740d0a7fb67ec80a6e6df9d2e11c9cde",
+      "mode": 420
+    },
+    "audit-b1-reports/eval2.md": {
+      "hash": "406abe0e22a969b1121d8ca30a7f2dfd5e8c11509699b412c820cd660570c20c",
+      "mode": 420
+    },
+    "audit-b1-reports/eval2.prompt.txt": {
+      "hash": "67f844385e27dc3614801794c56c6cdf6a9b485295a182fcdccaa28eb4eb158d",
+      "mode": 420
+    },
+    "audit-b1-reports/security.md": {
+      "hash": "ee89fcb7560d27e93b41f10f6add792f5fc18e947cbbdb114e69bbd659e59391",
+      "mode": 420
+    },
+    "audit-b1-reports/security.prompt.txt": {
+      "hash": "f7fc0d5fae65f3cbe58b4a58fb1332884c6613bf1ce569345d1b625eda7c3154",
+      "mode": 420
+    },
+    "audit-b1-reports/security2.md": {
+      "hash": "01193c862d5649935dc4afb8e79493c0669c75c00f69059e176cd95f03ca89fc",
+      "mode": 420
+    },
+    "audit-b1-reports/security2.prompt.txt": {
+      "hash": "dd67e038465bc9ada9e93f8a3ea9fa7b6938efb7779dc0e9db10b69c6fab1576",
+      "mode": 420
+    },
+    "audit-b1-reports/tests.md": {
+      "hash": "1b9ab5172cb94c58ebd0fce37071d9c4ecd0af56a84118b9f48d048a5d32cb95",
+      "mode": 420
+    },
+    "audit-b1-reports/tests.prompt.txt": {
+      "hash": "03e11e10c0087d277e6a411a1064def513e8237d2f657eae39b149e3aa5b3bcf",
+      "mode": 420
+    },
+    "audit-b1-reports/tests2.md": {
+      "hash": "88fedd692555a9de5f4633f4343e2c2e189dd6ee8463ea50958bb818ea0b037e",
+      "mode": 420
+    },
+    "audit-b1-reports/tests2.prompt.txt": {
+      "hash": "a43ecbe387ccafb8e391570b4d31b08085b3c6e4c1f5a4d444caf5cb2c330d96",
+      "mode": 420
+    },
+    "audit-b1.md": {
+      "hash": "7d416ec7814894e3bbefc4ab80673d48fc6b289e88377897e18132afcd00a71d",
+      "mode": 420
+    },
+    "audit-b2a-reports/code.md": {
+      "hash": "0ce540850a088911d3be0a26eb8f291cc257f2b37a578d6471735d3093e102cd",
+      "mode": 420
+    },
+    "audit-b2a-reports/cross.md": {
+      "hash": "76c7ebb724ac3af4597d9795dea674f71ac0a0040eafd6aab9b49f204a4b0a19",
+      "mode": 420
+    },
+    "audit-b2a-reports/security-recheck.md": {
+      "hash": "717e55c41c73e87ac911e0ffaf5cb78c6695246846f9020c8d18332ffebbeec3",
+      "mode": 420
+    },
+    "audit-b2a-reports/security.md": {
+      "hash": "a5a9f0ed6d24d0813346278a423c6c9b154794150d72c57337313e50144ead02",
+      "mode": 420
+    },
+    "audit-b2a-reports/tests.md": {
+      "hash": "ed101731e6529c7ef8d268e5216829394bb6f78e6c7b4fafe50e1522b0e19572",
+      "mode": 420
+    },
+    "audit-b2a.md": {
+      "hash": "312fb8fc5d66fecdbb985acdde59cd493be8a6cdba60233bc23d260484fa7d57",
+      "mode": 420
+    },
+    "audit-reports/code.md": {
+      "hash": "24eba93bbcb15ff1f429233d405aa2e9565245bac3e97e45a713120681dc8a4c",
+      "mode": 420
+    },
+    "audit-reports/code.prompt.txt": {
+      "hash": "05bcd2dbd765b9de0115f06022007870c4a9745c91b7cea0a1cc0b9e933635fc",
+      "mode": 420
+    },
+    "audit-reports/code2.md": {
+      "hash": "37023f588bbd1bf0abd49e5be30d09c554e8ff30e76afdce120b5c3eea5c80de",
+      "mode": 420
+    },
+    "audit-reports/code2.prompt.txt": {
+      "hash": "e6724dc9edfd8f457f840cb89ea9b4a190f4f5b4e62b3b86882529783f4261f9",
+      "mode": 420
+    },
+    "audit-reports/cross.md": {
+      "hash": "76e2bbbc2ecc300c084894d5f5c8e8554a1939c96844cddead62d06e518eebd8",
+      "mode": 420
+    },
+    "audit-reports/cross.prompt.txt": {
+      "hash": "0460104ce7ae97f0d473060bce250c9fe1e75bcc0f96f1fc598182cd6a640f2d",
+      "mode": 420
+    },
+    "audit-reports/eval.md": {
+      "hash": "b955d95f54e2ece8efcf6d81726ca897cc78bda7714fa78091ceede6a0aa2822",
+      "mode": 420
+    },
+    "audit-reports/eval.prompt.txt": {
+      "hash": "b845ea3af42d4e4d37c4de1650d3815c695e20dd67501004a0ea817387aee0b9",
+      "mode": 420
+    },
+    "audit-reports/security.md": {
+      "hash": "f972917318b17989af47e79a77a12c2bd31f78982cc1496667fda27019895307",
+      "mode": 420
+    },
+    "audit-reports/security.prompt.txt": {
+      "hash": "f18af0aa5913ee1cdc705015938d4525c7f913a9fab1ae74374d0e24658f41b9",
+      "mode": 420
+    },
+    "audit-reports/security2.md": {
+      "hash": "f5ff69c3f68d5f96cd72d7aa623c42b661ecf1b4c24a7ec9c279380755569548",
+      "mode": 420
+    },
+    "audit-reports/security2.prompt.txt": {
+      "hash": "333e4c2a5bb7e64fb544124b91083de7b2ec17a618cbd4c55bd1bf21c2aaf0e8",
+      "mode": 420
+    },
+    "audit-reports/security3.md": {
+      "hash": "f6c935bf1d68a7968be82fb374a2e0835614ea0a5b23275ab7ca20f6f9894918",
+      "mode": 420
+    },
+    "audit-reports/security3.prompt.txt": {
+      "hash": "5c173e33a29d896c005741886141d9e0ee2a252bec104f4aa9bcfa3f12875d00",
+      "mode": 420
+    },
+    "audit-reports/security4.md": {
+      "hash": "d9fb20933d3e38a929546df58bb27c88d40a645a8fbb6a87049eeb946ff61f61",
+      "mode": 420
+    },
+    "audit-reports/security4.prompt.txt": {
+      "hash": "942b65578c69b4b7e3984681ebd13d61b671e868e81931e391ca0e6278f86ffe",
+      "mode": 420
+    },
+    "audit-reports/tests.md": {
+      "hash": "3c443dd831115dff24e0df53b9644c70b89ef4258d3269b56f10c13ac62cd5a0",
+      "mode": 420
+    },
+    "audit-reports/tests.prompt.txt": {
+      "hash": "76b891e18a9fbf8ea5af5a8016f05431182a8c9d24e2a5117941f83962887ab6",
+      "mode": 420
+    },
+    "audit.md": {
+      "hash": "08e6f1f8ba1903e79583442608c45ccfc41bc72d126421bbe5e500d03f3034fb",
+      "mode": 420
+    },
+    "build/a1-brief.md": {
+      "hash": "dfefdf8b22318cbf92422d8aa300f2c00151650107325aebaa9a7acf5f785b6a",
+      "mode": 420
+    },
+    "build/a2-brief.md": {
+      "hash": "2521b24cca38048a6a3290d4a564e6a976f287d580b343c18de3ad5d6f8f0600",
+      "mode": 420
+    },
+    "build/b1-s1-brief.md": {
+      "hash": "3c5eae478bee4710f57c152a4b0c5c4f1493863f57931eac56a08798f69eeeae",
+      "mode": 420
+    },
+    "build/b1-s2-brief.md": {
+      "hash": "fc566539477e77455d1cf11144d1d4333989a225271019f1829b357c228a94ac",
+      "mode": 420
+    },
+    "build/b2a-s1-brief.md": {
+      "hash": "2aeb86f77e2bee596e5fd498a6ba53ff99f7108d7cac11b817376751fefb17fb",
+      "mode": 420
+    },
+    "build/b2a-s2-brief.md": {
+      "hash": "3b93f416670da3743542d845ff98079585080faf72d850b6085e47cf65bbc6c0",
+      "mode": 420
+    },
+    "critique/b2-appetite-auditor.md": {
+      "hash": "db6a8c521663f7b8b4ff93b19913f8caaca0df2d8879d05aaa1cfadbcfae4e2f",
+      "mode": 420
+    },
+    "critique/b2-cross-pitch-projector.md": {
+      "hash": "346e935989a4f89b94d782e7def6d34ebb6075b0b05e272ce4d95b326c8c6fcf",
+      "mode": 420
+    },
+    "critique/b2-eval-regression-projector.md": {
+      "hash": "2979f08771396a8ca198d27efe0053a1d5997e20bed2bc37dd8cf05fcdd4b119",
+      "mode": 420
+    },
+    "critique/b2-knowledge-historian.md": {
+      "hash": "75be29d8c903c8bf91d0f3ba006b0c730ebe2fd4da9cadfeb13fc0be38e424eb",
+      "mode": 420
+    },
+    "critique/b2-skeptic.md": {
+      "hash": "4c8617bf41975cc38fad6c5baca042bacdcdb359f04021dd56c3f928fc92480c",
+      "mode": 420
+    },
+    "critique/b2b-appetite-auditor.md": {
+      "hash": "d3f9c2beeedcb06169e21d134c90aff1bb12e30608ab664d61adb50ab6229895",
+      "mode": 420
+    },
+    "critique/b2b-cross-pitch-projector.md": {
+      "hash": "f064263b799bca5ab2eb208111c0915e9201022cbcda6cf70c7e9aa3d14a4066",
+      "mode": 420
+    },
+    "critique/b2b-eval-regression-projector.md": {
+      "hash": "8489d8fccefa3e177624bde807e1060baffbadae699fb3a74a6ffdf88a1e6ee1",
+      "mode": 420
+    },
+    "critique/b2b-knowledge-historian.md": {
+      "hash": "6e69c72d73e62f5688eabb4199ed5e4491e8376075c72892b4b3e9052b4772ef",
+      "mode": 420
+    },
+    "critique/b2b-skeptic.md": {
+      "hash": "5b955c5169471233868e51772ce7ea62f16d14cd0ea8e820b7a1ff7216e6f7dd",
+      "mode": 420
+    },
+    "critique/greenfield-kickoff-appetite-auditor.md": {
+      "hash": "5290c6b7f24f8bc4a61b30aff4d967d9a85777c4d215b8789802ed8f2aea6d38",
+      "mode": 420
+    },
+    "critique/greenfield-kickoff-cross-pitch-projector.md": {
+      "hash": "299200d1ff0a82019a3ee2e35a38c2a4d327707c104be4050f0b87603abe015f",
+      "mode": 420
+    },
+    "critique/greenfield-kickoff-eval-regression-projector.md": {
+      "hash": "b549f063407eb5bb3571e2278ff602f7b72326dac70f4f76a420a22424763d5c",
+      "mode": 420
+    },
+    "critique/greenfield-kickoff-knowledge-historian.md": {
+      "hash": "cb03c15fab8812175fd3839a5a864962d7edcfd59abccb3de981d815142342ed",
+      "mode": 420
+    },
+    "critique/greenfield-kickoff-skeptic.md": {
+      "hash": "c1c727a493f3af1e434bddcfeeccbe318480f032998e8fef47a1a59ac8d3c1bf",
+      "mode": 420
+    },
+    "deviations.md": {
+      "hash": "776fe3490242aa7730638b640ec9ed3555fba3cbf766e0cdf6db593691002728",
+      "mode": 420
+    },
+    "hill.md": {
+      "hash": "04b905e60ee3326e7a82a97c3a0192cdc6b09b70369c4d16b82a78665c748cef",
+      "mode": 420
+    },
+    "log.md": {
+      "hash": "3778297bf3e239745718d58ddf4865bad6ac8db25bd0f35f5a7fa962031caa4c",
+      "mode": 420
+    },
+    "pitch.md": {
+      "hash": "e1507b4f461fe9b091b06ef6dfeb760d32d203403b589b5c4ce38c6fe5c3ad54",
+      "mode": 420
+    },
+    "plan-b1.md": {
+      "hash": "ab9cd643659ad698833b66f11e02b0250dce2af4c62f2e768221d40e09fd74c2",
+      "mode": 420
+    },
+    "plan-b2a.md": {
+      "hash": "a93d607cd9bffe277e5cf921d5907eb93fbf2e42bf5ae2fe3222737d033088d9",
+      "mode": 420
+    },
+    "plan.md": {
+      "hash": "5732662a5b3b6503d641a677ef2057ef540af883ea90bfa60d62a3575dac9cf8",
+      "mode": 420
+    }
+  }
+}

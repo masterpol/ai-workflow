@@ -28,4 +28,5 @@ already recovers an interrupted publication from the definition.
 - A resumed copy-to-root run loses the unrecorded New project choice.
 - Evidence needs the model's actual tool inputs, not only files and replies.
 
-The eval cases marked cut in `.project/evals/datasets/greenfield-kickoff.json` and the critique reports are the starting point.
+Start from the eval cases marked cut in `.project/evals/datasets/greenfield-kickoff.json`. The critique reports (`critique/b2b-*.md`) are in
+the pitch's recovery archive under `.project/compaction/archives/` once it is compacted.

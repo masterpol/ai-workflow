@@ -14,7 +14,7 @@ Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 
 - **01** review-bench-hardening: shipped 2026-11-26 (v2.58.1).
 - **02** workspace-slim: shipped 2026-11-26 (v2.59.1).
 - **03** knowledge-distill: passed and parked 2026-11-27 (see Parked pitches).
-- **04** greenfield-kickoff: closed 2026-11-28 (A v2.60.0, B1 v2.61.0, B2a v2.63.0; saved draft and resume cut). Uncommitted records on `feat/greenfield-kickoff-b2a`.
+- **04** greenfield-kickoff: closed 2026-11-28 (A v2.60.0, B1 v2.61.0, B2a v2.63.0; saved draft and resume cut). Compacted; see `records/shipped/04-greenfield-kickoff.md`.
 - **05** workspace-recovery: Real file removal with Git-backed restore; the riskiest, builds on what 02 reports.
 - **06** workflow-v3-rollout: Sync installed projects to a pinned release, so it follows the next version.
 - **07** archify-local-library: Enforce `.gitignore` rules for installed skill packages so Archify stays local instance data instead of tracked source.
@@ -26,10 +26,10 @@ Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 
 ## Recent ships (last 5)
 | Pitch | Shipped | Notes |
 |-------|---------|-------|
-| greenfield-kickoff part B2a | 2026-11-28 | v2.63.0. New `/project-kickoff` interview and recovery; instructions only. Five new-interview behavior cases unrun, no live owner run, command name unchecked. See `pitches/04-greenfield-kickoff/SHIPPED-part-b2a.md` and `runs/2026-11-28-greenfield-kickoff-part-b2a.md`. Pitch 04 is closed; saved draft and resume were cut. |
+| greenfield-kickoff part B2a | 2026-11-28 | v2.63.0. New `/project-kickoff` interview and recovery; instructions only. Five new-interview behavior cases unrun, no live owner run, command name unchecked. See `records/shipped/04-greenfield-kickoff.md` and `runs/2026-11-28-greenfield-kickoff-part-b2a.md`. Pitch 04 is closed; saved draft and resume were cut. |
 | fix-bun-project-preload | 2026-11-27 | v2.62.0. Read-only checks no longer run a project's code through Bun, its Graphify script or OpenCode plugins; Bun skips parse checks. Open: `doctor --fix` follows template symlinks. Draft PR #18, not merged. See `records/shipped/fix-bun-project-preload.md` and `runs/2026-11-27-fix-bun-project-preload.md`. |
-| greenfield-kickoff part B1 | 2026-11-27 | v2.61.0. Folder-in-project setup tells new from existing; starter-only asks. Copy-to-root still reports `unclear`; no live owner run. See `pitches/04-greenfield-kickoff/SHIPPED-part-b1.md` and `runs/2026-11-27-greenfield-kickoff-part-b1.md`. |
-| greenfield-kickoff part A | 2026-11-27 | v2.60.0. Read-only project-state check and setup routing; install routes report `unclear`. **Shipped by owner override with a security high open (Bun preload); run `/fix` next.** See `pitches/04-greenfield-kickoff/SHIPPED-part-a.md` and `runs/2026-11-27-greenfield-kickoff-part-a.md`. |
+| greenfield-kickoff part B1 | 2026-11-27 | v2.61.0. Folder-in-project setup tells new from existing; starter-only asks. Copy-to-root still reports `unclear`; no live owner run. See `records/shipped/04-greenfield-kickoff.md` and `runs/2026-11-27-greenfield-kickoff-part-b1.md`. |
+| greenfield-kickoff part A | 2026-11-27 | v2.60.0. Read-only project-state check and setup routing; install routes report `unclear`. **Shipped by owner override with a security high open (Bun preload); run `/fix` next.** See `records/shipped/04-greenfield-kickoff.md` and `runs/2026-11-27-greenfield-kickoff-part-a.md`. |
 | fix-install-inherits-bundle-identity | 2026-11-27 | v2.59.3. A new install that keeps the bundle's project specifics now fails setup validation; linked entry files now fail too. Verifier 2,471 pass, three skips. See `records/shipped/fix-install-inherits-bundle-identity.md` and `runs/2026-11-27-fix-install-inherits-bundle-identity.md`. |
 
 ## Open rabbit holes across active pitches
