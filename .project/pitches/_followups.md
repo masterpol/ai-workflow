@@ -794,3 +794,9 @@ Moved to the `01-review-bench-hardening` pitch, shipped and compacted ([record](
 - **Pitch 07** (note): check that the kickoff's recovery inventory recognises installed skill packages.
 - **Copy-to-root keeps the bundle's README** (low): the kickoff never changes an existing README, so the project keeps this bundle's description.
 - **Saved kickoff draft and resume** (cut from pitch 04 on 2026-11-28; revisit only if lost interviews become a real complaint): needs a lock for safe saving and discard, a Git ignore for the draft, a rule for cleanup ownership, the copy-to-root route choice across sessions, and tool-input evidence. See `knowledge/decisions/greenfield-kickoff-ships-without-a-saved-draft.md`.
+
+## From workspace-local-data (2026-11-28)
+
+- **Local-view presentation** (low): links and pipes show as `file`; a missed Git-tracked entry shows another cautious note; the local name-sanitiser test would pass some weaker sanitisers.
+- **Unreviewed last fix** (low): the unfinished-`.opencode` condition has a test but no independent review.
+- **Clearing local data** (only if wanted, new pitch): nothing is proven safe to clear. Largest here: eval runs, graph cache and dated graph backups.

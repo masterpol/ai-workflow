@@ -3,7 +3,7 @@ id: workspace-report-reads-and-never-acts
 type: decision
 status: accepted
 created: 2026-11-27
-updated: 2026-11-27
+updated: 2026-11-28
 tags: [workspace, reports, git, knowledge-index, workflow-tooling]
 related: [changing-a-shipped-template-or-skill-has-hidden-consumers, git-against-a-workers-tree-runs-worker-code-unless-every-command-is-guarded, a-report-over-an-untrusted-tree-runs-only-bundle-code]
 source: workspace-slim
@@ -29,3 +29,12 @@ program on the tested routes. `knowledge/index.md` no longer repeats the tag ind
 - Cycle 1 security review was not independent; cycle 2 re-checked security only. Git 2.54.0 on macOS; not run on Windows.
 - Read-only observation of installed projects (2026-11-26): totals matched an independent count; two of them tracked installed skill packages.
 - Rollback: revert the index, `tagIndex`, skill and README changes together, keep the added template hash, and rebuild the graph.
+
+## The local view (2026-11-28, 2.64.0)
+- `--local` shows one level of selected local folders with sizes, dates and a fixed note taken from folder names. It deletes nothing and **no
+  note says an entry can be made again** (owner, after the audit; see [[a-git-listing-can-miss-tracked-files-so-it-cannot-prove-a-file-untracked]]).
+- A listed folder the walk cannot reach shows as `incomplete`; it may or may not exist.
+- Dropped goal: removing tracked recovery archives. Measured: 7.8 MB tracked, Git history unchanged by removal, graph already ignores them.
+  The bulk is untracked local data. Measured in this checkout only.
+- `cache/semantic*` holds results that cost model calls to rebuild (read of graphify 0.9.80). Dated graph folders are that tool's backups;
+  `GRAPHIFY_NO_BACKUP=1` turns them off.

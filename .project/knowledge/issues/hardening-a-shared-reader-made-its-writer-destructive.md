@@ -2,7 +2,7 @@
 id: hardening-a-shared-reader-made-its-writer-destructive
 type: issue
 created: 2026-09-25
-updated: 2026-09-25
+updated: 2026-11-28
 tags: [regression, symlinks, data-loss, shared-helpers, audit]
 related: [a-report-over-an-untrusted-tree-runs-only-bundle-code, resolve-before-matching-a-protected-path-allowlist, a-gate-must-not-trust-its-own-author]
 source: project-state-report
@@ -43,3 +43,7 @@ replaces the file via `wx` temp file + rename, which replaces the path instead o
 - Re-review the fix, not only the finding: schedule a narrow re-check of each hardening change.
 - Test the writer with the same hostile shape the reader now refuses.
 - Related: [[a-report-over-an-untrusted-tree-runs-only-bundle-code]], [[a-gate-must-not-trust-its-own-author]].
+
+## Later evidence (2026-11-28, workspace-local-data)
+The same "refused read as absent" shape in a report: an empty-group filter written to hide a folder with no dependencies also hid one the walk
+could not read. It was found at the last audit cycle, after an earlier finding of the same rule. Filter on "empty **and** complete".
