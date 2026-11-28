@@ -2,7 +2,7 @@
 id: an-unquoted-test-command-variable-fails-silently-under-zsh
 type: issue
 created: 2026-10-20
-updated: 2026-10-20
+updated: 2026-11-28
 tags: [workflow-tooling, shell, zsh, testing, evidence]
 related: [a-local-workflow-env-file-changes-which-runner-path-tests-spawn, an-unbounded-mutation-run-hangs-on-a-mutant-that-removes-a-stall-guard]
 source: workflow-usage-state
@@ -23,3 +23,9 @@ Run exit commands under `bash -c '…'`, and treat a result that returns in mill
 ## Prevention
 
 Evidence pasted from a test command must include its `ℹ tests/pass/fail` lines; absence is a failure of the check.
+
+## Later evidence (2026-11-28, greenfield-kickoff B2a)
+
+It happened again, although this card existed: `T="node … --test"` then `$T file`. The runs printed nothing, and the missing summary lines were
+read as an output filter problem. Only `exit 127` in a later command showed they never ran. A shell function (`t() { node … --test "$@"; }`)
+avoids it. Build briefs for workers now say the same.

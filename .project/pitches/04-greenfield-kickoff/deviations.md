@@ -20,3 +20,9 @@
 4. **Automatic start:** on one folder-in-project route no entry file is at the root before Step 1, so the person has to ask the tool to read `SETUP.md`. This relies on tools loading only root entry files, which the README's current self-start also assumes; not tested live. The plan sends this to the owner.
 
 **Alternative found by the spike:** run the check from the source folder before Step 1 copies anything, and skip the folder the running script belongs to. In scratch, with a one-line throwaway patch, an empty project reported `empty` and one with code reported `existing`; today's code reports `unclear` for both. Nothing moves, so items 1 to 3 do not arise. Item 4 is unchanged. The input was `git archive` of `HEAD` plus an empty `.project/` in the source folder. The coordinator did not offer this when asking decision 1.
+
+## B2a
+
+- 2026-11-28: the command is `project-kickoff`, not `kickoff` (owner). The plan's owner-assisted host check was skipped; every host is unchecked for the name. An open item at ship.
+- 2026-11-28 (S1 gate): owner added the completion rule and a "Continue with ordinary setup" choice. See the plan's deviations log.
+- 2026-11-28: B2b (saved draft and resume) cut by the owner after its critique. The earlier choice to keep all of B2 is replaced.

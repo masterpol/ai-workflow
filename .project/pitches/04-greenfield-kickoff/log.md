@@ -75,3 +75,52 @@
 - Cause: `opencode debug config` hung while `opencode serve --service`, started during the audit's OpenCode reviewers, held its port. No Orca worker was using it.
 - Fix: `opencode-service.mts free`.
 - Cycle 2 (owner ran `/audit` again): no new defect in the real files; no reviewed file changed.
+
+## 2026-11-28 B2a-S1 build
+
+Orca run `run_453532872913`, one Codex worker (`gpt-6.2-sol`, medium), accepted and released. Seven code and instruction files.
+
+- **Worker evidence (not rerun):** contract tests red before the skill (14 pass, 7 fail, skill missing), and one deleted-rule mutant failing.
+- **Coordinator fix:** the skill stopped for good when a saved draft existed without a definition. The contract only says to leave the draft and
+  say resume is unavailable. It now offers a new interview. The new assertion fails on the old wording (21 tests, 19 pass, 2 fail: the rule and,
+  because only one copy was reverted, the mirror) and passes on the new one.
+- **Coordinator error:** the first rerun kept the test command in a shell variable, which zsh does not split, so the Node runs never ran and
+  printed nothing. Rerun correctly: contract tests 21/21 and project-state tests 63/63, exit 0.
+- **Evidence (coordinator):** `bun test` on the contract file 21 pass; skill 155 lines (limit 300), Cursor copy identical; relations check
+  exit 0; dataset parses; full verifier exit 0 with 2,569 tests, 2,567 pass, 2 skipped, 0 fail; OpenCode port freed.
+- **Checked against source:** the scaffold paths the skill names and the check-manifest keys and limits.
+- **Size:** about 480 changed lines, 7 files plus the dataset (8 of 13 planned).
+- **Open for S2:** the pitch and skill offer recovery when a hand-over is "incomplete or unclear" without defining it.
+
+## 2026-11-28 B2a-S2 build
+
+One Codex worker (`gpt-6.2-sol`, medium), run `run_453532872913`, accepted and released.
+
+- **Coordinator fix:** the worker moved first-time graph setup in `SETUP.md` from Step 3 to Step 6, which also changed setup for existing
+  projects. Step 3 is restored and Step 6 only rebuilds the graph. The new assertion failed first (23 tests, 1 fail), then passed.
+- **Route replay** (Git-built copy of the working tree, 441 files, real index untouched): folder-in-project empty reports `empty`, with
+  `src/app.ts` reports `existing`; copy-to-root reports `unclear`.
+- **Validator check:** two replayed installs with every optional field `open`, one mirrored `CLAUDE.md` and one `@AGENTS.md` import (kept).
+  **Exit unmet as written:** both are INCOMPLETE with one failure, the workflow doctor's `README.md: missing`. With a short README added,
+  both report READY (23 checks). The doctor required it before B2a, and no install step creates one. The Git copy lacks the ignored
+  `.opencode/package.json` (known setup-guide item); it did not fail a check.
+- **Other evidence:** contract tests 23/23 on Node and Bun; project-state 63/63; mirrors identical; no "kickoff not available" text; full
+  verifier exit 0 with 2,571 tests, 2,569 pass, 2 skipped; port freed; `git diff --check` clean.
+- **Size:** 655 changed lines in 12 files plus the eval dataset (13 of 13 planned; limits 15 and 1,500).
+- **Not verified:** no behavior case run, no independent review. The graph files in the diff were rebuilt by the branch-switch hook.
+
+### S2 closed (owner chose option 1)
+
+- Coordinator change: the kickoff offers a short root `README.md` only when none exists; setup expects it at recovery. Dataset case
+  `definition-to-first-version` checks both halves.
+- The first red run of the new assertion was invalid (it looked up a subsection as a section, and so failed with the rule present). After
+  fixing the lookup: without the rule 24 tests, 1 fail on the rule; with it 24/24 on Node and Bun.
+- Install replay repeated from a new Git-built copy, writing the README only because none existed: folder route reports `empty`; both
+  installs (mirrored `CLAUDE.md`, kept import) report READY with 23 checks. The published files were written by a script from the skill's
+  formats, not by a model following the skill.
+- Full verifier exit 0: 2,572 tests, 2,570 pass, 2 skipped, 0 fail. Port freed. Size about 668 changed lines, 13 of 13 planned files.
+
+## 2026-11-28 B2a audit
+
+Three cycles (the cap); see [audit-b2a.md](audit-b2a.md). One must-fix, from behavior: a recovery rerun did not show the saved definition.
+Fixed and the case rerun passed. Coordinator test-harness note: reviewers got planted defects; behavior workers got one user turn at a time.

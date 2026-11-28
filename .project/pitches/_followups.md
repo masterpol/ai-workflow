@@ -785,3 +785,12 @@ Moved to the `01-review-bench-hardening` pitch, shipped and compacted ([record](
 - Tests: the branch used when `deps.proc.versions` is absent; a behavior test that `bun test` keeps project settings; a guard that no workflow code passes `--live-opencode`.
 - Reviewer notes, not rechecked: the doctor starts `python3` and `agent-browser` version checks in the checked folder; a FIFO git hook can hang it; some paths print raw errors; under Bun the Runtime boundary row says "0 unparsed" for a text scan.
 - `pitch-compress.mts write-done-work` takes the date only from `Shipped:` or `Date:`; a record that says `Shipped 2026-11-26` silently gets the current UTC date (found while compacting two pitches). Fail instead of falling back.
+
+## From greenfield-kickoff B2a audit (2026-11-28)
+
+- **Ordinary setup can print a credential already in a project file** (medium, static; older than B2a): its Merge view shows current content beside new results. Give it the kickoff's omission rule.
+- **A credential left in a file may reach the graph** (low, unverified): setup rebuilds the graph after the kickoff asks the owner to remove it. Check what `graph.json` keeps from document text.
+- **Unrun B2a behavior cases** (medium): five B2a cases and `check-before-copy` have no run; no host was checked for the `/project-kickoff` name; no live owner run.
+- **Pitch 07** (note): check that the kickoff's recovery inventory recognises installed skill packages.
+- **Copy-to-root keeps the bundle's README** (low): the kickoff never changes an existing README, so the project keeps this bundle's description.
+- **Saved kickoff draft and resume** (cut from pitch 04 on 2026-11-28; revisit only if lost interviews become a real complaint): needs a lock for safe saving and discard, a Git ignore for the draft, a rule for cleanup ownership, the copy-to-root route choice across sessions, and tool-input evidence. See `knowledge/decisions/greenfield-kickoff-ships-without-a-saved-draft.md`.
