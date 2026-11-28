@@ -27,11 +27,11 @@ Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 
 ## Recent ships (last 5)
 | Pitch | Shipped | Notes |
 |-------|---------|-------|
-| fix-bun-project-preload | 2026-11-27 | v2.62.0. Read-only checks no longer run a project's code through Bun, its Graphify script or OpenCode plugins; Bun skips parse checks. Open: `doctor --fix` follows template symlinks. Draft PR #18, not merged. See `pitches/fix-bun-project-preload/SHIPPED.md` and `runs/2026-11-27-fix-bun-project-preload.md`. |
+| fix-bun-project-preload | 2026-11-27 | v2.62.0. Read-only checks no longer run a project's code through Bun, its Graphify script or OpenCode plugins; Bun skips parse checks. Open: `doctor --fix` follows template symlinks. Draft PR #18, not merged. See `records/shipped/fix-bun-project-preload.md` and `runs/2026-11-27-fix-bun-project-preload.md`. |
 | greenfield-kickoff part B1 | 2026-11-27 | v2.61.0. Folder-in-project setup tells new from existing; starter-only asks. Copy-to-root still reports `unclear`; no live owner run. See `pitches/04-greenfield-kickoff/SHIPPED-part-b1.md` and `runs/2026-11-27-greenfield-kickoff-part-b1.md`. |
 | greenfield-kickoff part A | 2026-11-27 | v2.60.0. Read-only project-state check and setup routing; install routes report `unclear`. **Shipped by owner override with a security high open (Bun preload); run `/fix` next.** See `pitches/04-greenfield-kickoff/SHIPPED-part-a.md` and `runs/2026-11-27-greenfield-kickoff-part-a.md`. |
-| fix-install-inherits-bundle-identity | 2026-11-27 | v2.59.3. A new install that keeps the bundle's project specifics now fails setup validation; linked entry files now fail too. Verifier 2,471 pass, three skips. See `pitches/fix-install-inherits-bundle-identity/SHIPPED.md` and `runs/2026-11-27-fix-install-inherits-bundle-identity.md`. |
-| fix-graphify-knowledge-query | 2026-11-26 | v2.59.2. Plain Graphify queries show up to five ranked knowledge paths before native traversal. Final verifier passed with 2,456 tests and three skips. See `pitches/fix-graphify-knowledge-query/SHIPPED.md` and `runs/2026-11-26-fix-graphify-knowledge-query.md`. |
+| fix-install-inherits-bundle-identity | 2026-11-27 | v2.59.3. A new install that keeps the bundle's project specifics now fails setup validation; linked entry files now fail too. Verifier 2,471 pass, three skips. See `records/shipped/fix-install-inherits-bundle-identity.md` and `runs/2026-11-27-fix-install-inherits-bundle-identity.md`. |
+| fix-graphify-knowledge-query | 2026-11-26 | v2.59.2. Plain Graphify queries show up to five ranked knowledge paths before native traversal. Final verifier passed with 2,456 tests and three skips. See `records/shipped/fix-graphify-knowledge-query.md` and `runs/2026-11-26-fix-graphify-knowledge-query.md`. |
 
 ## Open rabbit holes across active pitches
 - Legacy source access, content and media totals, and school-site ownership.

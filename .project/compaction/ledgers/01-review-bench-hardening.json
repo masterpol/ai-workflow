@@ -1,0 +1,148 @@
+{
+  "schemaVersion": 2,
+  "slug": "01-review-bench-hardening",
+  "sections": [
+    {
+      "source": "SHIPPED.md#scopes",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:eb6256c534e7d4c9006483471cbf94921d23ced28464271201a9a035cbebc357"
+    },
+    {
+      "source": "SHIPPED.md#pitch-cases",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:b1376fd4506299dcf1b5bca41deb6da0ef2c3e4f35a7c62dcb4d39239ae955a7"
+    },
+    {
+      "source": "SHIPPED.md#no-gos",
+      "class": "rule",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/review-bench-isolation-boundary.md",
+      "helps": "What the review bench may never weaken or execute.",
+      "bodyHash": "sha256:525fc912a54f0a9a5869990f999cb9ccc4aeb5bb5ea25831cd6cff5843d1175a"
+    },
+    {
+      "source": "SHIPPED.md#rabbit-holes",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/config-defined-git-hooks-ignore-core-hookspath.md",
+      "helps": "Why configured hooks forced a refusal.",
+      "bodyHash": "sha256:5c186218177f060a6c2e0b83161d22667eebf80ff638367f86839b50245aa9cd"
+    },
+    {
+      "source": "SHIPPED.md#behavior-changes",
+      "class": "behavior",
+      "disposition": "extracted",
+      "destination": ".project/knowledge/decisions/review-bench-isolation-boundary.md",
+      "helps": "What guard, count, canary-check and record-check now refuse or require.",
+      "bodyHash": "sha256:0c4894c3593e2316f14e72be2a20b15155ca721df3033b80f5c34b16827938a3"
+    },
+    {
+      "source": "SHIPPED.md#audit",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/review-bench-isolation-boundary.md",
+      "helps": "Which bench fix was not re-reviewed.",
+      "bodyHash": "sha256:4bb8c3d5969e07f49458b32310be6396a03084b53dd4a767dd0d67df8802c61c"
+    },
+    {
+      "source": "SHIPPED.md#final-verification",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/review-bench-isolation-boundary.md",
+      "helps": "Platforms and routes never run.",
+      "bodyHash": "sha256:f6870da01d892d48606477c315270d3a93ca5c315352743897c4b6f73b429915"
+    },
+    {
+      "source": "SHIPPED.md#rollback",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/review-bench-isolation-boundary.md",
+      "helps": "Which files must be reverted together.",
+      "bodyHash": "sha256:f4ad24c892f06aa9dc59aeb08008d40e13aa5c7885f167d5b45761708d0ea7f2"
+    },
+    {
+      "source": "SHIPPED.md#knowledge",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "duplicate",
+      "bodyHash": "sha256:1d339e82fb38972404f999cf601ec492227a58b569d0592c30950fbde1d597ee"
+    },
+    {
+      "source": "SHIPPED.md#followups",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/review-bench-isolation-boundary.md",
+      "helps": "Open bench risks at ship.",
+      "bodyHash": "sha256:eaa5b8152cb7caaf16d619a3c9ffbb74608141ef81c29a3b0ee65d033abc1a1d"
+    },
+    {
+      "source": "SHIPPED.md#docs",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:94387d52c33a69fd3f43ecb4f0a2dbf943c00bc38aef6b647303850aef466b5b"
+    },
+    {
+      "source": "pitch.md#no-gos",
+      "class": "rule",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/review-bench-isolation-boundary.md",
+      "helps": "The isolation boundary the bench must keep.",
+      "bodyHash": "sha256:27deeb507cf09bb95db243799d04c76dd2017c0b924b49bffb15c3dc42d72d83"
+    },
+    {
+      "source": "pitch.md#rabbit-holes",
+      "class": "decision",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/review-bench-isolation-boundary.md",
+      "helps": "Why there is no sandbox and old records are not rewritten.",
+      "bodyHash": "sha256:aadfe1231047b5816b0cd77a65a6f001f628e4ebd8fa50c71cf51b92eb651115"
+    }
+  ],
+  "otherFiles": [
+    {
+      "path": "pitch.md",
+      "disposition": "omitted",
+      "reason": "superseded",
+      "hash": "sha256:4cfa7827571502f272dd5ec041df6445b355ec4c148f671f50bff2ac7e0433a3"
+    },
+    {
+      "path": "plan.md",
+      "disposition": "omitted",
+      "reason": "superseded",
+      "hash": "sha256:78e7522e85a62cd3179eb7309f50f2d51ab91019e69001d8bc53b1abe9a80d5a"
+    },
+    {
+      "path": "hill.md",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:f1b7bb8516aacd7fbd92e9c8970914b493d07c8f3201c0b4edd187e73d8115bb"
+    },
+    {
+      "path": "audit.md",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:01c57b058befd4d90f1b9d00c71e6ecfd03410b449d028f2c3c4c1678f37046b"
+    },
+    {
+      "path": "SHIPPED.md",
+      "disposition": "omitted",
+      "reason": "superseded",
+      "hash": "sha256:12a44ba428c8e2dab32052f404b53d8600193f0e563e5a9f858c4869618334eb"
+    },
+    {
+      "path": "deviations.md",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:817de877cf434b1572b3228375aefb7faec0d5ee52548eb516a6880dfbea40b2"
+    }
+  ],
+  "coverage": 0.6923076923076923,
+  "gaps": [],
+  "acceptedGaps": [],
+  "committedAt": "2026-11-28T04:39:01.183Z"
+}

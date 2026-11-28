@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 2,
+  "slug": "fix-timing-ratio-flake",
+  "sections": [
+    {
+      "source": "SHIPPED.md#scope-single-from-logmd",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:75761a583e6f0afc78a0343a9ce36b638b55b725f0ff7a8906360e1798d84b31"
+    },
+    {
+      "source": "SHIPPED.md#boundaries-honored",
+      "class": "rule",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/a-wall-clock-ratio-test-can-block-a-ship-under-load.md",
+      "helps": "The limit and the reader stayed unchanged.",
+      "bodyHash": "sha256:3dc94ed863d9d1d07eab815a6b25105852f549422a2cf5cd0c4ce2f2334bdf20"
+    },
+    {
+      "source": "SHIPPED.md#deviations",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/a-wall-clock-ratio-test-can-block-a-ship-under-load.md",
+      "helps": "The first fix that was worse.",
+      "bodyHash": "sha256:4aa4160f0b9953bfcc3876a7d7e565371b2d727c78d05a5de1e15dd58fc6768f"
+    },
+    {
+      "source": "SHIPPED.md#audit",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/a-wall-clock-ratio-test-can-block-a-ship-under-load.md",
+      "helps": "What was not re-reviewed.",
+      "bodyHash": "sha256:e215a279d27ce30fdc7edbb4d1c531fabc970f5f955b085f1305136da0c3a8fe"
+    },
+    {
+      "source": "SHIPPED.md#final-verification",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:0ea5d8c5a1e403ddc953cb0b2c96de119a79503e423631208906597e27b4c436"
+    },
+    {
+      "source": "SHIPPED.md#limits",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/a-wall-clock-ratio-test-can-block-a-ship-under-load.md",
+      "helps": "What the test can still miss.",
+      "bodyHash": "sha256:5592f7eb8e5093beed3dd0397aa6a9b06db02cddbc06294c7145cc579a64a730"
+    },
+    {
+      "source": "SHIPPED.md#rollback",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:fd2fc143cab35b04bfb2a54f994d62df159c52b664c4ef474604f85254c1ea6a"
+    },
+    {
+      "source": "SHIPPED.md#knowledge-and-followups",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "duplicate",
+      "bodyHash": "sha256:1be86638f68fef83758e6c02a19fbf4f08b9b4835898bf05afd31eabfa1d59d5"
+    },
+    {
+      "source": "SHIPPED.md#docs",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:a454a599acf84c65b87793f850fc2d27ea2ca5eca9346c4e12906e3f037df68e"
+    },
+    {
+      "source": "audit-cycle-1.md",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/a-wall-clock-ratio-test-can-block-a-ship-under-load.md",
+      "helps": "Review coverage and mutants.",
+      "bodyHash": "sha256:09fb3c9d1df3763bd756902adc3e8d090ab6d57a1c2f96187c29bca6ad432e6b"
+    },
+    {
+      "source": "log.md#reproduction",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/a-wall-clock-ratio-test-can-block-a-ship-under-load.md",
+      "helps": "How the flake was reproduced.",
+      "bodyHash": "sha256:bbc70cde362d409360180c2c8a1f9ea47f8cd1fa3b4c22d7d5e95bcbfa17125d"
+    },
+    {
+      "source": "log.md#what-changed-during-the-fix",
+      "class": "know-how",
+      "disposition": "extracted",
+      "destination": ".project/knowledge/issues/a-wall-clock-ratio-test-can-block-a-ship-under-load.md",
+      "helps": "The corrected root cause and what failed.",
+      "bodyHash": "sha256:6324cbdd98c4503df8c4abc07e2e7f9f8b81dbe7ba8d276bb956dd89ae3a425f"
+    },
+    {
+      "source": "log.md#evidence-final-file",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/a-wall-clock-ratio-test-can-block-a-ship-under-load.md",
+      "helps": "Sustained-load comparison.",
+      "bodyHash": "sha256:3dcf241105ea51547898e7d6d9863f6526733a819b94cfee8ab50562cf36ff3e"
+    },
+    {
+      "source": "log.md#final-verification",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:5d9650cc4304f7bfd9a59d75603b0b482639de6f79080d98d37068f5309fc131"
+    }
+  ],
+  "otherFiles": [
+    {
+      "path": "SHIPPED.md",
+      "disposition": "omitted",
+      "reason": "superseded",
+      "hash": "sha256:68fb565ae77ed66e44ae944d06350b794f75ecda2d52218cf1458de0fb8af3c0"
+    },
+    {
+      "path": "log.md",
+      "disposition": "omitted",
+      "reason": "duplicate",
+      "hash": "sha256:551f9bb384060dc25235e088c275ff9ac3988c1516231073908c80d6398dfa2b"
+    }
+  ],
+  "coverage": 0.5714285714285714,
+  "gaps": [],
+  "acceptedGaps": [],
+  "committedAt": "2026-11-28T04:38:50.843Z"
+}

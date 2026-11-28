@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 2,
+  "slug": "02-workspace-slim",
+  "sections": [
+    {
+      "source": "SHIPPED.md#scopes",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:3f357aa67f9055a8a747b6e7c95058e9ef58979cfa92a2e03f7f6ad616241bbe"
+    },
+    {
+      "source": "SHIPPED.md#no-gos",
+      "class": "rule",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/workspace-report-reads-and-never-acts.md",
+      "helps": "What the report and the index change may never do, and where the claim stops.",
+      "bodyHash": "sha256:3431d64e723df9acefb0a667697d67a21cddcfbdba5f9a93c11a5a42d665f784"
+    },
+    {
+      "source": "SHIPPED.md#rabbit-holes",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/changing-a-shipped-template-or-skill-has-hidden-consumers.md",
+      "helps": "Consumers that a search for readers missed.",
+      "bodyHash": "sha256:c9121473145dba460a3adf7226a5c79015714f43db8da3edc92b040b217f1369"
+    },
+    {
+      "source": "SHIPPED.md#audit",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/workspace-report-reads-and-never-acts.md",
+      "helps": "Which review was not independent.",
+      "bodyHash": "sha256:aa26b236ed4545e87f1d334878e2300bd16cce207761636df5575cdb653dc6c9"
+    },
+    {
+      "source": "SHIPPED.md#final-verification",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/workspace-report-reads-and-never-acts.md",
+      "helps": "Platforms never run.",
+      "bodyHash": "sha256:51c56059a0c42621ac6ff37abacca1b9b014a9b133e1710f41af3299b6129e8d"
+    },
+    {
+      "source": "SHIPPED.md#observed-in-other-projects-read-only",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/workspace-report-reads-and-never-acts.md",
+      "helps": "What the report showed in installed projects.",
+      "bodyHash": "sha256:61bbb75a4124447ca61074bab2e13b4a6d1b7922712b5cabf15db18fa486df54"
+    },
+    {
+      "source": "SHIPPED.md#rollback",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/workspace-report-reads-and-never-acts.md",
+      "helps": "How to revert without stranding refreshed projects.",
+      "bodyHash": "sha256:3f08cbf6ced1f6da0a7272d52e54779e0cd25508dcd6eab3ce4cec2f5e50fb5b"
+    },
+    {
+      "source": "SHIPPED.md#knowledge",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "duplicate",
+      "bodyHash": "sha256:e0a2c695cc0c4bd19cffe9f9bc185fce805c59fd258561278a5964a06de471ca"
+    },
+    {
+      "source": "SHIPPED.md#followups",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/workspace-report-reads-and-never-acts.md",
+      "helps": "Unconfirmed never-zero gaps.",
+      "bodyHash": "sha256:d3a16a89c8c7fac743a21daddca046bba3d2916af52419e8050bc3b6355b2185"
+    },
+    {
+      "source": "SHIPPED.md#docs",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:e8bf99c0ebe0e03ea3c6be2aa510e32a45125c27ffb0d837686b265bf789ed3b"
+    },
+    {
+      "source": "pitch.md#no-gos",
+      "class": "rule",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/workspace-report-reads-and-never-acts.md",
+      "helps": "The report stays read-only.",
+      "bodyHash": "sha256:730b86ff144247f442d64db642362c8cf9e55bae1e2274d6269d0a69ca20ba1e"
+    },
+    {
+      "source": "pitch.md#rabbit-holes",
+      "class": "decision",
+      "disposition": "extracted",
+      "destination": ".project/knowledge/decisions/workspace-report-reads-and-never-acts.md",
+      "helps": "Why apply, backlog moves and record removal were cut.",
+      "bodyHash": "sha256:117ec83a70862be11d9fb524ca7b25e2b6541ab9f8a0590613db82e9057e6213"
+    }
+  ],
+  "otherFiles": [
+    {
+      "path": "pitch.md",
+      "disposition": "omitted",
+      "reason": "superseded",
+      "hash": "sha256:faa7435e326d1f7362f9a4656c612fe01c68d2ae2be78e777f80843a4ea667d4"
+    },
+    {
+      "path": "plan.md",
+      "disposition": "omitted",
+      "reason": "superseded",
+      "hash": "sha256:5eb753a74942f843085d3f1cc9d756c5a9c80cbd3e526bba4110c4aff029eeca"
+    },
+    {
+      "path": "hill.md",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:56e9359c747bbd80c33918d8be419ec3fe8f518c96452e9c3bd2a57e98ccf67b"
+    },
+    {
+      "path": "audit.md",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:98e6c9808ce552cd796df257ffec2e5b8faa2cc6a6b46f2f2223dc70fa622224"
+    },
+    {
+      "path": "SHIPPED.md",
+      "disposition": "omitted",
+      "reason": "superseded",
+      "hash": "sha256:ccf9e4aa2bed653309617908c075ee90137d1ca38eb82b4a42f88ddee8234f5f"
+    },
+    {
+      "path": "critique/",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:0021e26f750b8f22cdc3b2cebce53e19ff63a089bb8c7a5fa6619fd6b15e8a6f",
+      "count": 5
+    }
+  ],
+  "coverage": 0.75,
+  "gaps": [],
+  "acceptedGaps": [],
+  "committedAt": "2026-11-28T04:39:01.422Z"
+}

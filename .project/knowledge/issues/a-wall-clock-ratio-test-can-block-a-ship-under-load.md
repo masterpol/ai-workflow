@@ -2,7 +2,7 @@
 id: a-wall-clock-ratio-test-can-block-a-ship-under-load
 type: issue
 created: 2026-11-25
-updated: 2026-11-25
+updated: 2026-11-27
 tags: [testing, workflow, ship, verification]
 related: [package-less-bundle-ship-wrapper-cannot-select-checks, backtracking-regex-over-untrusted-text-is-quadratic]
 source: fix-timing-ratio-flake
@@ -39,3 +39,11 @@ Slower or mixed-speed cores as the source of the processor-time variation is an 
 - `process.cpuUsage` counts every thread, so a "sleeping costs nothing" test could fail from other threads' work.
 
 Retries make a borderline super-linear cost more likely to pass: keep mutants that prove a dominant one still fails.
+
+## Evidence and limits at ship (fix-timing-ratio-flake)
+- Under sustained load, old and final tests run alternately: with 24 busy processes the old failed 9 of 15 and the final 0 of 15 (a later round:
+  3 and 0). Deliberately super-linear readers still failed idle and loaded. Test file only; the reader and the limit were not changed.
+- Noise is reduced, not removed; a super-linear cost reading below 3 still passes. One earlier failure with large timings was never reproduced
+  outside the suite. One Mac only. The last test additions were not re-reviewed (11 author-run mutants each failed a test).
+- Process: the first test-coverage worker was lost without a report and a fresh one completed it. The triage pause was skipped at the owner's
+  request.

@@ -30,3 +30,14 @@ Fail an install that still carries the bundle's identity sentence, pin that sent
 - A completeness check must reject the shipped template's own content, not only its placeholder.
 - A "completed install" fixture must change what a real setup changes.
 - A file's presence does not prove which checkout you are in: a project can have its own `SETUP.md`. Test content that only the bundle writes. The first version of this fix used presence and the audit bypassed it.
+
+## What shipped and what remains (2.59.3)
+- The owner widened the bug fix to "fix all errors": the validator's listed project files go through the guarded reader (one plain UTF-8 file of at
+  most 1 MiB inside the project), failures print fixed text and codes, its helper scripts run from its own bundle, its placeholder scan is linear
+  and child counts are validated. A linked `AGENTS.md` or `CLAUDE.md` now fails; an `@AGENTS.md` import passes. Only the bundle's own `SETUP.md`
+  title marks the bundle checkout, in the validator and the doctor.
+- Limits: the check matches one sentence, so a reworded copy passes, as does a project keeping the bundle's `SETUP.md`. One installed project (LAH)
+  was not checked because the read was denied. `resolveClaudeEntry` re-reads the imported file without a pinned descriptor, and some shared helper
+  reads stay unguarded (backlog).
+- Review: four rounds, past the two-round bug-fix cap on the owner's instruction. The two low fixes after the last round and the later README edits
+  were not reviewed. One Claude behavior run passed; no baseline.

@@ -553,7 +553,7 @@ The package-less pre-ship verifier and timing-under-load issues retain their exi
 
 ## Cooldown candidate pitches (2026-10-21, forced)
 
-- **Pitch `package-less-ship-verification`** (med; moved to [pitches/00-package-less-ship-verification/pitch.md](00-package-less-ship-verification/pitch.md) 2026-10-22): bundles the package-less `pre-ship-verify.mts` followups above. The verifier selects checks from a root `package.json`, which this bundle lacks; it blocked `/ship` on 4+ ships and each needed an owner-approved direct-check gauntlet. Fix via a documented check contract or bundle-local manifest; no temporary `package.json`.
+- **Pitch `package-less-ship-verification`** (med; moved to [its outcome record](../records/shipped/00-package-less-ship-verification.md) (pitch compacted) 2026-10-22): bundles the package-less `pre-ship-verify.mts` followups above. The verifier selects checks from a root `package.json`, which this bundle lacks; it blocked `/ship` on 4+ ships and each needed an owner-approved direct-check gauntlet. Fix via a documented check contract or bundle-local manifest; no temporary `package.json`.
 - **Pitch `orca-bounded-control-receipts`** (med; moved to `pitches/orca-bounded-control-receipts/pitch.md` 2026-10-22; guard-reader-bounds half already fixed): bundles Orca model-pin capability preflight, startup worker-list output overflow and guard reader bounds. Keep ownership fail-closed and cleanup explicitly authorized.
 
 ## codex-trusted-hook-smoke (cooldown 2026-10-08 C2, approved 2026-10-22 as a candidate pitch)
@@ -590,7 +590,7 @@ The pre-existing state-history archive fallback remains owned by un-bet P2b, und
 
 ## review-bench-hardening (cooldown 2026-10-23, forced; promoted to a pitch draft)
 
-Moved to `pitches/01-review-bench-hardening/pitch.md`. Not shaped or bet. Bundles the review-bench followups: TTR-A1 (trusted-root Git execution: fsmonitor/filter helpers), TTR-A2 (strict appetite counting, NUL-delimited listings), TTR-A3 (bounded input/path diagnostics, in-root `..name` snapshot destinations) and the 2026-09-27 question whether convention-based read-only is enough or the tool needs real process isolation (decide in shaping; the tool is internal developer tooling run on a trusted checkout).
+Moved to the `01-review-bench-hardening` pitch, shipped and compacted ([record](../records/shipped/01-review-bench-hardening.md)). Not shaped or bet. Bundles the review-bench followups: TTR-A1 (trusted-root Git execution: fsmonitor/filter helpers), TTR-A2 (strict appetite counting, NUL-delimited listings), TTR-A3 (bounded input/path diagnostics, in-root `..name` snapshot destinations) and the 2026-09-27 question whether convention-based read-only is enough or the tool needs real process isolation (decide in shaping; the tool is internal developer tooling run on a trusted checkout).
 
 ## From archify-replaces-state (2026-11-23)
 - **Commit the Orca work in its own commits, stacked after `feat/archify-replaces-state`** (med; now also covers `orca-bounded-control-receipts`, 2.51.3 and 2.51.4): `orca-start.mts`, `orca-start.test.mts`, `orca-preflight.mts`, `orca-dispatch.mts`, `orca-dispatch.test.mts` and `orca-vendors.md` (changelog 2.51.1 and 2.51.2, the second being the tolerance work that came after the audit and was validated on the live 1.4.271 CLI) are in the same working tree as this pitch. `orca-bounded-control-receipts` plans to edit `lookupWorker`; tell it the `--full` and null-terminal change is already made. Audit item X-2, `attribution: shared-diff`.
@@ -658,7 +658,7 @@ Moved to `pitches/01-review-bench-hardening/pitch.md`. Not shaped or bet. Bundle
 
 ## From greenfield-kickoff shaping (2026-11-25)
 - **New installs inherit this repository's identity** (high, bug): `SETUP.md` copies the bundle's `AGENTS.md` and `CLAUDE.md`, whose "Project specifics" describe `ai-workflow-portable` (product, stack, verification commands); the bootstrap stub the docs expect is gone and `setup-validator` accepts the copied section as complete. Ship neutral entry files (or a stub) and make the validator refuse the bundle's own section in an install. Check whether LAH, RN and climbing carry it.
-  Closed in v2.59.3 by [fix-install-inherits-bundle-identity](fix-install-inherits-bundle-identity/SHIPPED.md); neutral entry files stay with `starter-install`, and LAH is unchecked.
+  Closed in v2.59.3 by [fix-install-inherits-bundle-identity](../records/shipped/fix-install-inherits-bundle-identity.md); neutral entry files stay with `starter-install`, and LAH is unchecked.
 
 ## From workspace-slim shaping (2026-11-25)
 - **Installed skill packages are indexed and committed** (high, bug): `GRAPHIGNORE` and `GITIGNORE_BLOCK` in `graphify.mts` and `SETUP.md`'s minimum ignore list omit `.project/skills/packages/` (this checkout's own `.gitignore` has it). In LAH 87% of graph data (58.9 of 67.5 MB) is that folder, rewritten and staged by the pre-commit hook on every commit. LAH also tracks 624 files / 23 MB of packages (597 are Archify, committed by the assistant on 2026-11-24 against `state-report.md`). Fix the templates, warn in the doctor when packages are tracked, and in LAH untrack them and rebuild the graph (history keeps them).
@@ -735,13 +735,13 @@ Moved to `pitches/01-review-bench-hardening/pitch.md`. Not shaped or bet. Bundle
 ## From knowledge-distill pilot (2026-11-26)
 
 - **A default `graphify query` can return no knowledge** (high, observed): for two of three realistic questions, none of the 55 nodes shown at the default budget was a knowledge entry (617 and 402 found; 7 and 3 knowledge entries appeared at `--budget 60000`). The shape, search and fix gates query this way. Rank knowledge first, filter to knowledge nodes, or tell the gates to raise the budget; measure on more questions first.
-  Closed in v2.59.2 by [fix-graphify-knowledge-query](fix-graphify-knowledge-query/SHIPPED.md). Both previously empty queries now emit five knowledge paths at the default budget.
+  Closed in v2.59.2 by [fix-graphify-knowledge-query](../records/shipped/fix-graphify-knowledge-query.md). Both previously empty queries now emit five knowledge paths at the default budget.
 - **Cooldown rule destination** (observed): `/cooldown` names `ai-framework/rules/` for promotions. Shape a small change to route project-specific lessons to `.project/rules/` and reusable bundle lessons to `ai-framework/rules/`. See [the knowledge distill pitch](03-knowledge-distill/pitch.md).
 
 ## From greenfield-kickoff part A build (2026-11-27)
 
 - **Detector and `node_modules`** (medium, observed): an installed JavaScript project passes the 4,096-entry budget and reports `unclear`, so setup asks instead of going straight to today's flow. The owner left it as is at the A1 gate.
-- **Bun runs a project's `bunfig.toml` preload before workflow scripts** (high, reproduced): affects every script when Bun is the runner or invoked directly. Shape a fix in the shared startup (trusted config, no automatic env files) and document direct invocation. **Open when part A shipped, by the owner's override on 2026-11-27: run `/fix` next.** **Closed in v2.62.0** for workflow-started Bun ([record](fix-bun-project-preload/SHIPPED.md)); a direct `bun <script>` is documented as unprotected.
+- **Bun runs a project's `bunfig.toml` preload before workflow scripts** (high, reproduced): affects every script when Bun is the runner or invoked directly. Shape a fix in the shared startup (trusted config, no automatic env files) and document direct invocation. **Open when part A shipped, by the owner's override on 2026-11-27: run `/fix` next.** **Closed in v2.62.0** for workflow-started Bun ([record](../records/shipped/fix-bun-project-preload.md)); a direct `bun <script>` is documented as unprotected.
 - **Detector hardening** (medium): bounded incremental directory listing; path-swap race; assert reason strings; installed-skill paths report `unclear` (coordinate with pitch 07).
 - **`SETUP.md` Step 3** (medium, static): check that `.project` is not a link before copying the scaffold. The setup skill also has no fallback when `status.md` and its template are both missing on a re-run.
 - **No documented install route reaches `empty` or `existing`** (high, observed): the bundle's source folder or root files make first-time detection `unclear`. A clean installer (`starter-install`) or detector support for the routes is needed before the part B interview can start by itself; settle this before planning part B.
@@ -784,3 +784,4 @@ Moved to `pitches/01-review-bench-hardening/pitch.md`. Not shaped or bet. Bundle
 - `workflow-doctor --fix` copies through a symbolic link in the checked project's templates (reproduced on the released code too). Take templates from beside the doctor, or refuse links and non-regular files.
 - Tests: the branch used when `deps.proc.versions` is absent; a behavior test that `bun test` keeps project settings; a guard that no workflow code passes `--live-opencode`.
 - Reviewer notes, not rechecked: the doctor starts `python3` and `agent-browser` version checks in the checked folder; a FIFO git hook can hang it; some paths print raw errors; under Bun the Runtime boundary row says "0 unparsed" for a text scan.
+- `pitch-compress.mts write-done-work` takes the date only from `Shipped:` or `Date:`; a record that says `Shipped 2026-11-26` silently gets the current UTC date (found while compacting two pitches). Fail instead of falling back.

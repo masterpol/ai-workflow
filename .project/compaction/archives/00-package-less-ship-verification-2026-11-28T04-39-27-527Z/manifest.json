@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "slug": "00-package-less-ship-verification",
+  "sourceRoot": ".project/pitches/00-package-less-ship-verification",
+  "archivedAt": "2026-11-28T04:39:27.529Z",
+  "files": {
+    "SHIPPED.md": {
+      "hash": "751f6277a214c7bdbd98b4feb6ed01ce378bdafd7a6173e07435d9786ef0e768",
+      "mode": 420
+    },
+    "audit-cycle-1.md": {
+      "hash": "a2eb16f113b705d5a654dd6b339cead2539efa12126c002f0ad48ee603812174",
+      "mode": 420
+    },
+    "deviations.md": {
+      "hash": "d8e9c05caa97405e5d4605d156247495abb38ee7cdd9f880966b62e9fc7d31fb",
+      "mode": 420
+    },
+    "hill.md": {
+      "hash": "388836c8f2e7c780958176303dfc53ea691ae7e8a11379eaf10302c25283ac53",
+      "mode": 420
+    },
+    "pitch.md": {
+      "hash": "921db4fc183beeb2f253fe480e12399fd765e222869014605d309788a0b70e1a",
+      "mode": 420
+    },
+    "plan.md": {
+      "hash": "ff8bb9282744b99a4d8667f70fa44627b8d8f95be2d805e108745fad7660ec73",
+      "mode": 420
+    }
+  }
+}

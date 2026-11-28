@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 2,
+  "slug": "fix-graphify-knowledge-query",
+  "sections": [
+    {
+      "source": "SHIPPED.md#reconciliation",
+      "class": "behavior",
+      "disposition": "extracted",
+      "destination": ".project/knowledge/issues/default-graphify-query-can-hide-knowledge-entries.md",
+      "helps": "What a plain query prints and when native output is used.",
+      "bodyHash": "sha256:9de9b88414101943aeddce5b761d04cdad4be8d5fa0ff2da8c40077b9de668b4"
+    },
+    {
+      "source": "SHIPPED.md#verification",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/default-graphify-query-can-hide-knowledge-entries.md",
+      "helps": "What was tested after the independent review.",
+      "bodyHash": "sha256:6d45e3737c17f894ab814c45bdd130acef218c4f2f59490edfd1765e5ca86986"
+    },
+    {
+      "source": "SHIPPED.md#knowledge-and-follow-up",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/default-graphify-query-can-hide-knowledge-entries.md",
+      "helps": "The open shared-reader concern.",
+      "bodyHash": "sha256:6b4bf395a42e1b17e4c366935285c2cf981f9b0b0ecfe724741da126a0f5e2ed"
+    },
+    {
+      "source": "log.md#build-verification",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:90bb38b525ff2dfcc6368254f42641a8c5721c8951b58d78af3b81bc8ed8cc1d"
+    },
+    {
+      "source": "log.md#ship-readiness",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:ee61f029c23e929c6b816ba3eeddbb374182e5f5ebd50513fa85a290174aa53f"
+    },
+    {
+      "source": "log.md#closure",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:bbf479ff037b8b050ad1144dfbe335a7c276b61290f3217df14aa482697a5c19"
+    }
+  ],
+  "otherFiles": [
+    {
+      "path": "audit.md",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:eabdb4cbd7195ea0e67f303de41d0b249b886cbef3afd017599b7eaa8d18049a"
+    },
+    {
+      "path": "SHIPPED.md",
+      "disposition": "omitted",
+      "reason": "superseded",
+      "hash": "sha256:bb4333505d34d1a455e67f55ac6f88c97c587aee9074ba193ffa43ca30a062e2"
+    },
+    {
+      "path": "log.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/default-graphify-query-can-hide-knowledge-entries.md",
+      "helps": "Symptom and root cause.",
+      "hash": "sha256:35688cee4bfca2aed8f6fa7f87c9ed88765b56604f427e689a9b13d139c7d987"
+    },
+    {
+      "path": "deviations.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/default-graphify-query-can-hide-knowledge-entries.md",
+      "helps": "Why reader hardening was deferred.",
+      "hash": "sha256:ecc93cbdb1d312cbc68545bc27abe5923043ec6df21ee3a2689fd57097063968"
+    }
+  ],
+  "coverage": 0.5,
+  "gaps": [],
+  "acceptedGaps": [],
+  "committedAt": "2026-11-28T04:39:01.873Z"
+}

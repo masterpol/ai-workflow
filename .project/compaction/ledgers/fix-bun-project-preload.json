@@ -1,0 +1,233 @@
+{
+  "schemaVersion": 2,
+  "slug": "fix-bun-project-preload",
+  "sections": [
+    {
+      "source": "SHIPPED.md#scopes",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:8566e600fbf6ab1ba261dd76076bdea9ea330de0f51a47ef62c61ff2b54c57a8"
+    },
+    {
+      "source": "SHIPPED.md#no-gos",
+      "class": "rule",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/workflow-checks-treat-a-checked-project-as-data.md",
+      "helps": "What the protection never claims or changes.",
+      "bodyHash": "sha256:865f9a8b55ab647f5f20c6a045e0eea18329862a264efcbc112c7749a2614d3f"
+    },
+    {
+      "source": "SHIPPED.md#rabbit-holes",
+      "class": "decision",
+      "disposition": "extracted",
+      "destination": ".project/knowledge/decisions/workflow-checks-treat-a-checked-project-as-data.md",
+      "helps": "How Node trust, OpenCode and skipped parses were settled.",
+      "bodyHash": "sha256:3fd9565a3d046691c235e7fdb9cd9c57ff6fd8576c390926eec430243907179a"
+    },
+    {
+      "source": "SHIPPED.md#verification",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:5c3fed858be070d95aceb1072205f1c6376c8b6b88da32cb05a34b0a208261c8"
+    },
+    {
+      "source": "SHIPPED.md#not-independently-reviewed-or-not-run",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/workflow-checks-treat-a-checked-project-as-data.md",
+      "helps": "What was never reviewed or run.",
+      "bodyHash": "sha256:d69a7e14b44be60d9a6296b3113dd656df2687b8ac5963d599061d431ecaee89"
+    },
+    {
+      "source": "SHIPPED.md#documents",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:1d866dbd0fba6b9b27da024c33cbec3e776f2d30f8b9bf703c3e579b48b250c6"
+    },
+    {
+      "source": "SHIPPED.md#followups",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "duplicate",
+      "bodyHash": "sha256:4f1f25ffe045860640a8f1c74ff41bd5799fc8112fe0b4ddba5e2f7b69301651"
+    },
+    {
+      "source": "SHIPPED.md#release",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:4974225c42b55c35353ba6faf077f66947555e97d427215af3129f3fc8b422f7"
+    },
+    {
+      "source": "pitch.md#no-gos",
+      "class": "rule",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/workflow-checks-treat-a-checked-project-as-data.md",
+      "helps": "The boundary of the protection.",
+      "bodyHash": "sha256:a3538daf9e4712872ae587002fd51fe9b304e64f42f89e850db62c3e05299185"
+    },
+    {
+      "source": "pitch.md#rabbit-holes",
+      "class": "decision",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/workflow-checks-treat-a-checked-project-as-data.md",
+      "helps": "Why parsing is skipped instead of finding another Node.",
+      "bodyHash": "sha256:9edb1494501f76795fa8432bce152a26d95afc6cace2e326d8be84a9adc74548"
+    },
+    {
+      "source": "log.md#triage-evidence-2026-11-27-bun-145-macos-scratch-folder-with-marker-only-files",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/bun-runs-a-project-preload-before-any-workflow-script.md",
+      "helps": "Which Bun options block which loader.",
+      "bodyHash": "sha256:0de61f999188fb06f5b3b08d99bb74604eff96de80d2362ee84483e567155722"
+    },
+    {
+      "source": "log.md#single-implicit-scope-s1",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "superseded",
+      "bodyHash": "sha256:d420f304e61a372c2e3de053e8c018eefbabdca3ef4e436c387a95e877c987ae"
+    },
+    {
+      "source": "log.md#build-2026-11-27",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:ce764fe3f52711b08a7e3e2c13c10c3ed47f78d96bf364b0b278b25dc910e55b"
+    },
+    {
+      "source": "log.md#audit-2026-11-27",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/bun-runs-a-project-preload-before-any-workflow-script.md",
+      "helps": "That narrow probes missed two routes.",
+      "bodyHash": "sha256:283da3e3984ed2217cdfc7c84b019189083983fbdfd979d2a0d0a459646da9c4"
+    },
+    {
+      "source": "log.md#re-shape-2026-11-27",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/workflow-checks-treat-a-checked-project-as-data.md",
+      "helps": "The fake node probe behind the no-search rule.",
+      "bodyHash": "sha256:e92742d950eac31ae9ec59de2b75ad71e1876f8ec743a4aedbb5483c969d10b2"
+    },
+    {
+      "source": "log.md#plan-probe-2026-11-27-the-doctors-opencode-step-runs-project-plugins",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/opencode-debug-config-loads-project-plugins.md",
+      "helps": "The probe that showed project plugins load.",
+      "bodyHash": "sha256:caea4f87cb95042219c09a4b2b4a9f535b736d262282f38bf47e72a75400f90b"
+    },
+    {
+      "source": "log.md#build-of-the-re-shaped-fix-2026-11-27",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:5150841df9f6a65a5324901dd2a702498ff02b03c517d8287abd00434008b523"
+    },
+    {
+      "source": "log.md#audit-of-the-re-shaped-fix-2026-11-27",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/workflow-checks-treat-a-checked-project-as-data.md",
+      "helps": "Review and behavior-case limits.",
+      "bodyHash": "sha256:e15912090929cf885e07f45a6f8183d531ff3749ee93350554fae08ae7210fdf"
+    },
+    {
+      "source": "log.md#ship-2026-11-27",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:0cb9e58fe45b9d59dbe050810a36ccfec403e3157f7cf0ce371e833059e14806"
+    }
+  ],
+  "otherFiles": [
+    {
+      "path": "pitch.md",
+      "disposition": "omitted",
+      "reason": "superseded",
+      "hash": "sha256:1b6bcb22a1108673838229cd257faa71aa60f67e9ebee3dbd3333d22e56a8c91"
+    },
+    {
+      "path": "plan.md",
+      "disposition": "omitted",
+      "reason": "superseded",
+      "hash": "sha256:a4b58510e140bc5972c5675b750ea4beb91675e898fc27c6284e87f00851b625"
+    },
+    {
+      "path": "hill.md",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:ae0885cb8f183383679dc20359ed634ec56cb0f675f06d88dc908f3841caa55a"
+    },
+    {
+      "path": "audit.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/patterns/a-parse-check-can-run-the-code-it-reads.md",
+      "helps": "How macros were found in both parse checks.",
+      "hash": "sha256:bd0dd38589c43129dfb57cf16e52221054bcd306632ed7c934cbd40cc5093340"
+    },
+    {
+      "path": "audit-reshape.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/workflow-checks-treat-a-checked-project-as-data.md",
+      "helps": "Final review limits.",
+      "hash": "sha256:b2bb056a773e5276b6504964ea933a8ad78f673e2a67d35845cbc36d26d3965f"
+    },
+    {
+      "path": "SHIPPED.md",
+      "disposition": "omitted",
+      "reason": "superseded",
+      "hash": "sha256:75f72ab99f71719169cd06814ad5a8f723c44b5ca26503d82411bc434d58374c"
+    },
+    {
+      "path": "log.md",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:e593d6497c8cdf5d0dd3c2ffb291bc94ce3ebe93bc4a7534b2b04f30cfba87ec"
+    },
+    {
+      "path": "deviations.md",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:e4fd213e0a12e4476de4cdad74177a9877660f2f999d397296aa87b8b1df7cbc"
+    },
+    {
+      "path": "audit-reports/",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:4f35c368a961f2205ddcd7ad2fbe3ee0a6f2b3c13e89c937c69c9e4030a674be",
+      "count": 12
+    },
+    {
+      "path": "audit2-reports/",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:5101e3685ba207a8fc20021bd4ef28be2e044fba1120eca3cfcfdeca2a79438d",
+      "count": 8
+    },
+    {
+      "path": "critique-reports/",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:db100aa1ebd372451b43edbaf133450cc0c30cce35e85f557d97130f48f0bf73",
+      "count": 4
+    },
+    {
+      "path": "build/",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:d46dbd4a8aef9afc19515c4f06ebda4963e5bde362ab3ec4747ec034d154bb8c",
+      "count": 3
+    }
+  ],
+  "coverage": 0.5263157894736842,
+  "gaps": [],
+  "acceptedGaps": [],
+  "committedAt": "2026-11-28T04:39:01.649Z"
+}

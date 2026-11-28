@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "slug": "01-review-bench-hardening",
+  "sourceRoot": ".project/pitches/01-review-bench-hardening",
+  "archivedAt": "2026-11-28T04:39:27.908Z",
+  "files": {
+    "SHIPPED.md": {
+      "hash": "45fa94f845459723e17d15a00c45d6e470baa6260e48fa7338a6bbc42fd32d74",
+      "mode": 420
+    },
+    "audit.md": {
+      "hash": "9c269244b429a4d81048f137c2c6fe4f52f04c44bc24dffc463e604e0802691b",
+      "mode": 420
+    },
+    "deviations.md": {
+      "hash": "cc0ab34e3142f2ee26bebae9cf2c5cb0d28661cb21f4d11f924d2cdc85492d85",
+      "mode": 420
+    },
+    "hill.md": {
+      "hash": "292e67b215e95a391676b75c6b39581483cab2c5d66d14326796dad24470d1b8",
+      "mode": 420
+    },
+    "pitch.md": {
+      "hash": "4c072e8d1f86e57be158bc1b671931aab35aa9df2b1e23c1dd2933f0855afb11",
+      "mode": 420
+    },
+    "plan.md": {
+      "hash": "d0ad9815ab79c2bebb2fbfadb15ad58cab081707ad01816ac1de2299e196ba1f",
+      "mode": 420
+    }
+  }
+}
