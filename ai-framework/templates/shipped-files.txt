@@ -13,6 +13,7 @@
 .agents/skills/knowledge-health/SKILL.md
 .agents/skills/pitch-compress/SKILL.md
 .agents/skills/plan/SKILL.md
+.agents/skills/project-kickoff/SKILL.md
 .agents/skills/resume/SKILL.md
 .agents/skills/search/SKILL.md
 .agents/skills/setup-validator/SKILL.md
@@ -60,6 +61,7 @@
 .claude/skills/knowledge-health/SKILL.md
 .claude/skills/pitch-compress/SKILL.md
 .claude/skills/plan/SKILL.md
+.claude/skills/project-kickoff/SKILL.md
 .claude/skills/resume/SKILL.md
 .claude/skills/search/SKILL.md
 .claude/skills/setup-validator/SKILL.md
@@ -122,6 +124,7 @@
 .cursor/skills/knowledge-health/SKILL.md
 .cursor/skills/pitch-compress/SKILL.md
 .cursor/skills/plan/SKILL.md
+.cursor/skills/project-kickoff/SKILL.md
 .cursor/skills/resume/SKILL.md
 .cursor/skills/search/SKILL.md
 .cursor/skills/setup-validator/SKILL.md
@@ -166,6 +169,7 @@
 .opencode/commands/knowledge-health.md
 .opencode/commands/pitch-compress.md
 .opencode/commands/plan.md
+.opencode/commands/project-kickoff.md
 .opencode/commands/resume.md
 .opencode/commands/search.md
 .opencode/commands/setup-validator.md

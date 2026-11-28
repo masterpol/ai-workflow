@@ -60,8 +60,11 @@ for runner selection.
 
 ### Check project state on first-time setup
 
-Run the check once if none of `.project/context/{product,architecture,stack}.md` exists yet.
-Skip it on re-runs.
+First apply the kickoff recovery check in Step 0 of `.claude/skills/setup/SKILL.md` beside this
+`SETUP.md`, before any setup question or re-run menu. Carry the selected route to Step 4.
+Run the detector once if neither a definition nor any context document exists.
+For an ordinary re-run, skip the detector and use the setup skill's re-run menu when context exists.
+Honor the selected files and choices through Steps 4–5. Repeat only unfinished installation and scaffold work.
 
 - **Folder-in-project.** From the project root, before Step 1 copies any files, run:
 
@@ -84,10 +87,10 @@ Skip it on re-runs.
   Expect `unclear` because the scan sees the bundle's root files, such as `README.md` and `VERSION`.
 
 Follow the `state` routing in Step 0 of `.claude/skills/setup/SKILL.md` beside this `SETUP.md`.
-Ask the person to choose New project or Existing project when the check reports `unclear`.
-Where that routing says to continue with Step 1, it means continue setup: here, Step 1 below comes next.
-Step 4 uses this result and any answer. It records the choice note during the approved writes
-according to the skill's rules.
+`empty` selects `/project-kickoff` at Step 4. For `unclear`, ask the person to choose New project or
+Existing project. New project selects the same `/project-kickoff` interview. Existing project
+continues ordinary setup. For `resume`, say resume is unavailable and preserve the draft,
+following the setup skill's routing. Record any choice note during approved writes.
 
 ---
 
@@ -209,9 +212,9 @@ Create `.project/` from `ai-framework/templates/project/`. Structure to create:
 ```
 
 Steps:
-1. Copy the tree from `ai-framework/templates/project/` into `.project/`.
+1. Copy missing scaffold files from `ai-framework/templates/project/` into `.project/`. Preserve existing files.
 2. **Merge the bundle's root `.gitignore` rules into the project root `.gitignore`.** At minimum, local workflow instance data must stay untracked: `.project/metrics/`, `.project/evals/runs/`, `.project/evals/.cache/`, `ai-workflow.toon`, and the Graphify cache. The dataset specs under `.project/evals/datasets/` are project records and should remain tracked.
-3. Seed an empty backlog: create `.project/pitches/_followups.md` with a single `# Followups` heading.
+3. Seed an empty backlog if absent: create `.project/pitches/_followups.md` with a single `# Followups` heading.
 4. Create empty `.project/pitches/_parked/` and `.project/pitches/_archive/` dirs (add `.gitkeep` if your VCS needs it).
 5. **Initialize the knowledge graph:** install [`uv`](https://docs.astral.sh/uv/) if missing, then run
    `node ai-framework/scripts/graphify.mts setup` from the project root. It runs Graphify
@@ -236,14 +239,24 @@ after approval, not behind a second gate.
 
 ## Step 4 — Generate project context + entry file
 
+**Kickoff branch for every harness.** Reuse the Step 0 route and answer without asking again.
+Load `.claude/skills/project-kickoff/SKILL.md` for a new interview or the selected recovery route.
+Its approval covers the definition and derived files. This branch replaces the scan-based context,
+entry-file specifics, generated rules and convention follow-ups. The kickoff gate also shows the exact Step 0 choice note, without any
+credential material, and its approval covers it. Record it according to the setup skill. Skip Step 5 and continue with Step 6.
+If the owner stops at the kickoff gate, end setup without publishing the kickoff outputs.
+
+### Ordinary setup
+
 The workflow needs three context docs and a root entry file, all derived from the *actual*
 project — never guessed.
 
-**If the active installer is Claude Code:** run `/setup` — the skill scans the repo and drafts `AGENTS.md`
+**If the active installer is Claude Code:** follow Steps 1–5 of the setup skill for the ordinary scan and generation.
+The skill drafts `AGENTS.md`
 project specifics, the full `CLAUDE.md` mirror (required — see below; a kept valid `@AGENTS.md` import is
 equally valid), and
 `.project/context/{product,architecture,stack}.md`, then gates for approval. On a re-run, Refresh all, Merge and Selective never rewrite, delete or regenerate
-`.project/context/definition.md` (when it exists, the project kickoff writes it).
+`.project/context/definition.md` (when it exists, the project kickoff writes it). Continue with Step 6 after these writes.
 
 **If the active installer is OpenCode, Cursor, Codex, or another harness:** do the scan manually, following
 `.claude/skills/setup/SKILL.md`. Concretely:
@@ -326,6 +339,8 @@ with a one-line rationale each, before writing.
 
 ## Step 6 — Verify lifecycle hooks
 
+First rebuild the graph so it includes the files Step 4 or 5 wrote: `node ai-framework/scripts/graphify.mts`.
+
 Claude Code's `.claude/settings.json` ships with the token-consumption hooks enabled. Merge it
 with an existing settings file; never overwrite `settings.local.json`. The collector writes only
 three regenerated, Git-ignored local files under `.project/metrics/`:
@@ -397,8 +412,11 @@ Confirm the install works end-to-end:
    `graphify-out/graph.json` and `.project/knowledge/index.md` exist — this is what lets
    `/shape`'s knowledge gate, `/search`, `/knowledge-health`, and `/cooldown` traverse prior
    knowledge instead of re-reading every file under `.project/knowledge/`.
-5. **Dry run:** using the active harness, ask the human for a tiny first task and run `/shape` (or read the shape
-   playbook) to confirm the pipeline flows: shape → plan → build → audit → ship.
+5. **Dry run:** read the shape playbook to confirm the pipeline flows: shape → plan → build → audit → ship.
+   On ordinary setup, you may instead ask the human for a tiny first task and run `/shape` using the active harness.
+   After kickoff, leave the first-version draft for the owner to take into `/shape`.
+6. **Models and validator:** check model routing against the selected harness profiles and run
+   `node ai-framework/scripts/setup-validator.mts`. Report its status and any remaining issues.
 
 Report a short punch list of what's wired vs. what the human still needs to decide (e.g. a
 conventions follow-up queued in Step 5 because the README didn't document any).

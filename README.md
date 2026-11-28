@@ -66,7 +66,10 @@ that section with your project's own. Check the result with `node ai-framework/s
 install that kept the bundle's description, and a context, entry or status file that is a link, a special file or over
 1 MiB. Your project can keep its own `SETUP.md`. See [Setup Validator](ai-framework/docs/setup-validator.md).
 
-A guided start for new projects is not available yet.
+For a new project, setup opens the `/project-kickoff` interview about purpose, users and first behaviors.
+On approval, kickoff writes the project definition, context and entry-file specifics, plus applicable rules,
+decisions, requirements and follow-ups, and a short `README.md` when the project has none. With a technology choice it also leaves a `first-version` draft for
+`/shape`. An interrupted interview starts over. Setup may offer recovery after a partial publication.
 
 ## Checking a project without running its code
 
