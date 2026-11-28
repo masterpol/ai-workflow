@@ -200,7 +200,7 @@ the full decision table: [Orca vendors](ai-framework/integrations/orca-vendors.m
 | [Setup Validator](ai-framework/docs/setup-validator.md) | Verify generated context, entry files and mirrors |
 | [Knowledge Graph](ai-framework/docs/knowledge-graph.md) | Graphify (uv) project graph: code, docs, decisions, patterns, issues |
 | [Version Log & Bundle Sync](ai-framework/docs/versioning-and-sync.md) | Changelog and updating an installed project |
-| [What you get](ai-framework/docs/what-you-get.md) | Inventory of the bundle |
+| [What you get](ai-framework/docs/what-you-get.md) | Bundle inventory and the read-only `workspace-report.mts --local` view |
 | [One source, every vendor](ai-framework/docs/vendors.md) | Canonical sources and per-vendor adapters |
 | [The pipeline](ai-framework/docs/pipeline.md) | Phases, gates and the core skills |
 | [How to improve this flow](ai-framework/docs/extending.md) | When and how to extend the workflow |
