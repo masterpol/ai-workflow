@@ -800,3 +800,9 @@ Moved to the `01-review-bench-hardening` pitch, shipped and compacted ([record](
 - **Local-view presentation** (low): links and pipes show as `file`; a missed Git-tracked entry shows another cautious note; the local name-sanitiser test would pass some weaker sanitisers.
 - **Unreviewed last fix** (low): the unfinished-`.opencode` condition has a test but no independent review.
 - **Clearing local data** (only if wanted, new pitch): nothing is proven safe to clear. Largest here: eval runs, graph cache and dated graph backups.
+
+## From knowledge-query-recall (2026-11-28)
+
+- **Shape better knowledge search** (medium; the study's rule says shape, not build): compare several short searches, following `related` links, and ranking changes. The study's eight tasks are tuning data only; fix a new independent test first, with raw outputs and tool and note hashes kept. See `pitches/08-knowledge-query-recall/result.md`.
+- **Study tooling limits** (low): the script does not enforce the whole freeze and would pass with a missing second-judge file.
+- **`fix-graph-query-hides-knowledge`** (housekeeping): its main fix shipped in 2.59.2; the folder is still unfinished and untouched.
