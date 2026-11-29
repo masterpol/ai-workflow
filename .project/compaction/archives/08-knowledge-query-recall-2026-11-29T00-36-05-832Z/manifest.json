@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "slug": "08-knowledge-query-recall",
+  "sourceRoot": ".project/pitches/08-knowledge-query-recall",
+  "archivedAt": "2026-11-29T00:36:05.834Z",
+  "files": {
+    "SHIPPED.md": {
+      "hash": "6f1a0348425996a9636661f8450791adb3980db1c210b4d57b8b8f1b180c7da0",
+      "mode": 420
+    },
+    "audit-reports/check.md": {
+      "hash": "89788dfc7d5d2bc0e7ede3d0fe6ee68b8d017f6edf23e9d7ffc9a982c3531d96",
+      "mode": 420
+    },
+    "audit.md": {
+      "hash": "30c4bb38734381fba4fadc5fd9552e18a1aedd7ece3e69598fc9cbe10790c3d1",
+      "mode": 420
+    },
+    "critique/appetite-auditor.md": {
+      "hash": "8f889dd0a91269b68388bd776da9d6a5f192cd4b2462a38b6bbf0ec9cdc5168b",
+      "mode": 420
+    },
+    "critique/cross-pitch-projector.md": {
+      "hash": "97130f3fa298a5378f03700df36b824f5d8b8ba318720887671d0722679fa60c",
+      "mode": 420
+    },
+    "critique/eval-regression-projector.md": {
+      "hash": "30bfa98f8ca6b441fa47fc0c3981f0b3ac13c19a65b3ccaa99b594021d8dea2b",
+      "mode": 420
+    },
+    "critique/knowledge-historian.md": {
+      "hash": "975314f1ae92128f9e9e1b90ee52dca23320af9fdf1e9bccf7603c804fa31689",
+      "mode": 420
+    },
+    "critique/skeptic.md": {
+      "hash": "b556362a374d9257167fb4bf47b4c9d542865419605d468a1e7778471f62fcc7",
+      "mode": 420
+    },
+    "deviations.md": {
+      "hash": "e76c3d40ce50b40e8229f5d899a17dbb138805967c05c4cfeb8a1cf3248350f8",
+      "mode": 420
+    },
+    "hill.md": {
+      "hash": "7224c5394d17edd1d1e67aff292ce32584a90579ee784716b2b83bdf89dbe2db",
+      "mode": 420
+    },
+    "inputs.json": {
+      "hash": "212cc72d43888aa1ce285604c5a69453da5a85f4dba218190f038b1101a84ca3",
+      "mode": 420
+    },
+    "labels.json": {
+      "hash": "97ff80a39a6618b69ea32ac67a2ef7aa35eb6261bb54aaf64a732a17c2d8e1c7",
+      "mode": 420
+    },
+    "log.md": {
+      "hash": "78a803bc4b4f8a47a1e546cc10153f581a2b6835c00093a77d201d1c5167ffde",
+      "mode": 420
+    },
+    "pitch.md": {
+      "hash": "30267ab2ad3f96eb0a5a7815cd6869191cd702aca03fecd0a761efd1af1f6c33",
+      "mode": 420
+    },
+    "plan.md": {
+      "hash": "5018bd437ecb84a0d4ec6d2867b98eb3d6bbf07851b19f0d85ee6d523974fc5d",
+      "mode": 420
+    },
+    "result.md": {
+      "hash": "5a05a6427622eee7ba914366888ea022b7352cfe49c7b64ddaa898215317ca04",
+      "mode": 420
+    },
+    "study.py": {
+      "hash": "ac5f0010945d7f03a22b23ef8ad23d916aac59df5a8d5f31aaa2b32b597a93b5",
+      "mode": 420
+    }
+  }
+}

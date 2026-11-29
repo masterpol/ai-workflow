@@ -38,3 +38,12 @@ program on the tested routes. `knowledge/index.md` no longer repeats the tag ind
   The bulk is untracked local data. Measured in this checkout only.
 - `cache/semantic*` holds results that cost model calls to rebuild (read of graphify 0.9.80). Dated graph folders are that tool's backups;
   `GRAPHIFY_NO_BACKUP=1` turns them off.
+
+## Limits and rules of the local view (kept from pitch 05)
+- No deletion, move or write; no printed delete command; never "safe to delete" or "disposable"; no file contents read; no program of the
+  inspected project run. Without `--local`, only the OpenCode dependency row differs.
+- Any later "can be made again" claim needs proof beyond folder names and the Git listing. In one offline test on a temporary copy, graphify's
+  parse cache (`cache/ast`, `stat-index.json`) was rebuilt by `graphify.mts`; that shows rebuildability, not that deleting is safe.
+- Open at ship: links and pipes show as `file`; a missed tracked entry shows another cautious note; the local name-sanitiser test is weak; the
+  last audit fix (an unfinished `.opencode` stays listed) has no independent review (the reviewer called it must-fix, the owner should-fix);
+  macOS and one checkout only. The owner raised the line limit to 400 (398 used); the script has a recorded cohesive-unit size exception.

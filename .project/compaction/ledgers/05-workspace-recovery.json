@@ -1,0 +1,172 @@
+{
+  "schemaVersion": 2,
+  "slug": "05-workspace-recovery",
+  "sections": [
+    {
+      "source": "SHIPPED.md#scopes",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "duplicate",
+      "bodyHash": "sha256:0f9278f64c9bb2951237114da8a527e5bfbba70b98bfd3724c12ed7f66e87b4f"
+    },
+    {
+      "source": "SHIPPED.md#no-gos-honored",
+      "class": "rule",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/workspace-report-reads-and-never-acts.md",
+      "helps": "What the local view must never do.",
+      "bodyHash": "sha256:728a21a4a133d883b967f9f09e713c72167e428d30fc65ceecdda7283e47f3a1"
+    },
+    {
+      "source": "SHIPPED.md#rabbit-holes",
+      "class": "decision",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/workspace-report-reads-and-never-acts.md",
+      "helps": "Why no note says an entry can be made again.",
+      "bodyHash": "sha256:3f14d7608ae33243c8d9372af77b2223de3d89f72b448a94853ff51856700157"
+    },
+    {
+      "source": "SHIPPED.md#audit",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/workspace-report-reads-and-never-acts.md",
+      "helps": "That the last fix was not independently reviewed.",
+      "bodyHash": "sha256:e0476aa703cc46212045e878965f5e3e4f9ac7190eb55c11c412910b6a99be6a"
+    },
+    {
+      "source": "SHIPPED.md#open-at-ship",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/workspace-report-reads-and-never-acts.md",
+      "helps": "The known gaps of the view.",
+      "bodyHash": "sha256:df39caa0d601ec25e83cd4042216f3c2b212e6761899758cb400eb7d7c1dec5e"
+    },
+    {
+      "source": "SHIPPED.md#verification",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:1148e226340d1013b77244511325cca7146b390e3d23ecd3c496fc1f02403158"
+    },
+    {
+      "source": "SHIPPED.md#docs",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:c6cf5c86f7bfff9fd6be83d0116671ce45171938e7a4363a1d39dc80f6856285"
+    },
+    {
+      "source": "SHIPPED.md#knowledge-and-follow-up",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "duplicate",
+      "bodyHash": "sha256:a7681effa64ff2b0a360799f5b4eb21162b0e9efb2fcc543f917cb26ed5d4881"
+    },
+    {
+      "source": "pitch.md#no-gos",
+      "class": "rule",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/workspace-report-reads-and-never-acts.md",
+      "helps": "The limits any change to the view must keep.",
+      "bodyHash": "sha256:f4ab04b1e3fefb8f51b077dc511bb785792b6c264c36212a6f739a10dde99518"
+    },
+    {
+      "source": "pitch.md#rabbit-holes",
+      "class": "decision",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/workspace-report-reads-and-never-acts.md",
+      "helps": "Report only, one level deep, no citation checks.",
+      "bodyHash": "sha256:bd54df8a4e8f9531cecf092113cc5206f66b780567acd47b84a5ac69b6363758"
+    },
+    {
+      "source": "log.md#2026-11-28-s1",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:4bc8905685338d6af689bbb173b9497804893fd6fda7b7444e621277da433cc7"
+    },
+    {
+      "source": "log.md#2026-11-28-audit-cycle-1-fixes",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/a-git-listing-can-miss-tracked-files-so-it-cannot-prove-a-file-untracked.md",
+      "helps": "Why a Git listing cannot prove a file untracked.",
+      "bodyHash": "sha256:d498c3ebaf610604b90011ebb4ec52ee807c1321cc57e6e7a08bad96522d56d9"
+    },
+    {
+      "source": "log.md#2026-11-28-audit-cycle-2",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/hardening-a-shared-reader-made-its-writer-destructive.md",
+      "helps": "How an empty-group filter hid an unread folder.",
+      "bodyHash": "sha256:67dae9d8dd845a659c66c61dfd1f521d90e63f31ade0d72854f50065cd8a4cc4"
+    }
+  ],
+  "otherFiles": [
+    {
+      "path": "SHIPPED.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/workspace-report-reads-and-never-acts.md",
+      "helps": "Final reconciliation.",
+      "hash": "sha256:317139a0dab133234f327d3c97dd9e07d5d7bb5715c75bbf13ce31064fbb7ae6"
+    },
+    {
+      "path": "pitch.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/workspace-report-reads-and-never-acts.md",
+      "helps": "Intent, and the dropped archive-removal goal with its measurements.",
+      "hash": "sha256:282ec5197195bc9927c4846eddf798135ff045befacbe4372f28782ca92e11cc"
+    },
+    {
+      "path": "log.md",
+      "disposition": "omitted",
+      "reason": "duplicate",
+      "hash": "sha256:e5a33a8f1fd632ba9e37651ea7db3cbf44b8018c51519e96ddf6cfe15ac0db27"
+    },
+    {
+      "path": "deviations.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/workspace-report-reads-and-never-acts.md",
+      "helps": "Label removal, size exception and raised limit.",
+      "hash": "sha256:98f68b5e15b3d3555284339d78c11fde2b29669b625730d15b846b02c3d448a3"
+    },
+    {
+      "path": "plan.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/workspace-report-reads-and-never-acts.md",
+      "helps": "Spike results about the graph cache.",
+      "hash": "sha256:1e90a44b90ca6fd27eaf1e61bef721f498d4a24611e5ce5a3a50492404bbd9c9"
+    },
+    {
+      "path": "hill.md",
+      "disposition": "omitted",
+      "reason": "duplicate",
+      "hash": "sha256:4e41d99e209ffc4fa6539b301fec3bc34a1c231af052952cd4f6f58e20032518"
+    },
+    {
+      "path": "audit.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/workspace-report-reads-and-never-acts.md",
+      "helps": "What was reviewed and what was not.",
+      "hash": "sha256:e0c6714d0991fd974ff5abb8cbc3b1c10da8b34f2542a29a30b60a73f1d729e1"
+    },
+    {
+      "path": "audit-reports/",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:6a8bdd348b5d213470dcf6bc215bd4a4cf26d8c7accd27083dbeb30bc404042e",
+      "count": 5
+    },
+    {
+      "path": "build/",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:8d6c273f88a41494f59c891856a9b17c4fd7706486326b652617f698455b6bc3",
+      "count": 1
+    }
+  ],
+  "coverage": 0.6153846153846154,
+  "gaps": [],
+  "acceptedGaps": [],
+  "committedAt": "2026-11-29T00:35:54.021Z"
+}

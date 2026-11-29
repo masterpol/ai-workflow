@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "slug": "05-workspace-recovery",
+  "sourceRoot": ".project/pitches/05-workspace-recovery",
+  "archivedAt": "2026-11-29T00:36:05.414Z",
+  "files": {
+    "SHIPPED.md": {
+      "hash": "71fa2913d9080882b6db5a094b1c4bd085e83e1eaea494cefba427ce65c6948c",
+      "mode": 420
+    },
+    "audit-reports/code.md": {
+      "hash": "756f77f6907a82c483ee6002858aa9765f73c9ea06a1b1ecd584449c23306524",
+      "mode": 420
+    },
+    "audit-reports/cross.md": {
+      "hash": "8cbd58783543bdbcbf40b6ccb923e3b143b333e786e086941493a2363c92c97d",
+      "mode": 420
+    },
+    "audit-reports/security-recheck.md": {
+      "hash": "bccfae99addf23569fe3734e765ac7939801f44307023c045f135fd41b187134",
+      "mode": 420
+    },
+    "audit-reports/security.md": {
+      "hash": "16cbfa8e80b51ef8a07bad49128118c7d3a7752069fb757d7177f199f899c248",
+      "mode": 420
+    },
+    "audit-reports/tests.md": {
+      "hash": "c5c141c23f74d5fad796b7b82e378593295b59e03ee4266dd69b806b04180df0",
+      "mode": 420
+    },
+    "audit.md": {
+      "hash": "df95d3407e132c6c68c5b1a47080d313f62bddcc7e5b77370802ea7b504d554e",
+      "mode": 420
+    },
+    "build/s1-brief.md": {
+      "hash": "c92bc4605de596d30920044027c99daac9fbf84dcdcb5241c186d354528a3459",
+      "mode": 420
+    },
+    "deviations.md": {
+      "hash": "01baee03ad5b0a8b7fc0f9352e6b52d1028f79928e490404a5964ccea032e11c",
+      "mode": 420
+    },
+    "hill.md": {
+      "hash": "c1fcfae160e08427e1aacb783822de9907bb09db6da9a6dfb3fa295ce15664a9",
+      "mode": 420
+    },
+    "log.md": {
+      "hash": "d813380601d5f4d7bc141dee12fd6f110313e16450cae91d2a48860dffbe9b38",
+      "mode": 420
+    },
+    "pitch.md": {
+      "hash": "4c69ecf1deae7f40e152d19d1cc59181315142d22429173b2b502c0bcd6d0e17",
+      "mode": 420
+    },
+    "plan.md": {
+      "hash": "4bfc964b27345b62b0d3908e62b4bc5305aef41701768520242b101f5cc23cf1",
+      "mode": 420
+    }
+  }
+}

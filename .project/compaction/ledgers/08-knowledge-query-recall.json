@@ -1,0 +1,193 @@
+{
+  "schemaVersion": 2,
+  "slug": "08-knowledge-query-recall",
+  "sections": [
+    {
+      "source": "SHIPPED.md#scopes",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "duplicate",
+      "bodyHash": "sha256:089b94d3edafeeb38dc984f2cced7ed17cbf2a86922169bcfb2b9fbff1621bfe"
+    },
+    {
+      "source": "SHIPPED.md#result",
+      "class": "behavior",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/a-default-knowledge-search-leaves-out-notes-judged-decisive.md",
+      "helps": "What the study found about hidden notes.",
+      "bodyHash": "sha256:20ac7b2e54e4a4dbec493a955a287db6aea32f79af452e6bf8d8a25d9e6b7e0c"
+    },
+    {
+      "source": "SHIPPED.md#no-gos-honored",
+      "class": "rule",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/judge-knowledge-search-changes-on-blind-tasks-not-citations.md",
+      "helps": "The rules that kept the study honest.",
+      "bodyHash": "sha256:574e4eb270f1bbdda63fda140ea7cbfa6ba9c53d6074a413db664a91606c1fc0"
+    },
+    {
+      "source": "SHIPPED.md#rabbit-holes",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/judge-knowledge-search-changes-on-blind-tasks-not-citations.md",
+      "helps": "What the study could not control.",
+      "bodyHash": "sha256:c2f2fc9c011c99a8f222c3b2f0872db57265bac8184668a841228964576f984e"
+    },
+    {
+      "source": "SHIPPED.md#audit",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/judge-knowledge-search-changes-on-blind-tasks-not-citations.md",
+      "helps": "How the quote rule changes the result.",
+      "bodyHash": "sha256:14170ca970f9fd7e4f4b440e9cc4eea3f079bc2cb291f0d2d64e883a256c31af"
+    },
+    {
+      "source": "SHIPPED.md#open-at-close",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/judge-knowledge-search-changes-on-blind-tasks-not-citations.md",
+      "helps": "Why the eight tasks are tuning data only.",
+      "bodyHash": "sha256:3e0ba89ac1b52a16d5cfcf0a8ddde55acec66da0a5aca7179102de97856c3576"
+    },
+    {
+      "source": "SHIPPED.md#verification",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:aa2984e232cc97ed845641a963fdca9d394b950bead1516cf24230d6b4476506"
+    },
+    {
+      "source": "SHIPPED.md#docs",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:b8c5fb717e424f85325d02d461431a18717c7f0488e41a4c17e3807f5dd9dc17"
+    },
+    {
+      "source": "SHIPPED.md#knowledge-and-follow-up",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "duplicate",
+      "bodyHash": "sha256:b332537f70bdb86d20729df39d2e1ed6d1dd4818919919fe727eca0a82076c3c"
+    },
+    {
+      "source": "pitch.md#no-gos",
+      "class": "rule",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/judge-knowledge-search-changes-on-blind-tasks-not-citations.md",
+      "helps": "No changing tasks, rule or labels after results.",
+      "bodyHash": "sha256:e01246691db4be6742cd672d0567090d4376fb2925119b299cb52d10a3344dbe"
+    },
+    {
+      "source": "pitch.md#rabbit-holes",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/judge-knowledge-search-changes-on-blind-tasks-not-citations.md",
+      "helps": "Why blind judgment replaced citations.",
+      "bodyHash": "sha256:cb0974e860623f63538b8bae0d741f0239e27f4e6207e8ab79ce35936624550e"
+    },
+    {
+      "source": "log.md#2026-11-28-s1",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/judge-knowledge-search-changes-on-blind-tasks-not-citations.md",
+      "helps": "How the run went, including the accepted unmet exit.",
+      "bodyHash": "sha256:a732b77459e74c9559203dd50544d52c73c7f137e6c123a104701969ce75f0d0"
+    }
+  ],
+  "otherFiles": [
+    {
+      "path": "SHIPPED.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/a-default-knowledge-search-leaves-out-notes-judged-decisive.md",
+      "helps": "Final reconciliation.",
+      "hash": "sha256:c81cd5d4d2c01cd38bbce13605e6ae1ca8fc6dfb51c338d93ec1e41f34febeaa"
+    },
+    {
+      "path": "pitch.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/judge-knowledge-search-changes-on-blind-tasks-not-citations.md",
+      "helps": "Method and decision rule.",
+      "hash": "sha256:c6556ba9d5e265fda9a6968dfac97dc205b592162a45c2cf758e5bf6a08f92b8"
+    },
+    {
+      "path": "result.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/judge-knowledge-search-changes-on-blind-tasks-not-citations.md",
+      "helps": "Per-task results and every reading of the quote rule.",
+      "hash": "sha256:0de230ae53f234cf97daa52413b37fa59b0e300e27f2f113c5d794aeaf2403f1"
+    },
+    {
+      "path": "inputs.json",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/judge-knowledge-search-changes-on-blind-tasks-not-citations.md",
+      "helps": "Frozen tasks, questions and search records: tuning data.",
+      "hash": "sha256:367c6df3b9050f7bb8cffac445ec9f58116cdb46310c65dadcb28f497d94db90"
+    },
+    {
+      "path": "labels.json",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/judge-knowledge-search-changes-on-blind-tasks-not-citations.md",
+      "helps": "Judge labels: tuning data.",
+      "hash": "sha256:ed3e3f111a72dce3cedc7d54a2427c6ae00acdab9fc0024d04192c4f2853fc85"
+    },
+    {
+      "path": "study.py",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/judge-knowledge-search-changes-on-blind-tasks-not-citations.md",
+      "helps": "The script that reproduces the counts.",
+      "hash": "sha256:174145d6e21f9d090c2ca26cb315657f42d0f25984d5a0f922194ec47102a6cd"
+    },
+    {
+      "path": "log.md",
+      "disposition": "omitted",
+      "reason": "duplicate",
+      "hash": "sha256:a547c99255d99c1729db9c9501a759f5553b4d47ffdc45e2ac86c78572eeb007"
+    },
+    {
+      "path": "deviations.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/judge-knowledge-search-changes-on-blind-tasks-not-citations.md",
+      "helps": "The accepted unmet exit.",
+      "hash": "sha256:f4ce48a76452b54bc46ecacaee8cfdee46182d637e699ccf880e890724003f92"
+    },
+    {
+      "path": "plan.md",
+      "disposition": "omitted",
+      "reason": "superseded",
+      "hash": "sha256:3a22203a961f7bc244d0261fa98b0d932236e4ac1e1d5470c01d33f7db147c8d"
+    },
+    {
+      "path": "hill.md",
+      "disposition": "omitted",
+      "reason": "duplicate",
+      "hash": "sha256:90ada4d13e03138f0957905078bd32cad12f1858b766237218fd783b3cd619bc"
+    },
+    {
+      "path": "audit.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/judge-knowledge-search-changes-on-blind-tasks-not-citations.md",
+      "helps": "The independent recount and its findings.",
+      "hash": "sha256:a1ec230e9707e5a4d2acf9cf940742d7cf487db9df0981b48df9e6591978bc87"
+    },
+    {
+      "path": "audit-reports/",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:da18c80fb227e9546561cf60b30090d8bce2e2718da787207b8593727b0b8ec0",
+      "count": 1
+    },
+    {
+      "path": "critique/",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/judge-knowledge-search-changes-on-blind-tasks-not-citations.md",
+      "helps": "Why the ranker proposal was not built.",
+      "hash": "sha256:3ec60818e4d93613de9de5164a634284e0a90eac5a6d151e9d611feadce7127d",
+      "count": 5
+    }
+  ],
+  "coverage": 0.6666666666666666,
+  "gaps": [],
+  "acceptedGaps": [],
+  "committedAt": "2026-11-29T00:35:54.328Z"
+}
