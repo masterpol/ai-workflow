@@ -2,7 +2,7 @@
 id: a-planted-canary-makes-a-reviewer-finding-checkable
 type: pattern
 created: 2026-10-20
-updated: 2026-11-25
+updated: 2026-11-29
 tags: [audit, subagents, verification, canary]
 related: [reviewer-reports-contradicted-by-measurement, archify-renders-the-state-report, a-gate-must-not-trust-its-own-author, review-guard-hashes-ignored-secret-files]
 source: state-ai-authoring
@@ -38,3 +38,10 @@ report that cited the file by an alias it had defined; ask reviewers to cite ful
 
 `canary-check` answered caught because a finding about a different problem cited a line range that covered the planted line. The reviewer had
 only noted the planted effect as harmless. Read the matching row: it must describe the planted edit. The review was recorded `independent: no`.
+
+## Contract wording and thin results (fix-doctor-fix-follows-template-links, 2026-11-29)
+
+A reviewer rates against the contract file it is given. One sentence added to it that was wider than the pitch's claim produced must-fix
+findings that were out of scope: copy the claim, do not widen it. A code review whose only findings were the planted defect (found by a failing
+test) and a failure caused by the copy missing project records is a completed but weak review; say so in the record. A canary that no test
+catches is refused by `prepare`, and that refusal itself exposed a missing test.

@@ -811,7 +811,7 @@ Moved to the `01-review-bench-hardening` pitch, shipped and compacted ([record](
 
 Cut from the 2.64.1 link release. **Decide at `/cooldown` whether to shape it; it is likely several pitches.** Goal to test: a trusted
 release's sync preview, apply and doctor, run on a project that is not trusted, run none of its code, change nothing outside it and print
-nothing from outside it. Detail: critique reports under `pitches/fix-doctor-fix-follows-template-links/critique/` (if compacted, in that pitch's recovery archive).
+nothing from outside it. Detail: critique reports in the recovery archive of `fix-doctor-fix-follows-template-links` (restore with `pitch-archive.mts restore`).
 
 - **Sync runs project code** (high, verified on 2.64.0): even the preview runs the project's own `skill-sync.mts`. Decide what preview and apply may run, and what happens to the same-run reconciliation check.
 - **Upgrade route** (high, from critique): a project's own old sync tool starts the documented upgrade, so a fixed release protects only an upgrade started with the new tool.

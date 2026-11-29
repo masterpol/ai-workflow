@@ -180,3 +180,13 @@ rule says shape a search change as a new bet. Two rankings tried would surface f
 tuning only.
 
 Knowledge: [[judge-knowledge-search-changes-on-blind-tasks-not-citations]], [[a-default-knowledge-search-leaves-out-notes-judged-decisive]]
+
+## fix-doctor-fix-follows-template-links — shipped 2026-11-29
+
+Shipped as 2.64.1 (2026-11-29). `bundle-sync` and `workflow-doctor` no longer copy, overwrite, rename or print through symbolic links in six cases
+reproduced on 2.64.0, and two statically imported bundled JSON files no longer print their contents. Sync stays for trusted projects only: it runs
+the project's own skill-sync script, and can still write outside through a hard-linked file. See
+[[link-safety-claims-only-reproduced-cases]], [[a-static-json-import-prints-the-file-before-any-handler-runs]],
+[[sync-tools-refuse-symlinks-in-source-and-destination]], [[guard-tests-can-fail-for-the-wrong-reason]],
+[[a-planted-canary-makes-a-reviewer-finding-checkable]] and [[a-leftover-opencode-service-stalls-the-workflow-doctor]].
+Open work is in `pitches/_followups.md`.

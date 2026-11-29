@@ -2,7 +2,7 @@
 id: a-leftover-opencode-service-stalls-the-workflow-doctor
 type: issue
 created: 2026-11-27
-updated: 2026-11-27
+updated: 2026-11-29
 confidence: medium
 tags: [opencode, doctor, testing, orca]
 related: [opencode-debug-config-loads-project-plugins, a-wall-clock-ratio-test-can-block-a-ship-under-load, a-headless-cli-follows-pwd-not-the-process-cwd]
@@ -27,6 +27,12 @@ The doctor runs `opencode debug config`. It hung until its 15 s limit while `ope
 ## Later evidence (2026-11-27, fix-bun-project-preload)
 - Since 2.62.0 the current doctor starts no OpenCode by default. A service still remains after the full verifier: a traced run showed six
   `debug config` calls, all from upgrade-simulation tests that run an earlier release's doctor.
+
+## Freeing the port under a live worker (2026-11-29, fix-doctor-fix-follows-template-links)
+
+The port was freed before a second OpenCode launch while the first OpenCode worker was live. The first then showed "Reconnecting to the server
+automatically" and a different model label, made no files and never reported; Orca refused to release it and refused a retry. Cause likely,
+not confirmed. Free the port only when no OpenCode worker is live, and check each worker's on-screen model after launch.
 
 ## Solution
 After confirming that no worker or live attempt was using it, `node ai-framework/scripts/opencode-service.mts free --json`. The test then took under 1 s.

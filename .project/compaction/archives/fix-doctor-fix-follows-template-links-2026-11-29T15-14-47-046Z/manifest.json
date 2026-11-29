@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "slug": "fix-doctor-fix-follows-template-links",
+  "sourceRoot": ".project/pitches/fix-doctor-fix-follows-template-links",
+  "archivedAt": "2026-11-29T15:14:47.048Z",
+  "files": {
+    ".hill-audit.log": {
+      "hash": "9b8f42ec683447dd3e83236d2843ed5b146b44ac46badb415e508fcc351056a3",
+      "mode": 420
+    },
+    "SHIPPED.md": {
+      "hash": "14ef8afdf5be9f691a9c975b2ab85778b4467590f5e30b6294a45dad7b6cd0ad",
+      "mode": 420
+    },
+    "audit-cycle-1.md": {
+      "hash": "6262a5328ebe62a51327e8ae8615bb562e86be4e092504db5a5a2430af178d51",
+      "mode": 420
+    },
+    "audit-cycle-2.md": {
+      "hash": "64d8902d98c7ac1f4bc3dee717aea3e8d14512a9277a7ccd9e299f55418997ce",
+      "mode": 420
+    },
+    "audit-reports/code.md": {
+      "hash": "79a53ef3a2d16971e235508a903d51584feaf650877e4ddca1f1a672b575431b",
+      "mode": 420
+    },
+    "audit-reports/cross.md": {
+      "hash": "f9a55da13eb8449cfbff0a878444987eefb7d7ae61b41c5353e6dcd77be544c1",
+      "mode": 420
+    },
+    "audit-reports/link-cross.md": {
+      "hash": "d6fec15ccb8619c7cce88ae9cceaceae5aaaa79325031a5e406c55a3b2426d99",
+      "mode": 420
+    },
+    "audit-reports/link-security.md": {
+      "hash": "8a265d211f7d96df833e19e7adaf65bd9e675f6eb049f6c1bbc8c78718dab955",
+      "mode": 420
+    },
+    "audit-reports/link-tests.md": {
+      "hash": "3bc483930c74d15cb37fc04483e553b6e3aedd9210c0c120a33c4234c6a4e1c9",
+      "mode": 420
+    },
+    "audit-reports/link2-code2.md": {
+      "hash": "1f268d6448bb490889954534b8d33654b5d292649ff663d64747291b27fece17",
+      "mode": 420
+    },
+    "audit-reports/link2-recheck.md": {
+      "hash": "e808e087b163bae3eca66bdc4a531bc3fa4e685e67dcb3b8f4f1dd7af054a5c0",
+      "mode": 420
+    },
+    "audit-reports/security.md": {
+      "hash": "e21b8f0fcb55866ae408a58d65e83cc2f7e15fccec859977695971efcd76588d",
+      "mode": 420
+    },
+    "audit-reports/tests.md": {
+      "hash": "a1b31ff2134570fe7ad911eeb887ff6ff0343674005a038175fb47541c35b607",
+      "mode": 420
+    },
+    "audit.md": {
+      "hash": "7dd6ac2afb902f108dc8c0145e9e9f10e94785b9e65ee01ad5d1d09eec420422",
+      "mode": 420
+    },
+    "build/brief.md": {
+      "hash": "8d8a2e7bcbafe00fd241fbc7b56e4976a21c68db5d878153a131f7c0f9f935da",
+      "mode": 420
+    },
+    "build/s1-brief.md": {
+      "hash": "b1e5062ddac9a0bedd9cfb6e352cec85ab1d307dc668b673cf45085821118b05",
+      "mode": 420
+    },
+    "build/s2-brief.md": {
+      "hash": "5c0e6744dc77a349e6aca8f9e400da1525df5bfa688dc67bfc3decc1d47f93c9",
+      "mode": 420
+    },
+    "critique/appetite-auditor.md": {
+      "hash": "c0368d284abe9e67e47a7a96437734878cefa90c22a2c550ce9df4ddf5c0f625",
+      "mode": 420
+    },
+    "critique/cross-pitch-projector.md": {
+      "hash": "905c41358dcb88bbb6c3fc8240b702b1855fe686786adfd485f7eeec0833d93c",
+      "mode": 420
+    },
+    "critique/knowledge-historian.md": {
+      "hash": "66c9c0e7a5138ea7fd71f4bce43e8390933869bb196c47560f98ea04397e305d",
+      "mode": 420
+    },
+    "critique/skeptic.md": {
+      "hash": "8c38f04b229244289278d619d1a0465f65a9fe2c679cf77a54fa50a45ce55413",
+      "mode": 420
+    },
+    "deviations.md": {
+      "hash": "1cf49c7e0b9cfe9f7b8403e308e382b7d3b1f8fcb70b3e0f83a73d491a85f72a",
+      "mode": 420
+    },
+    "hill.md": {
+      "hash": "1f0ea79b075f6f584f59efa8d6526efacd84487c17781d1d371acbcce9f8d452",
+      "mode": 420
+    },
+    "log.md": {
+      "hash": "a335d1eb20b97166a550e815d7d681db248fc8eb1fbae06b14e4f9842a1cf1a5",
+      "mode": 420
+    },
+    "pitch.md": {
+      "hash": "cd215d3dc41acf7500d7fd6665bf56fe00c8f6fba97e716fede1e716026cd812",
+      "mode": 420
+    },
+    "plan.md": {
+      "hash": "7e8684a4d667db637aa35f7b81ece0c1b50b387abe7343426871359f9970eb8c",
+      "mode": 420
+    }
+  }
+}
