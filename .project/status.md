@@ -25,11 +25,11 @@ Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 
 ## Recent ships (last 5)
 | Pitch | Shipped | Notes |
 |-------|---------|-------|
+| fix-doctor-fix-follows-template-links | 2026-11-29 | v2.64.1, not yet committed or published. Six reproduced link cases and two import-time JSON leaks fixed. Trusted projects only: sync preview runs project code; sync can still write through a hard-linked file. 2.64.0 notes lack the preview warning. See `pitches/fix-doctor-fix-follows-template-links/SHIPPED.md` and `runs/2026-11-29-fix-doctor-fix-follows-template-links.md` |
 | knowledge-query-recall (08, study) | 2026-11-28 | No version; no product change. 6 of 7 tasks missed a note judged decisive; rule says shape a search change as a new bet. See `records/shipped/08-knowledge-query-recall.md` and `runs/2026-11-28-knowledge-query-recall.md`. |
 | workspace-local-data (05) | 2026-11-28 | v2.64.0. `workspace-report --local` lists local data with cautious notes; deletes nothing and calls nothing recreatable. Last audit fix not independently reviewed. See `records/shipped/05-workspace-recovery.md` and `runs/2026-11-28-workspace-local-data.md`. |
 | greenfield-kickoff part B2a | 2026-11-28 | v2.63.0. New `/project-kickoff` interview and recovery; instructions only. Five new-interview behavior cases unrun, no live owner run, command name unchecked. See `records/shipped/04-greenfield-kickoff.md` and `runs/2026-11-28-greenfield-kickoff-part-b2a.md`. Pitch 04 is closed; saved draft and resume were cut. |
 | fix-bun-project-preload | 2026-11-27 | v2.62.0. Read-only checks no longer run a project's code through Bun, its Graphify script or OpenCode plugins; Bun skips parse checks. Open: `doctor --fix` follows template symlinks. Draft PR #18, not merged. See `records/shipped/fix-bun-project-preload.md` and `runs/2026-11-27-fix-bun-project-preload.md`. |
-| greenfield-kickoff part B1 | 2026-11-27 | v2.61.0. Folder-in-project setup tells new from existing; starter-only asks. Copy-to-root still reports `unclear`; no live owner run. See `records/shipped/04-greenfield-kickoff.md` and `runs/2026-11-27-greenfield-kickoff-part-b1.md`. |
 
 ## Open rabbit holes across active pitches
 - Legacy source access, content and media totals, and school-site ownership.
@@ -42,4 +42,5 @@ Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 
 ## /cooldown reviewed 2026-10-21 (forced; 5 ships since; due now, no decision pre-approved; consolidation shipped)
 Forced report: `runs/cooldown-2026-10-21-forced.md` (promoted C5, C8 rules; closed C4, C9 as already codified; bundled C6, C7 as candidate pitches). Earlier: `runs/cooldown-2026-10-21.md`. Corrected the stale October 8 counter: nine completed pitches followed the preserved October 17 review. C4–C9 decided; C1–C3 and the October 17 candidates approved 2026-10-22 (C1 closed as already implemented; C2, C3 and the 10-17 bundles are candidate pitches; C6, C7 are pitch drafts). No promotions, archives, revivals or backlog bundles applied; individual approval required.
 
-## /cooldown due now (18 releases since the 2026-10-23 forced cooldown; the 08 study released no version)
+## /cooldown due now (19 releases since the 2026-10-23 forced cooldown; the 08 study released no version)
+Review first: "For /cooldown: sync and doctor on untrusted projects" in the backlog (sync, preview included, runs project code).

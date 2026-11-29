@@ -2,7 +2,7 @@
 id: guard-tests-can-fail-for-the-wrong-reason
 type: issue
 created: 2026-10-07
-updated: 2026-11-26
+updated: 2026-11-29
 tags: [testing, mutation, fixtures, filesystem]
 related: [prove-a-guard-test-with-an-in-memory-mutant, a-gate-must-not-audit-its-own-instrument]
 source: orca-vendor-foundation
@@ -44,3 +44,9 @@ the same copy before reading any mutant result.
 A "never reads a file" spy that only threw passed even when code read a file and caught the error. A spy for something that must not happen
 should record the call, and the test should assert the record is empty. Also, a "never touches application code" check that searched paths for
 `/app` matched `/Applications` on `PATH`.
+
+## Recurrence: fix-doctor-fix-follows-template-links (2026-11-29)
+
+A check that corrupted each JSON file in a project and found no leak ran the tool **from a different copy of the code**, so files the tool
+imports from its own folder were never the corrupted ones. It reported 0 leaking paths of 21; two leaked. Run the tool from the tree you corrupt,
+and require the old release to show the harm in the same layout. See [[a-static-json-import-prints-the-file-before-any-handler-runs]].

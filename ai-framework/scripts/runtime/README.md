@@ -65,7 +65,7 @@ which can run the project's plugins.
 
 To check a tree you do not trust, start a trusted copy of the workflow script with Node. Set
 `AI_WORKFLOW_RUNNER=bun` for an isolated Bun respawn or `AI_WORKFLOW_RUNNER=node` to stay on Node. Do not add `--fix`
-(it follows symbolic links in the checked project's templates) or `--live-opencode`. This covers only what is
+(it writes into the checked project) or `--live-opencode`. This covers only what is
 described here, needs trustworthy workflow scripts, hooks and harness settings, and does not make the tree safe to
 build or test.
 

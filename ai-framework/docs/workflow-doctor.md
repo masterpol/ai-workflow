@@ -20,7 +20,7 @@ coverage and activation instead of canonical mirror rules. It does not validate 
 
 - `--fix` restores missing template files and the generated `_followups.md` backlog only when a
   non-symlink `.project/` directory already exists. Run it only after approving the repair; it
-  never overwrites existing project files or credentials.
+  refuses linked or non-regular repair templates and never overwrites existing project files or credentials.
 - `--json` for machine-readable output; `--no-color` for plain text.
 - `--live-opencode` adds `opencode debug config` to the default static adapter checks. Use it
   with Node only in a trusted project because OpenCode can load and run project plugins. The
@@ -68,6 +68,15 @@ Some checks apply only to the `ai-workflow-portable` checkout, such as its docum
 snapshot. The doctor runs them when the first line of the root `SETUP.md` is the bundle's own title. An installed
 project can keep its own `SETUP.md` without switching them on. The [setup validator](setup-validator.md) uses the
 same test.
+
+## Syncing a project
+
+Sync, including the preview, runs the project's own skill-sync script. Use it only on trusted projects.
+It does not make an untrusted project safe. To get these link fixes, run
+`node "/path/to/new-release/ai-framework/scripts/bundle-sync.mts" --source "/path/to/new-release"`
+from the project root. The project's own 2.64.0 tool lacks these fixes.
+Sync stops on linked or wrong-type `.project` or `.project/.bundle-sync.json`, linked source folders below the root,
+and linked files read directly. A linked source root still works, and linked leaf files in synced folders are still skipped.
 
 ---
 

@@ -9,9 +9,19 @@ either file, always go through the `changelog` skill/script.
 
 A project that already unpacked this bundle can pull upstream improvements without re-running
 `/setup` (which only refreshes generated `.project/` content, not the bundle's own canonical
-files) — run `node ai-framework/scripts/bundle-sync.mts` from that project's root for a dry-run
-comparison against the public GitHub `main` branch, then `--apply` after reviewing it. Use
-`--source <path-to-a-newer-checkout>` only for offline or unpublished changes. See
+files). Sync, including the preview, runs the project's own skill-sync script. Use it only on trusted
+projects. It does not make an untrusted project safe. For these link fixes, start from the project
+root with the new release's tool. The project's own 2.64.0 tool lacks these fixes. Without `--source`,
+sync compares against the public GitHub `main` branch.
+
+```sh
+node "/path/to/new-release/ai-framework/scripts/bundle-sync.mts" --source "/path/to/new-release"
+```
+
+Add `--base-ref <installed-ref>` for a first sync and `--apply` after reviewing the preview.
+Sync stops if `.project` or `.project/.bundle-sync.json` is linked or has the wrong file type,
+or if a source folder below the source root or a directly read source file is linked. A linked
+source root still works, and linked leaf files in synced folders are still skipped. See
 `.claude/skills/bundle-sync/SKILL.md` for exactly what is compared, what is flagged for manual
 review, and the post-sync verification step.
 
@@ -21,7 +31,8 @@ This release runs the TypeScript entries directly and removes the old JavaScript
 Use Node 22.18 or later, or add `--experimental-strip-types --disable-warning=ExperimentalWarning`
 before every TypeScript path on Node 22.12–22.17. Bun can run those entries directly.
 
-An older installation must start its first update using the script it already has:
+These steps cover the move from JavaScript entry files, where the first update used the script the project
+already had. That script lacks the link fixes above.
 
 ```sh
 node ai-framework/scripts/bundle-sync.mts --source <newer-checkout> --base-ref <installed-ref>

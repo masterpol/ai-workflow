@@ -806,3 +806,30 @@ Moved to the `01-review-bench-hardening` pitch, shipped and compacted ([record](
 - **Shape better knowledge search** (medium; the study's rule says shape, not build): compare several short searches, following `related` links, and ranking changes. The study's eight tasks are tuning data only; fix a new independent test first, with raw outputs and tool and note hashes kept. See `knowledge/decisions/judge-knowledge-search-changes-on-blind-tasks-not-citations.md` (method, and how to restore the study data).
 - **Study tooling limits** (low): the script does not enforce the whole freeze and would pass with a missing second-judge file.
 - **`fix-graph-query-hides-knowledge`** (housekeeping): its main fix shipped in 2.59.2; the folder is still unfinished and untouched.
+
+## For /cooldown: sync and doctor on untrusted projects (2026-11-28, owner's follow-up)
+
+Cut from the 2.64.1 link release. **Decide at `/cooldown` whether to shape it; it is likely several pitches.** Goal to test: a trusted
+release's sync preview, apply and doctor, run on a project that is not trusted, run none of its code, change nothing outside it and print
+nothing from outside it. Detail: critique reports under `pitches/fix-doctor-fix-follows-template-links/critique/` (if compacted, in that pitch's recovery archive).
+
+- **Sync runs project code** (high, verified on 2.64.0): even the preview runs the project's own `skill-sync.mts`. Decide what preview and apply may run, and what happens to the same-run reconciliation check.
+- **Upgrade route** (high, from critique): a project's own old sync tool starts the documented upgrade, so a fixed release protects only an upgrade started with the new tool.
+- **Git sources** (medium, unverified): a checkout can run Git configuration and integrations before any file check; a link can be stored as a plain file.
+- **Doctor indirect reads** (high, unverified): its graph check, Git's hook folder and links named in documents are read by other code paths.
+- **Partial updates** (high, from critique): migrations, the sync receipt, skill reconciliation and the report reset run after files are published.
+- **Output** (medium, unverified): success output and JSON also carry paths, source labels and child-script text.
+- **Proof** (medium): a link sweep misses paths created during the run, other branches, special files and reads whose result is dropped.
+- **Target reads through links** (medium, noticed by the 2.64.1 sync worker, unverified): sync still reads the project's individually checked files and its post-commit hook through links.
+- **More reads and messages** (medium, partly unverified, noticed during 2.64.1): doctor settings, derived-graph and Orca-snapshot reads follow links; live OpenCode passes child error text through; `ai-workflow.toon` parse messages are passed on.
+- **Related older notes** (medium or low): doctor listings print names through linked folders; a file where a folder belongs prints a raw error with a full path; the backlog file is written without exclusive create; no test for a pipe or hard-linked template (both refused in a reviewer's probe); Git `hook.*` settings are untested for several workflow Git callers.
+
+- **Test speed** (low, 2026-11-29): `skill-defaults.test.mts` copies the whole checkout, ignored local files included, so one test exceeds `bun test`'s 5 s default in a checkout with large local data (about 1 s in a clean one).
+
+## Left open by the 2.64.1 audit (2026-11-29)
+
+- **Hard-linked destination** (high, verified on 2.64.0 and the fix): `bundle-sync --apply` writes through a hard-linked project file to a file outside the project. Part of the untrusted-project follow-up.
+- **`/bundle-sync` skill** (medium, unverified): it still runs the project's own sync tool, calls the preview read-only and has no trust sentence. Skill wording was a no-go for 2.64.1.
+- **Sync edges** (medium or low, reviewer probes, unverified): `--json` carries the skill-sync child's parser text; preview lists through a linked parent; a pipe hangs sync; a case rename overwrites an existing temporary file; the new status file can lose group write permission.
+- **Rollout order** (medium): pitch 07 plans an edit to `workflow-doctor.mts`, so this release lands first; pitch 06's plan runs each project's old sync tool first, which lacks these fixes.
+- **Raw system messages** (low, from 2.64.1 audit cycle 2): unreadable README, skill records, skill or agent files give results or crash traces with the system message or the user's own full path; sync text preview hides a failed skill-sync child. No file content.

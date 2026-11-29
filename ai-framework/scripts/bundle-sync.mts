@@ -140,6 +140,8 @@ export const FLAGGED_FILES: readonly string[] = ["AGENTS.md", "CLAUDE.md", ".ope
 
 const IGNORE_NAMES = new Set([".DS_Store"]);
 const MARKER = ".project/.bundle-sync.json";
+const SOURCE_OVERVIEW = "ai-framework/workflow/overview.md";
+const TRUST_NOTICE = "Bundle sync runs the project's skill-sync script in preview and apply. Use it for trusted projects only.";
 const PUBLIC_REPOSITORY = "https://github.com/masterpol/ai-workflow.git";
 const PUBLIC_BRANCH = "main";
 // child_process.execFileSync's default output cap; the old script relied on it for both git calls
@@ -204,20 +206,25 @@ export function makeSync(argv: string[], deps: RuntimeDeps) {
     }
   }
 
-  async function walk(dir: string, base: string = dir): Promise<string[]> {
+  function symlinkRefusal(file: string, base: string): Error {
+    const label = base === root ? "project" : "source";
+    return new Error(`refusing symlinked ${label} path: ${JSON.stringify(path.relative(base, file))}`);
+  }
+
+  async function walk(dir: string, treeRoot: string = root, base: string = dir): Promise<string[]> {
     let entries;
     try {
+      if (dir === base && (await fs.lstat(dir)).isSymbolicLink()) throw symlinkRefusal(dir, treeRoot);
       entries = await fs.readdirEntries(dir);
     } catch (error) {
       if (codeOf(error) === "ENOENT") return [];
       throw error;
     }
-    if (dir === base && (await fs.lstat(dir)).isSymbolicLink()) throw new Error(`refusing symlinked sync directory: ${dir}`);
     const files: string[] = [];
     for (const entry of entries) {
       if (IGNORE_NAMES.has(entry.name)) continue;
       const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) files.push(...(await walk(full, base)));
+      if (entry.isDirectory()) files.push(...(await walk(full, treeRoot, base)));
       else if (entry.isFile()) files.push(path.relative(base, full));
     }
     return files;
@@ -256,7 +263,7 @@ export function makeSync(argv: string[], deps: RuntimeDeps) {
   async function compareDir(relDir: string, sourceRoot: string, baseOf: BaseLookup, excluded: Set<string>): Promise<SyncEntry[]> {
     const sourceDir = path.join(sourceRoot, relDir);
     const targetDir = path.join(root, relDir);
-    const sourceFiles = await walk(sourceDir);
+    const sourceFiles = await walk(sourceDir, sourceRoot);
     const targetFiles = await walk(targetDir);
     const targetByLower = new Map(targetFiles.map((rel) => [rel.toLowerCase(), rel]));
     const sourceLower = new Set(sourceFiles.map((rel) => rel.toLowerCase()));
@@ -317,7 +324,7 @@ export function makeSync(argv: string[], deps: RuntimeDeps) {
       current = path.join(current, part);
       let stat;
       try { stat = await fs.lstat(current); } catch (error) { if (codeOf(error) === "ENOENT") return; throw error; }
-      if (stat.isSymbolicLink()) throw new Error(`refusing to write through symlink: ${current}`);
+      if (stat.isSymbolicLink()) throw symlinkRefusal(current, base);
     }
   }
 
@@ -433,12 +440,16 @@ export function makeSync(argv: string[], deps: RuntimeDeps) {
     } catch { return []; }
   }
 
+  function caseRenamePaths(entry: SyncEntry) {
+    return [entry.targetPath, `${entry.targetPath}.bundle-sync-tmp`, entry.finalPath ?? entry.targetPath] as const;
+  }
+
   async function applyEntry(entry: SyncEntry): Promise<void> {
     if (entry.caseRename) {
       // Two-step rename so case-insensitive filesystems actually change the recorded case.
-      const temp = `${entry.targetPath}.bundle-sync-tmp`;
-      await fs.rename(entry.targetPath, temp);
-      await fs.rename(temp, entry.finalPath ?? entry.targetPath);
+      const [current, temp, final] = caseRenamePaths(entry);
+      await fs.rename(current, temp);
+      await fs.rename(temp, final);
     }
     const destination = entry.finalPath ?? entry.targetPath;
     await assertNoSymlinkPath(destination);
@@ -496,7 +507,7 @@ export function makeSync(argv: string[], deps: RuntimeDeps) {
   async function sourceManifest(sourceRoot: string, excluded: Set<string> = new Set()): Promise<Record<string, Digest>> {
     const files: Record<string, Digest> = {};
     for (const dir of SYNCED_DIRS) {
-      for (const rel of await walk(path.join(sourceRoot, dir))) {
+      for (const rel of await walk(path.join(sourceRoot, dir), sourceRoot)) {
         if (excluded.has(path.join(dir, rel).toLowerCase())) continue;
         files[path.join(dir, rel)] = await fileHash(path.join(sourceRoot, dir, rel));
       }
@@ -521,11 +532,11 @@ export function makeSync(argv: string[], deps: RuntimeDeps) {
     const steps: NextStep[] = [];
     if (!(await exists(path.join(root, ".project")))) return steps;
     const missing: string[] = [];
-    for (const rel of await walk(path.join(sourceRoot, "ai-framework/templates/project"))) {
+    for (const rel of await walk(path.join(sourceRoot, "ai-framework/templates/project"), sourceRoot)) {
       if (!(await exists(path.join(root, ".project", rel)))) missing.push(rel);
     }
     if (missing.length) {
-      steps.push({ kind: "scaffold", message: `${missing.length} project scaffold file(s) new in this bundle version are missing from .project/ (${missing.slice(0, 5).join(", ")}${missing.length > 5 ? ", ..." : ""}): run node ai-framework/scripts/workflow-doctor.mts --fix (restores missing files only, never overwrites)` });
+      steps.push({ kind: "scaffold", message: `${missing.length} project scaffold file(s) new in this bundle version are missing from .project/ (${missing.slice(0, 5).join(", ")}${missing.length > 5 ? ", ..." : ""}): after applying sync, run the updated doctor with node ai-framework/scripts/workflow-doctor.mts --fix` });
     }
     if (await exists(path.join(sourceRoot, "ai-framework/scripts/consolidation-migrate.mts"))) {
       let summary = "legacy compacted pitch count unavailable (inventory refused; inspect before migrating)";
@@ -597,7 +608,9 @@ export function makeSync(argv: string[], deps: RuntimeDeps) {
     const source = argValue(argv, "source");
     if (source) {
       const sourceRoot = path.resolve(root, source);
-      if (!(await exists(path.join(sourceRoot, "ai-framework/workflow/overview.md")))) {
+      const overview = path.join(sourceRoot, SOURCE_OVERVIEW);
+      await assertNoSymlinkPath(overview, sourceRoot);
+      if (!(await exists(overview))) {
         throw new Error(`${sourceRoot} does not look like an ai-workflow-portable checkout`);
       }
       if (sourceRoot === path.resolve(root)) {
@@ -648,13 +661,68 @@ export function makeSync(argv: string[], deps: RuntimeDeps) {
     }
   }
 
-  async function runSync({ root: sourceRoot, label: sourceLabel, manifestSource }: Source): Promise<void> {
-    let manifest: Manifest | null = null;
+  function syncStatusStat(relative: string, kind: "directory" | "file") {
     try {
-      manifest = JSON.parse(await fs.readFile(path.join(root, MARKER))) as Manifest;
-    } catch {
-      // First sync: no manifest yet.
+      const stat = fs.lstatSync(path.join(root, relative));
+      if (kind === "directory" ? stat.isDirectory() : stat.isFile()) return stat;
+    } catch (error) {
+      if (codeOf(error) === "ENOENT") return null;
     }
+    throw new Error(`refusing sync status path; expected a plain ${kind}: ${JSON.stringify(relative)}`);
+  }
+
+  function readSyncStatus(): Manifest | null {
+    if (!syncStatusStat(".project", "directory") || !syncStatusStat(MARKER, "file")) return null;
+    let text: string;
+    try {
+      text = fs.readFileSync(path.join(root, MARKER));
+    } catch {
+      throw new Error(`could not read sync status file: ${JSON.stringify(MARKER)}`);
+    }
+    try {
+      return JSON.parse(text) as Manifest;
+    } catch {
+      return null; // A damaged status file counts as a first sync.
+    }
+  }
+
+  function writeSyncStatus(marker: object): boolean {
+    if (!syncStatusStat(".project", "directory")) return false;
+    const previous = syncStatusStat(MARKER, "file");
+    const destination = path.join(root, MARKER);
+    const temporary = `${destination}.tmp-${deps.crypto.randomUUID()}`;
+    let created = false;
+    try {
+      const fd = fs.openSync(temporary, "wx", previous ? previous.mode & 0o777 : 0o666);
+      created = true;
+      try { fs.writeFileSync(fd, JSON.stringify(marker, null, 2) + "\n"); }
+      finally { fs.closeSync(fd); }
+      fs.renameSync(temporary, destination);
+      return true;
+    } catch {
+      if (created) {
+        try { fs.unlinkSync(temporary); } catch { /* The fixed error below reports the failed write. */ }
+      }
+      throw new Error(`could not write sync status file: ${JSON.stringify(MARKER)}`);
+    }
+  }
+
+  async function preflightSource(sourceRoot: string): Promise<void> {
+    // These paths can be reached directly instead of through a walk that skips linked leaves.
+    const directPaths = [
+      "VERSION", RENAME_EVIDENCE, "ai-framework/templates/project",
+      "ai-framework/scripts/consolidation-migrate.mts", "ai-framework/integrations/state-report.md",
+      "ai-framework/integrations/skill-defaults.json", ".claude/settings.json", ".codex/hooks.json",
+      ".project/skills/registry.json",
+    ];
+    for (const relative of [...SYNCED_DIRS, ...RETIRED_DIRS, ...FLAGGED_FILES, ...directPaths]) {
+      await assertNoSymlinkPath(path.join(sourceRoot, relative), sourceRoot);
+    }
+  }
+
+  async function runSync({ root: sourceRoot, label: sourceLabel, manifestSource }: Source): Promise<void> {
+    const manifest = readSyncStatus();
+    await preflightSource(sourceRoot);
     const baseRef = argValue(argv, "base-ref");
     if (baseRef?.startsWith("-")) throw new Error(`invalid --base-ref: ${JSON.stringify(baseRef.slice(0, 40))}`);
     const baseOf = makeBaseLookup(sourceRoot, manifest, baseRef);
@@ -685,13 +753,16 @@ export function makeSync(argv: string[], deps: RuntimeDeps) {
     }
     if (apply) {
       const toApply = [...groups.new, ...groups.changed, ...(overwriteUnverified ? groups.unverified : [])];
+      const renameOnly = [...groups.local, ...groups.conflict].filter((entry) => entry.caseRename);
+      for (const entry of [...toApply, ...renameOnly]) {
+        if (!entry.caseRename) continue;
+        for (const name of caseRenamePaths(entry)) await assertNoSymlinkPath(name);
+      }
       for (const entry of toApply) {
         await applyEntry(entry);
         applied.push(entry.path);
       }
-      for (const entry of [...groups.local, ...groups.conflict]) {
-        if (entry.caseRename) await applyEntry(entry);
-      }
+      for (const entry of renameOnly) await applyEntry(entry);
       // The renamed ship adapters are retired even without --prune: left behind, they fail the target's doctor and graph.
       for (const entry of groups.removed) {
         if (retirable.includes(entry)) {
@@ -732,8 +803,7 @@ export function makeSync(argv: string[], deps: RuntimeDeps) {
         conflicts: groups.conflict.map((entry) => entry.path),
         files,
       };
-      await fs.writeFile(path.join(root, MARKER), JSON.stringify(marker, null, 2) + "\n");
-      markerPath = MARKER;
+      if (writeSyncStatus(marker)) markerPath = MARKER;
     }
 
     const instanceMigrations = migrateInstanceEntries(root, sourceRoot, apply, deps);
@@ -762,11 +832,11 @@ export function makeSync(argv: string[], deps: RuntimeDeps) {
     };
 
     if (json) {
-      write(JSON.stringify({ summary, ...groups, flagged, skillSync, instanceMigrations, nextSteps: steps }, null, 2) + "\n");
+      write(JSON.stringify({ summary, ...groups, flagged, skillSync, instanceMigrations, nextSteps: steps, trustNotice: TRUST_NOTICE }, null, 2) + "\n");
       return;
     }
 
-    write(`Source: ${sourceLabel}\nBase: ${baseSource}\nMode: ${apply ? "apply" : "dry run (pass --apply to write)"}\n\n`);
+    write(`Source: ${sourceLabel}\nBase: ${baseSource}\nMode: ${apply ? "apply" : "dry run (pass --apply to write)"}\n${TRUST_NOTICE}\n\n`);
     const print = <T extends { path: string }>(label: string, status: string, list: T[], describe: (entry: T) => string = (entry) => entry.path): void => {
       if (!list.length) return;
       write(`${paint(status, label)} (${list.length}):\n`);
