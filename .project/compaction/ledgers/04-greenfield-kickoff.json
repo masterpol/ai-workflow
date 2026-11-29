@@ -1,0 +1,361 @@
+{
+  "schemaVersion": 2,
+  "slug": "04-greenfield-kickoff",
+  "sections": [
+    {
+      "source": "SHIPPED.md#scopes",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "duplicate",
+      "bodyHash": "sha256:ea810cdc07c0395c1d8f78effe6487bedcbaee28a20a94026ff497ee97728f07"
+    },
+    {
+      "source": "SHIPPED.md#the-promised-outcome",
+      "class": "behavior",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/kickoff-recovery-is-offered-only-for-missing-files-before-code-or-shaping.md",
+      "helps": "What the kickoff does and that an interrupted interview starts over.",
+      "bodyHash": "sha256:dc6a631943e0a9cc01ad2f2c38040d83382f3115f5e83da3a3c501cf3f741923"
+    },
+    {
+      "source": "SHIPPED.md#no-gos-honored",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/project-state-detection-asks-when-it-cannot-be-sure.md",
+      "helps": "That existing-project setup did change, and which question remains on copy-to-root.",
+      "bodyHash": "sha256:20ab8a3b905c3a01d883351141a13639ab65a6d669bb2085670dfb0d02669afd"
+    },
+    {
+      "source": "SHIPPED.md#rabbit-holes",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/kickoff-recovery-is-offered-only-for-missing-files-before-code-or-shaping.md",
+      "helps": "Which names, routes and live behaviors are still unchecked.",
+      "bodyHash": "sha256:2be5b6115e51368839282fe171a827375530902c9bcc4eecce2c281112595deb"
+    },
+    {
+      "source": "SHIPPED.md#why-b2b-was-cut",
+      "class": "decision",
+      "disposition": "extracted",
+      "destination": ".project/knowledge/decisions/greenfield-kickoff-ships-without-a-saved-draft.md",
+      "helps": "Why there is no saved draft and what a later attempt must solve.",
+      "bodyHash": "sha256:109c34747f5e08da0911f4ca6f39bc279856f3a80304e94f7515b989934ef049"
+    },
+    {
+      "source": "SHIPPED.md#followups-generated",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/kickoff-recovery-is-offered-only-for-missing-files-before-code-or-shaping.md",
+      "helps": "The open evidence and credential limits to pick up.",
+      "bodyHash": "sha256:6d003771c7fcb2d86b8dab27d2c317052c2bfd6fdfd819d2ed98684716ac94ce"
+    },
+    {
+      "source": "SHIPPED.md#verification",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:9b835f9e9ba59bc4e0c373851d507de10159342b27dbef367a6844e45892ab96"
+    },
+    {
+      "source": "SHIPPED.md#docs",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:c8acce7363fdac902d6a97c1c9f00229db1e12a822aae793d1dfc9d079600faf"
+    },
+    {
+      "source": "pitch.md#no-gos",
+      "class": "rule",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/kickoff-recovery-is-offered-only-for-missing-files-before-code-or-shaping.md",
+      "helps": "The limits any change to the kickoff must keep.",
+      "bodyHash": "sha256:4d1df497d4a36f01670b814e4492d315504288ff7788eefafb9c81b8f5766733"
+    },
+    {
+      "source": "pitch.md#rabbit-holes",
+      "class": "decision",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/project-state-detection-asks-when-it-cannot-be-sure.md",
+      "helps": "How detection treats unknown, bundled and unreadable files.",
+      "bodyHash": "sha256:63aa187a2223641f1b7055dc2ad415852b3d7304cc248da5f124be16e728cebe"
+    },
+    {
+      "source": "deviations.md#b1-s2-spike-2026-11-27",
+      "class": "decision",
+      "disposition": "extracted",
+      "destination": ".project/knowledge/decisions/project-state-detection-asks-when-it-cannot-be-sure.md",
+      "helps": "Why the check runs before copying instead of moving the source folder.",
+      "bodyHash": "sha256:0d7a5c097e1a6d46c35966415a918e342208d772c06a7858ee59cbe48688f9e9"
+    },
+    {
+      "source": "deviations.md#b2a",
+      "class": "decision",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/kickoff-recovery-is-offered-only-for-missing-files-before-code-or-shaping.md",
+      "helps": "Why the command name and recovery choices differ from the plan.",
+      "bodyHash": "sha256:1be7718b1f814f4e9f04c91651d77e051f7d241e6cbaa1660b19004c7ec0c885"
+    },
+    {
+      "source": "log.md#2026-11-27-a1-real-installs-reported-unclear",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/fixtures-built-from-the-shipped-list-hide-what-a-real-install-holds.md",
+      "helps": "Why detector tests must use input that does not come from the list they check.",
+      "bodyHash": "sha256:5c7510e3b7556a91952e420966807b4970b3f96bef497a27ec44326ef3c5cb9a"
+    },
+    {
+      "source": "log.md#2026-11-27-a1-the-full-verifier-failed-after-the-worker-reported-green",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/patterns/a-pitch-can-pass-its-own-tests-and-break-on-the-real-file.md",
+      "helps": "Why the coordinator must run the full verifier after a worker reports green.",
+      "bodyHash": "sha256:5e0af5e60c25b934e7491ae089b585a252def60a26e90dc54e0863f68b13ea2b"
+    },
+    {
+      "source": "log.md#a1-evidence-coordinator-run-final-code",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:52e818418361d891ddd50e93007ab98900e150fa1003543db30253eeff086a35"
+    },
+    {
+      "source": "log.md#open-at-the-a1-gate",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/project-state-detection-asks-when-it-cannot-be-sure.md",
+      "helps": "Why installed JavaScript projects and starter-only repositories ask.",
+      "bodyHash": "sha256:f1785bf7e0f6794535257b1c9279fc39287b1b2ce7c743679975985375e48e50"
+    },
+    {
+      "source": "log.md#2026-11-27-a2-neither-documented-install-route-can-report-empty-blocker-plan-assumption",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/fixtures-built-from-the-shipped-list-hide-what-a-real-install-holds.md",
+      "helps": "Why install routes must be run before a detection contract is fixed.",
+      "bodyHash": "sha256:7e6f4888d4246a911c34b3c92abd082cc77160207dfae6e695fd3c850045811f"
+    },
+    {
+      "source": "log.md#a2-evidence-coordinator-run",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:0444856e84e2c255b2121cd89e4afc6d815b2989ae91816414238c4f6b74c482"
+    },
+    {
+      "source": "log.md#2026-11-27-a2-resolution-and-evidence",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "superseded",
+      "bodyHash": "sha256:7123845afad3b4375a3da6be16ba093128d3b83002aada976adfb48e53a5b4a4"
+    },
+    {
+      "source": "log.md#2026-11-27-audit",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/a-missing-adapter-constant-turns-an-access-check-into-existence.md",
+      "helps": "The adapter constant bug found at audit.",
+      "bodyHash": "sha256:02af01bce585656ee97d0089d7cfadf2c6cad09d94dbab0462152559ca2b2fd0"
+    },
+    {
+      "source": "log.md#2026-11-27-b1-build",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:ccf7e8c771ae64d3a772b94f23a695ebe7db5ba3a20854ed1a011de392532f36"
+    },
+    {
+      "source": "log.md#b1-s1-evidence-coordinator-run",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:ce0b00dc98eadc06b868903807c43271d00c276969b6ffd9c858f1f50a533d27"
+    },
+    {
+      "source": "log.md#b1-s2-evidence-coordinator-run",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:84ec42ffe87100b93e391323cdd76dd5f2e4475bbb4d78db5fc008c72602e83a"
+    },
+    {
+      "source": "log.md#2026-11-27-b1-s2-worker-report-refused-ledger-slot-held",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/orca-collect-refuses-a-path-that-dispatch-authorized.md",
+      "helps": "Why a refused collection holds a capacity slot.",
+      "bodyHash": "sha256:7b3a7ba3b7061d1da23aee0616fb3c0cf8933ae4ce072564c18ea51c6a24ad5b"
+    },
+    {
+      "source": "log.md#2026-11-27-b1-audit",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:4ee3cce187f5ea85062a1344602f61171415bf386ecf3382b1bf985404cad292"
+    },
+    {
+      "source": "log.md#2026-11-27-a-leftover-opencode-service-made-the-verifier-fail",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/a-leftover-opencode-service-stalls-the-workflow-doctor.md",
+      "helps": "How to recognise and clear the verifier stall.",
+      "bodyHash": "sha256:17848839215abd756d3fbbc7b8fafb0fd1ed63e86f2f24cea28caacdaeb40a78"
+    },
+    {
+      "source": "log.md#2026-11-28-b2a-s1-build",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/an-unquoted-test-command-variable-fails-silently-under-zsh.md",
+      "helps": "That the recorded zsh mistake was repeated and how to avoid it.",
+      "bodyHash": "sha256:e25e50fa4f487ea26bd3f7b00ed233e5dec23e750f3ce2c9228e465fbc21eb4f"
+    },
+    {
+      "source": "log.md#2026-11-28-b2a-s2-build",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/fixtures-built-from-the-shipped-list-hide-what-a-real-install-holds.md",
+      "helps": "Why a replayed install must be validated end to end.",
+      "bodyHash": "sha256:cb731bfedac348a2fe52829f50dbe889136018b26e1ed983af0799b4519b8d30"
+    },
+    {
+      "source": "log.md#2026-11-28-b2a-audit",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/patterns/give-a-behavior-run-one-user-turn-at-a-time-and-record-files-between-turns.md",
+      "helps": "How a behavior run found what text tests could not.",
+      "bodyHash": "sha256:230fa1b1ab1248964d7f805bc7c91c8ffc044a721f3888b4be66218e54dae12b"
+    }
+  ],
+  "otherFiles": [
+    {
+      "path": "SHIPPED.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/kickoff-recovery-is-offered-only-for-missing-files-before-code-or-shaping.md",
+      "helps": "Final reconciliation; lasting parts are in the three kickoff and detection decisions.",
+      "hash": "sha256:bdbac711e0e7910dd3ea58281478446f3217c2d75a395a944247d51967ef3987"
+    },
+    {
+      "path": "deviations.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/project-state-detection-asks-when-it-cannot-be-sure.md",
+      "helps": "Part A departures: committed shipped list, OS-name exception, shared startup, setup option 3.",
+      "hash": "sha256:f95e6ac1bf6bd272674cf7e1e8a0609deca516e12bd2435d350b10db0c487fff"
+    },
+    {
+      "path": "log.md",
+      "disposition": "omitted",
+      "reason": "duplicate",
+      "hash": "sha256:bd84b402e41e03627896bd8c4adb0e8d3d50a33e16be123cabb8691358233b48"
+    },
+    {
+      "path": "pitch.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/project-state-detection-asks-when-it-cannot-be-sure.md",
+      "helps": "Detection and routing intent.",
+      "hash": "sha256:b852223fc40ebc6de9cf16adcd240d21f7652ec3f1c588d1c351d2a23cb0d91d"
+    },
+    {
+      "path": "plan.md",
+      "disposition": "omitted",
+      "reason": "superseded",
+      "hash": "sha256:71ca67f926de25a634cf68e61f725184207fa1f7267668d3342f18e82311f916"
+    },
+    {
+      "path": "plan-b1.md",
+      "disposition": "omitted",
+      "reason": "superseded",
+      "hash": "sha256:d5e64bf4f613d70cd31689d2e93097793496c5257588a68c063e9c3e933b3a56"
+    },
+    {
+      "path": "plan-b2a.md",
+      "disposition": "omitted",
+      "reason": "superseded",
+      "hash": "sha256:2bcf61106846e712b660b1d2640f7346629cbc32a2bcaf777b41ec0e45ef9392"
+    },
+    {
+      "path": "hill.md",
+      "disposition": "omitted",
+      "reason": "duplicate",
+      "hash": "sha256:8d9980382b76a5e14e175772b20c9e800426e9b0d4e5f1773040ab1c87c5f896"
+    },
+    {
+      "path": "SHIPPED-part-a.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/project-state-detection-asks-when-it-cannot-be-sure.md",
+      "helps": "Part A limits, including the override on the Bun finding.",
+      "hash": "sha256:d56b6f90f5ed1ec191119c1211e701aac95263651ad190ac94b396ea2569d8f7"
+    },
+    {
+      "path": "SHIPPED-part-b1.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/project-state-detection-asks-when-it-cannot-be-sure.md",
+      "helps": "Install-route limits after B1.",
+      "hash": "sha256:a7fb38a258d93842ba03d8eab0881fa10a945767176e96f719f6f0fe1a714b62"
+    },
+    {
+      "path": "SHIPPED-part-b2a.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/kickoff-recovery-is-offered-only-for-missing-files-before-code-or-shaping.md",
+      "helps": "Kickoff limits and departures.",
+      "hash": "sha256:08d8f59e8f45b99389ec9e9006bec4633fd3ba13f01d5a6234f57bb5edf46773"
+    },
+    {
+      "path": "audit.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/project-state-detection-asks-when-it-cannot-be-sure.md",
+      "helps": "Part A override and fixes.",
+      "hash": "sha256:eb5584e273381f58ddaa18f5b91559b16fc0c65c13c04aa8c6b064b6169c1e7a"
+    },
+    {
+      "path": "audit-b1.md",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:33c77e5421359d9c2aead25376eb60623a8003231a2d7c2ed011105742e9934f"
+    },
+    {
+      "path": "audit-b2a.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/kickoff-recovery-is-offered-only-for-missing-files-before-code-or-shaping.md",
+      "helps": "What was and was not reviewed or observed.",
+      "hash": "sha256:e3463ed2416e7e2ce99472b8572d94f2ed5f3f1b1a090c21c8ace5d10b08cf15"
+    },
+    {
+      "path": "audit-reports/",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:cd74d386e45172d8b7ea65128d055a4333b97c3e9029345d0d5b7fadb25c6d7d",
+      "count": 18
+    },
+    {
+      "path": "audit-b1-reports/",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:d1aad99216274d5316e368ba1fb7c40682585ac6753103e32a2b0483d968d1fe",
+      "count": 16
+    },
+    {
+      "path": "audit-b2a-reports/",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:06f386e208ca60487d209a73c44aa8c2a9128adacbcfea516b2083a7ac12e0dd",
+      "count": 5
+    },
+    {
+      "path": "build/",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:277c7329a1e73525eb28933a8d8679ea4fd9e8149089cb0818d869d03c1b2d79",
+      "count": 6
+    },
+    {
+      "path": "critique/",
+      "disposition": "omitted",
+      "reason": "superseded",
+      "hash": "sha256:a0567dd6e35db28a123132c5c5ac6e94f8e801f8d00c83938c49f3bda93dcecc",
+      "count": 15
+    }
+  ],
+  "coverage": 0.6551724137931034,
+  "gaps": [],
+  "acceptedGaps": [],
+  "committedAt": "2026-11-28T21:30:30.138Z"
+}

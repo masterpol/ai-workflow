@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "slug": "02-workspace-slim",
+  "sourceRoot": ".project/pitches/02-workspace-slim",
+  "archivedAt": "2026-11-28T04:39:28.272Z",
+  "files": {
+    "SHIPPED.md": {
+      "hash": "b382ea7c1b68605b268c63b8b5e2bc0cceccdc42bfcbcf19f596b50300f1ee4e",
+      "mode": 420
+    },
+    "audit.md": {
+      "hash": "acef567aa31b50e4fdf7a2982d34177a90e59092405e2fb244509fb35f88527c",
+      "mode": 420
+    },
+    "critique/ws-appetite-auditor.md": {
+      "hash": "d7da3ec30cfe7e8649e27fa8f97caa4bea34ae062746ba01f7662458949ab113",
+      "mode": 420
+    },
+    "critique/ws-cross-pitch-projector.md": {
+      "hash": "3b86600f3f829f8361e12b9df09d498c8489efeb831aedd18f45c41ff45b04dd",
+      "mode": 420
+    },
+    "critique/ws-eval-regression-projector.md": {
+      "hash": "a4eae635a80e1d41b405e0a60bac6dc903408f73613247f694dc159aab2ed516",
+      "mode": 420
+    },
+    "critique/ws-knowledge-historian.md": {
+      "hash": "4c33c9a8219787f1cb122132f44b09ff3abc896ccd7f500ea475902fc7c4d180",
+      "mode": 420
+    },
+    "critique/ws-skeptic.md": {
+      "hash": "e7ddb29394cc7adf15c7c525d2d63eec46cab344ed197bf0ee9fd483672c6f75",
+      "mode": 420
+    },
+    "hill.md": {
+      "hash": "e98000a7249e3091fc259a420ed02923ff28f68d123ad60022a280fa31e2c0c6",
+      "mode": 420
+    },
+    "pitch.md": {
+      "hash": "c8bbd2b36ba4087fae40f69a0527cfb54a0d0ba12c8e212a2dd8fb946b92dade",
+      "mode": 420
+    },
+    "plan.md": {
+      "hash": "9407d85a4307ff24f87e2a9aef0b4fbea10d4691224884cb36e0db096351c678",
+      "mode": 420
+    }
+  }
+}

@@ -1,6 +1,6 @@
 @toon-data 1
 schemaVersion: 1
-entries[50]:
+entries[51]:
   -
     path: ".claude/skills/shape/SKILL.md"
     phaseDoc: ai-framework/workflow/phases/0-shape.md
@@ -46,6 +46,9 @@ entries[50]:
   -
     path: ".claude/skills/setup/SKILL.md"
     reads[5]: ai-framework/rules/boundaries.md,ai-framework/rules/ci-deployment.md,ai-framework/rules/coding-standards.md,ai-framework/rules/component-architecture.md,ai-framework/rules/ui-ux-review.md
+  -
+    path: ".claude/skills/project-kickoff/SKILL.md"
+    reads[3]: ai-framework/rules/coding-standards.md,ai-framework/rules/security.md,ai-framework/rules/testing.md
   -
     path: ".claude/skills/test-strategy/SKILL.md"
     reads[1]: ai-framework/rules/testing.md

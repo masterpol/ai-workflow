@@ -44,11 +44,13 @@ harnesses follow the same doc manually):
 **Project state.** A first-time run first checks the project with `project-state.mts`, which reports one of four states:
 
 - `existing`: the project has application, manifest, infrastructure, notebook, SQL or document files. Setup runs as it always has.
-- `empty`: a completed scan found only the bundle and its scaffold. The project kickoff is not available yet, so setup continues and writes `open` for every field it cannot scan.
-- `unclear`: the project has only starter files, or the scan could not judge it. A symlink, an unreadable file, a scan over budget or an unknown file in a harness folder can trigger this state. Setup asks you to choose new or existing project and records the choice in `.project/status.md`.
-- `resume`: a saved kickoff draft exists. Setup leaves it as it is.
+- `empty`: a completed scan found only the bundle and its scaffold. Setup opens the `/project-kickoff` interview after installation and scaffold approval.
+- `unclear`: the project has only starter files, or the scan could not judge it. A symlink, an unreadable file, a scan over budget or an unknown file in a harness folder can trigger this state. New project opens the same interview. Existing project continues the scan. Setup records the choice in `.project/status.md` with approved writes.
+- `resume`: a saved kickoff draft exists. Interview resume is unavailable. Setup preserves the draft. A new interview starts from the beginning.
 
-Re-runs skip the check. Refresh all, Merge and Selective never rewrite `.project/context/definition.md`.
+The interview covers purpose, users, first behaviors, non-goals and technology. After approval, kickoff writes `.project/context/definition.md`, derives context docs, entry-file specifics, rules, decisions, requirements and follow-ups as applicable, adds a short root `README.md` only when none exists, and leaves a `first-version` draft for `/shape` when technology is chosen. Setup then finishes graph, hook, host, model and validator work.
+
+When a definition exists, setup offers **Recover / Continue with ordinary setup / Cancel** before its other prompts only when an expected file is missing, there is no application code and shaping has not started on `first-version`. Recovery previews the current files and asks for approval. Ordinary re-runs skip the detector, and Refresh all, Merge and Selective preserve the definition.
 
 ---
 

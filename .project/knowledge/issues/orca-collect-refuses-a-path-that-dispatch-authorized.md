@@ -2,7 +2,7 @@
 id: orca-collect-refuses-a-path-that-dispatch-authorized
 type: issue
 created: 2026-11-27
-updated: 2026-11-27
+updated: 2026-11-28
 confidence: high
 tags: [orca, dispatch, ledger]
 related: [orca-model-preflight-can-leave-unproven-ledger-ownership, changing-a-shipped-template-or-skill-has-hidden-consumers]
@@ -35,3 +35,8 @@ Not fixed. The stale records were moved unchanged into a local archive, with the
 ## Prevention
 - Do not authorize a `.project` path for a worker to change. The coordinator makes that edit.
 - Refuse the path at dispatch, or define a recovery for released workers.
+
+## Later evidence (2026-11-28): a second collect refusal
+
+`orchestration check --all --json` returns a short message record. Passing it to `orca-run collect` returns `invalid-payload`, and the attempt
+keeps its capacity slot until collected. Collect with the record from `check ... --json --full`.

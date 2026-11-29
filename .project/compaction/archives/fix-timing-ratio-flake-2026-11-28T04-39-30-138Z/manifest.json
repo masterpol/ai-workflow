@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "slug": "fix-timing-ratio-flake",
+  "sourceRoot": ".project/pitches/fix-timing-ratio-flake",
+  "archivedAt": "2026-11-28T04:39:30.138Z",
+  "files": {
+    "SHIPPED.md": {
+      "hash": "b287dc1a4b7f9b44289bb6bb38593ced58a2a55302f9c49d76d1351cf2e005d9",
+      "mode": 420
+    },
+    "audit-cycle-1.md": {
+      "hash": "0be2d85e109edac7123e8e8fe2ca11b9f16b7e2cc62692a2ecb8609d1afbd0b9",
+      "mode": 420
+    },
+    "log.md": {
+      "hash": "fe8ebbd95f372bcd37f843dec15a7e09b8867f5b32ec09dbaccec9ca4b5a1677",
+      "mode": 420
+    }
+  }
+}

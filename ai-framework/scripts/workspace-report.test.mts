@@ -42,14 +42,14 @@ function write(root: string, name: string, value: string) {
   fs.writeFileSync(file, value);
 }
 
-function capture(root: string, deps: RuntimeDeps = base, json = false) {
+function capture(root: string, deps: RuntimeDeps = base, json = false, ...flags: string[]) {
   let stdout = "", stderr = "";
   const io = {
     ...deps.io,
     stdout: { isTTY: false, write: (value: string) => { stdout += value; } },
     stderr: { isTTY: false, write: (value: string) => { stderr += value; } },
   };
-  const exit = main(["--root", root, ...(json ? ["--json"] : [])], { ...deps, io });
+  const exit = main(["--root", root, ...(json ? ["--json"] : []), ...flags], { ...deps, io });
   return { exit, stdout, stderr };
 }
 
@@ -391,6 +391,7 @@ test("read-only scan preserves files, modification and change times, and the ind
   write(root, ".project/knowledge/first", "tracked");
   gitOk(root, "add", ".");
   write(root, ".project/knowledge/second", "local");
+  write(root, ".project/metrics/sample", "local statistic");
   const snapshot = () => {
     const contents: Record<string, unknown> = {};
     function walk(relative: string) {
@@ -406,6 +407,8 @@ test("read-only scan preserves files, modification and change times, and the ind
   };
   const before = snapshot();
   assert.equal(capture(root, base, true).exit, 0);
+  assert.deepEqual(snapshot(), before);
+  assert.equal(capture(root, base, true, "--local").exit, 0);
   assert.deepEqual(snapshot(), before);
 });
 
@@ -469,6 +472,7 @@ test("every vendor folder is scanned, application code is never asked for, and e
   const root = temp(t);
   const vendors = [".claude", ".agents", ".cursor", ".opencode", ".codex"];
   vendors.forEach((folder, index) => write(root, `${folder}/f`, "x".repeat(index + 1)));
+  write(root, ".opencode/node_modules/pkg/index.js", "package");
   write(root, "app/source", "secret app code");
   const asked: string[] = [];
   const deps = { ...base, fs: { ...fs, lstatSync: (name: string) => { asked.push(name); return fs.lstatSync(name); }, readdirSync: (name: string) => { asked.push(name); return fs.readdirSync(name); } } };
@@ -477,9 +481,211 @@ test("every vendor folder is scanned, application code is never asked for, and e
   const application = path.join(root, "app");
   assert.ok(!asked.some((name) => name === application || name.startsWith(`${application}${path.sep}`)), "application code was not touched");
   for (const [label, kind, nextStep] of [["Knowledge", "knowledge", "/knowledge-health"], ["Pitches", "records", "/pitch-compress"],
-    ["Skill packages", "installed packages", "/add-skill"], ["Knowledge graph", "generated", "graphify.mts"], ["Workflow bundle", "bundle", "/bundle-sync"]]) {
+    ["Skill packages", "installed packages", "/add-skill"], ["Knowledge graph", "generated", "graphify.mts"], ["Workflow bundle", "bundle", "/bundle-sync"],
+    ["OpenCode dependencies", "installed packages", "no supported action yet"]]) {
     assert.deepEqual([area(report, label).kind, area(report, label).nextStep], [kind, nextStep], label);
   }
+});
+
+const UNKNOWN_NOTE = "unknown: ask before touching";
+
+function localReport(root: string, deps = base): NonNullable<ReturnType<typeof workspaceReport>["local"]> {
+  const result = capture(root, deps, true, "--local");
+  assert.equal(result.exit, 0, result.stderr);
+  return JSON.parse(result.stdout).local;
+}
+
+function localGroup(report: ReturnType<typeof localReport>, folder: string) {
+  const group = report.find((item: { folder: string }) => item.folder === folder);
+  assert.ok(group, `missing local folder ${folder}`);
+  return group;
+}
+
+test("uses exact names and types for every local note", (t) => {
+  const root = repo(t);
+  const cases = [
+    ["graphify-out", "cache", "folder", "mixed: see its own list"],
+    ["graphify-out", "2026-11-27", "folder", "dated copy of graph files: whether it is still needed is not known"],
+    ["graphify-out", "2026-11-28", "file", UNKNOWN_NOTE],
+    ["graphify-out/cache", "ast", "folder", UNKNOWN_NOTE],
+    ["graphify-out/cache", "stat-index.json", "file", UNKNOWN_NOTE],
+    ["graphify-out/cache", "ast-old", "folder", UNKNOWN_NOTE],
+    ["graphify-out/cache", "Semantic-other", "folder", UNKNOWN_NOTE],
+    ["graphify-out/cache", "semantic-local", "folder", "may hold results that cost model calls: keep unless you decide"],
+    [".project/evals/runs", "trial", "folder", "may hold results that exist nowhere else: keep unless you decide"],
+    [".project/metrics", "sample", "file", "may hold results that exist nowhere else: keep unless you decide"],
+    [".project/skills/packages", "kit", "folder", "managed by /add-skill"],
+    [".opencode", "node_modules", "folder", UNKNOWN_NOTE],
+  ] as const;
+  for (const [folder, name, type] of cases) {
+    if (folder === "graphify-out" && name === "cache") continue;
+    write(root, `${folder}/${name}${type === "folder" ? "/nested/data" : ""}`, "é");
+  }
+  const report = localReport(root);
+  for (const [folder, name, type, note] of cases) {
+    const entry = localGroup(report, folder).entries.find((item: { name: string }) => item.name === name);
+    assert.ok(entry, `missing ${folder}/${name}`);
+    assert.deepEqual([entry.type, entry.note], [type, note], `${folder}/${name}`);
+  }
+  assert.deepEqual(localGroup(report, ".opencode").entries.map((item: { name: string }) => item.name), ["node_modules"]);
+});
+
+test("tracked descendants override mixed and ordinary notes", (t) => {
+  const root = repo(t);
+  for (const name of ["graphify-out/cache/ast/deep/file", "graphify-out/cache/stat-index.json", ".project/metrics/file"]) write(root, name, "x");
+  gitOk(root, "add", ".");
+  const report = localReport(root);
+  for (const folder of ["graphify-out", "graphify-out/cache", ".project/metrics"]) {
+    for (const entry of localGroup(report, folder).entries) assert.equal(entry.note, "holds files tracked by Git: ask before touching");
+  }
+});
+
+test("no local note ever says an entry can be made again, however Git hides what it tracks", (t) => {
+  const root = repo(t);
+  write(root, "graphify-out/cache/ast/file", "x");
+  const blob = gitOk(root, "hash-object", "-w", "graphify-out/cache/ast/file").trim();
+  gitOk(root, "update-index", "--add", "--cacheinfo", `100644,${blob},Graphify-out/cache/ast/file`);
+  write(root, "graphify-out/cache/stat-index.json", "x");
+  gitOk(path.join(root, "graphify-out/cache/ast"), "init", "-q");
+  for (const deps of [base, createTestDeps({ PATH: "" })]) {
+    const printed = capture(root, deps, false, "--local");
+    assert.equal(printed.exit, 0, printed.stderr);
+    assert.doesNotMatch(printed.stdout, /made again|recreat|safe to|disposable/i);
+  }
+});
+
+test("a listed folder the walk cannot reach is incomplete, never left out", (t) => {
+  const root = temp(t);
+  write(root, ".project/evals/runs/result", "results");
+  const parent = path.join(root, ".project/evals");
+  const deps = { ...base, fs: { ...fs, readdirSync(name: string) {
+    if (name === parent) throw new Error("private read failure");
+    return fs.readdirSync(name);
+  } } };
+  const group = localGroup(localReport(root, deps), ".project/evals/runs");
+  assert.deepEqual([group.status, group.files, group.bytes, group.entries], ["incomplete", 0, 0, []]);
+});
+
+test("an .opencode the walk could not finish keeps its group, whether unreadable or cut by the entry limit", (t) => {
+  const root = temp(t);
+  write(root, ".opencode/node_modules/pkg/file", "package");
+  const folder = path.join(root, ".opencode");
+  const many = Array.from({ length: 200_001 }, (_, i) => `f${i}`);
+  const readdirs = [() => { throw new Error("private read failure"); }, () => [...many, "node_modules"]];
+  for (const listing of readdirs) {
+    const deps = { ...base, fs: { ...fs,
+      readdirSync: (name: string) => name === folder ? listing() : fs.readdirSync(name),
+      lstatSync: (name: string) => name.startsWith(`${folder}/f`) ? fs.lstatSync(path.join(folder, "node_modules/pkg/file")) : fs.lstatSync(name),
+    } };
+    const group = localGroup(workspaceReport(root, deps, true).local!, ".opencode");
+    assert.deepEqual([group.status, group.entries], ["incomplete", []]);
+  }
+});
+
+test("a workspace with .opencode but no dependencies lists no .opencode group", (t) => {
+  const root = temp(t);
+  write(root, ".opencode/commands/a.md", "1");
+  assert.deepEqual(localReport(root).map((group: { folder: string }) => group.folder), []);
+});
+
+test("does not follow a linked local child or list a linked local folder", { skip: path.sep === "\\" }, (t) => {
+  const root = repo(t), outside = temp(t);
+  write(outside, "outside-entry", "external");
+  fs.mkdirSync(path.join(root, "graphify-out/cache"));
+  fs.symlinkSync(outside, path.join(root, "graphify-out/cache/ast"));
+  fs.symlinkSync(outside, path.join(root, "graphify-out/cache/stat-index.json"));
+  fs.mkdirSync(path.join(root, ".project"));
+  fs.symlinkSync(outside, path.join(root, ".project/metrics"));
+  const report = localReport(root);
+  assert.deepEqual(report.map((group: { folder: string }) => group.folder), ["graphify-out", "graphify-out/cache", ".project/metrics"]);
+  const linked = localGroup(report, ".project/metrics");
+  assert.deepEqual([linked.status, linked.files, linked.entries], ["incomplete", 0, []]);
+  for (const entry of localGroup(report, "graphify-out/cache").entries) {
+    assert.deepEqual([entry.files, entry.bytes], [1, fs.lstatSync(path.join(root, "graphify-out/cache", entry.name)).size]);
+    assert.equal(entry.note, UNKNOWN_NOTE);
+  }
+  assert.doesNotMatch(JSON.stringify(report), /outside-entry/);
+});
+
+test("bounds local rows, sanitises names, and measures files and newest modification dates", (t) => {
+  const root = temp(t);
+  const folder = ".project/metrics";
+  const hostile = path.sep === "\\" ? `Warning;${"x".repeat(100)}` : `Warning: fake\n\u202e${"x".repeat(100)}`;
+  write(root, `${folder}/${hostile}/one`, "12345");
+  write(root, `${folder}/${hostile}/two`, "éé");
+  const newest = new Date("2026-02-03T00:00:00.000Z");
+  fs.utimesSync(path.join(root, folder, hostile, "one"), newest, newest);
+  fs.utimesSync(path.join(root, folder, hostile, "two"), 1, 1);
+  for (let i = 0; i < 22; i++) write(root, `${folder}/file-${String(i).padStart(2, "0")}`, "é");
+  const group = localGroup(localReport(root), folder);
+  const [first, ...rest] = group.entries;
+  const fixtureFiles = fs.readdirSync(path.join(root, folder, hostile));
+  const fixtureBytes = fixtureFiles.reduce((sum, name) => sum + fs.lstatSync(path.join(root, folder, hostile, name)).size, 0);
+  assert.deepEqual([first.files, first.bytes, first.status, first.newest], [fixtureFiles.length, fixtureBytes, "complete", newest.toISOString()]);
+  assert.match(first.name, /^Warning\?[A-Za-z?]+…$/);
+  assert.equal(rest.length, 19);
+  assert.equal(rest[0].name, "file-00");
+  assert.equal(rest.at(-1).name, "file-18");
+  assert.deepEqual(group.omitted, { entries: 3, bytes: 6 });
+  assert.deepEqual([group.files, group.bytes], [fixtureFiles.length + 22, fixtureBytes + 44]);
+  const printed = capture(root, base, false, "--local");
+  assert.equal(printed.exit, 0, printed.stderr);
+  assert.equal(printed.stdout.match(/Notes come from folder names, not contents\./g)?.length, 1);
+  assert.doesNotMatch(printed.stdout, /^Warning: fake|\u202e/m);
+  assert.match(printed.stdout, /3 more entries, 6 bytes/);
+});
+
+test("marks unreadable and depth-cut local entries incomplete", (t) => {
+  const root = temp(t);
+  write(root, ".project/metrics/unreadable/file", "data");
+  write(root, `.project/metrics/cut/${"a/".repeat(39)}deep`, "data");
+  write(root, ".project/evals/runs/result", "results");
+  const blocked = path.join(root, ".project/metrics/unreadable");
+  const unreadable = path.join(root, ".project/evals/runs");
+  const deps = { ...base, fs: { ...fs,
+    readdirSync(name: string) {
+      if (name === blocked) throw new Error("private read failure");
+      return fs.readdirSync(name);
+    },
+    lstatSync(name: string) {
+      if (name === unreadable) throw new Error("private metadata failure");
+      return fs.lstatSync(name);
+    },
+  } };
+  const report = localReport(root, deps);
+  const group = localGroup(report, ".project/metrics");
+  assert.equal(group.status, "incomplete");
+  assert.equal(group.entries.length, 2);
+  for (const entry of group.entries) {
+    assert.deepEqual([entry.status, entry.newest], ["incomplete", "unknown"], entry.name);
+  }
+  assert.equal(localGroup(report, ".project/evals/runs").status, "incomplete");
+});
+
+test("adds local output only when requested and preserves the other rows", (t) => {
+  const root = temp(t);
+  write(root, ".opencode/config", "bundle");
+  write(root, ".opencode/node_modules/pkg/file", "package");
+  const plain = capture(root, base, true);
+  const defaultReport = JSON.parse(plain.stdout);
+  assert.equal(area(defaultReport, "OpenCode dependencies").disk.bytes, 7);
+  assert.equal(area(defaultReport, ".opencode").disk.bytes, 6);
+  assert.equal("local" in defaultReport, false);
+  const { local, localNote, ...otherRows } = JSON.parse(capture(root, base, true, "--local").stdout);
+  assert.ok(Array.isArray(local));
+  assert.equal(localNote, "Notes come from folder names, not contents.");
+  assert.deepEqual(otherRows, defaultReport);
+});
+
+test("the local text heading for .opencode says it covers only its dependencies", (t) => {
+  const root = temp(t);
+  write(root, ".opencode/node_modules/pkg/a.js", "1");
+  write(root, ".opencode/commands/a.md", "1");
+  const deps = createTestDeps();
+  let out = "";
+  const io = { ...deps.io, stdout: { ...deps.io.stdout, write: (text: string) => { out += text; return true; } } };
+  assert.equal(main(["--root", root, "--local"], { ...deps, io }), 0);
+  assert.match(out, /^\.opencode, node_modules only \(complete\) \| 1 files, 1 bytes counted$/m);
 });
 
 test("the script runs directly on the current folder and answers bad arguments with a fixed usage line", (t) => {
@@ -493,6 +699,5 @@ test("the script runs directly on the current folder and answers bad arguments w
   assert.equal(ok.status, 0, ok.stderr);
   assert.deepEqual(JSON.parse(ok.stdout).project.tracked, complete(1, 1));
   const bad = run("--hostile-argument");
-  assert.deepEqual([bad.status, bad.stdout, bad.stderr], [1, "", "Usage: workspace-report.mts [--root <dir>] [--json]\n"]);
+  assert.deepEqual([bad.status, bad.stdout, bad.stderr], [1, "", "Usage: workspace-report.mts [--root <dir>] [--json] [--local]\n"]);
 });
-

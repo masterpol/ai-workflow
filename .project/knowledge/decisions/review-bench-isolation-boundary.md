@@ -3,7 +3,7 @@ id: review-bench-isolation-boundary
 type: decision
 status: accepted
 created: 2026-11-26
-updated: 2026-11-26
+updated: 2026-11-27
 tags: [audit, security, git, isolation, workflow-tooling]
 related: [a-gate-must-not-audit-its-own-instrument, git-against-a-workers-tree-runs-worker-code-unless-every-command-is-guarded, a-report-over-an-untrusted-tree-runs-only-bundle-code]
 alternatives: [neutralize-each-filter-with-command-line-overrides, ignore-submodules, process-sandbox]
@@ -49,3 +49,13 @@ settings. `core.fsmonitor=false` and an empty hooks path stop the monitor and ho
 ## References
 
 - `ai-framework/scripts/review-bench.mts`, `ai-framework/workflow/phases/3-audit.md`
+
+## Behavior added with this boundary (2.58.0 to 2.58.1)
+- `--max` must be a finite non-negative integer; listings are NUL-separated; both sides of a move count; `--since` must name a commit it prefixes.
+- `canary-check` needs a citation naming the canary's file (ranges over 40 lines do not count). `record-check` judges each heading section on its
+  own, ignores fenced or commented text, and needs a findings table with a `verified` header. Existing records were not edited; of 135 with an
+  independence line, 121 passed and 14 failed at ship, seven of them newly.
+- Open at ship: a `PATH` entry of the form `link/..` still reaches an in-project `git`; crafted Markdown can slip a claim past `record-check`;
+  `canary-check` still reads prose citations. Other Git callers may still run configured hooks (high, untested).
+- The executable-bit fix to `guard` was not re-reviewed. Not run: full suite under Bun, Windows, Linux, Git LFS.
+- Rollback: revert `review-bench.mts`, its test and the contract text in `3-audit.md` together.

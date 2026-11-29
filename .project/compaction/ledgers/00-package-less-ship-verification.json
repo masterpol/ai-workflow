@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 2,
+  "slug": "00-package-less-ship-verification",
+  "sections": [
+    {
+      "source": "SHIPPED.md#scopes",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:cde7cc4d5be9c6765cee946ab8eda3fc731de37442721ec733612dc99a01891b"
+    },
+    {
+      "source": "SHIPPED.md#no-gos-honored",
+      "class": "rule",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/pre-ship-verify-takes-its-checks-from-one-route.md",
+      "helps": "The limits any change to check selection must keep.",
+      "bodyHash": "sha256:55f9973af6fa326349a78c542771d4ade5139dc0af73ca057a029f5dc38e7727"
+    },
+    {
+      "source": "SHIPPED.md#rabbit-holes",
+      "class": "decision",
+      "disposition": "extracted",
+      "destination": ".project/knowledge/decisions/pre-ship-verify-takes-its-checks-from-one-route.md",
+      "helps": "Why a manifest was chosen over parsing prose or a new config key.",
+      "bodyHash": "sha256:696231049863565b7ecabbdd56d21ced5e5fa9d431730d7a1d968ac51d98c9d4"
+    },
+    {
+      "source": "SHIPPED.md#audit",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/pre-ship-verify-takes-its-checks-from-one-route.md",
+      "helps": "What in the verifier change was never independently re-reviewed.",
+      "bodyHash": "sha256:9da42f95c347b1e77bfc9b32c49dfd60e9c8a358a48dbbe9be407ce307cf12a8"
+    },
+    {
+      "source": "SHIPPED.md#final-verification",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/a-wall-clock-ratio-test-can-block-a-ship-under-load.md",
+      "helps": "The timing-test failures first seen on this ship.",
+      "bodyHash": "sha256:827db0f08c406c3e2bdd56e3434123f54f2ce206cb310ba8110a554903baa4aa"
+    },
+    {
+      "source": "SHIPPED.md#knowledge",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "duplicate",
+      "bodyHash": "sha256:638d067719b82a1dd2f5757bf55472f46958421a77ae15d07ab1e4bbe8004508"
+    },
+    {
+      "source": "SHIPPED.md#followups-generated",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "duplicate",
+      "bodyHash": "sha256:2967df12c3ed7770d15c52ab5001079ce22c6a650882225aacd1d4841257f3dd"
+    },
+    {
+      "source": "SHIPPED.md#docs",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:f69e3ac73a13070f1225f45c16d1235cc4bf96f39c16ead54bdf42dc122c426b"
+    },
+    {
+      "source": "pitch.md#no-gos",
+      "class": "rule",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/pre-ship-verify-takes-its-checks-from-one-route.md",
+      "helps": "What check selection must never do.",
+      "bodyHash": "sha256:55283c17971646a4f39f296f7c04ac7f965839b89d6368218db0bc91230819c7"
+    },
+    {
+      "source": "pitch.md#rabbit-holes",
+      "class": "decision",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/pre-ship-verify-takes-its-checks-from-one-route.md",
+      "helps": "Alternatives already rejected for check selection.",
+      "bodyHash": "sha256:67c1a50f25afa9b5eed815f3ff055855b7088ba5675c478e52ff1589adf80cab"
+    },
+    {
+      "source": "audit-cycle-1.md",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/pre-ship-verify-takes-its-checks-from-one-route.md",
+      "helps": "Review verdict, lowered findings and unreviewed fixes.",
+      "bodyHash": "sha256:dba7b1335e5e00ba0b94c7b87098ded665579a731786c53af9ec6f1a37496750"
+    },
+    {
+      "source": "deviations.md#evidence-2026-11-25-uncommitted-tree-on-featship-state-project-sources",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:961a2804500ad2e907af0de64d5977ebfb73acb3b58d855713e7a456d2734198"
+    }
+  ],
+  "otherFiles": [
+    {
+      "path": "pitch.md",
+      "disposition": "omitted",
+      "reason": "superseded",
+      "hash": "sha256:2dbbc491c04eef9701a36ffae4bb9ac3a57678d5709d6fbf760a76a8704dbb19"
+    },
+    {
+      "path": "plan.md",
+      "disposition": "omitted",
+      "reason": "superseded",
+      "hash": "sha256:a620631bf1a5a74435c7d049bd512a0697fd67447181df10a004d9d04f7aacb3"
+    },
+    {
+      "path": "hill.md",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:99c33e13c1a9ac2cd23f9d9cfba231741b03ab715378767b8d17942178094740"
+    },
+    {
+      "path": "SHIPPED.md",
+      "disposition": "omitted",
+      "reason": "superseded",
+      "hash": "sha256:b84ff1706b2338249165bdf6e778ad21e038e3474ef8bd1bcecf0f6a6c78636d"
+    },
+    {
+      "path": "deviations.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/pre-ship-verify-takes-its-checks-from-one-route.md",
+      "helps": "Why ENOENT conversion is manifest-only and the symlink case is stricter.",
+      "hash": "sha256:fdbaa8654290637f119203336a67551ce2578cef09658a76e1a30154c65d0ded"
+    }
+  ],
+  "coverage": 0.5833333333333334,
+  "gaps": [],
+  "acceptedGaps": [],
+  "committedAt": "2026-11-28T04:39:00.929Z"
+}

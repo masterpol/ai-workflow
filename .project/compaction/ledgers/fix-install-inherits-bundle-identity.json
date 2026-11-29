@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 2,
+  "slug": "fix-install-inherits-bundle-identity",
+  "sections": [
+    {
+      "source": "SHIPPED.md#reconciliation",
+      "class": "behavior",
+      "disposition": "extracted",
+      "destination": ".project/knowledge/issues/a-copied-entry-file-carries-the-bundles-own-identity.md",
+      "helps": "What now fails in an install and the behavior change.",
+      "bodyHash": "sha256:51aaab0aa3359f5a6ca7250dd91d3b78bf576e3845c2a0dd0e7415452578dbb5"
+    },
+    {
+      "source": "SHIPPED.md#verification",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/a-copied-entry-file-carries-the-bundles-own-identity.md",
+      "helps": "Rounds, eval run and unreviewed edits.",
+      "bodyHash": "sha256:2b93634f9278c03489da3742492e15640c1a37a5cc389e44a61a7478afca4d1c"
+    },
+    {
+      "source": "SHIPPED.md#limits",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/a-copied-entry-file-carries-the-bundles-own-identity.md",
+      "helps": "What the check does not catch.",
+      "bodyHash": "sha256:2a9632c4390aabb34342d910b1bb371c3afe26c11fa2d3654e2b6d439dc2eab4"
+    },
+    {
+      "source": "SHIPPED.md#knowledge-and-follow-up",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "duplicate",
+      "bodyHash": "sha256:8c9aad6ed9ebac5062d6bfd2b01d45475f66b3ceb2da920b8f895ff14bd2bd8c"
+    },
+    {
+      "source": "log.md#build-2026-11-27",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/a-copied-entry-file-carries-the-bundles-own-identity.md",
+      "helps": "The fixtures that encoded the bug.",
+      "bodyHash": "sha256:e180cedca5c14703bc09706124b454b09f496be76ae71dd7f52ed90d88b38dd5"
+    },
+    {
+      "source": "log.md#revision-before-ship-2026-11-27-owner-fix-all-errors-prior-to-ship",
+      "class": "behavior",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/a-copied-entry-file-carries-the-bundles-own-identity.md",
+      "helps": "The guarded reads and safe output added.",
+      "bodyHash": "sha256:7249e2fd4f761287c65164e9cd6664d56d2695f9d580242869e848386f9abdc5"
+    }
+  ],
+  "otherFiles": [
+    {
+      "path": "audit.md",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:12057e87e9b80784bd414d5a94c541f184b0686cc6b4f4fc0635bad33f8c51ae"
+    },
+    {
+      "path": "SHIPPED.md",
+      "disposition": "omitted",
+      "reason": "superseded",
+      "hash": "sha256:d7d70ef98eacac6a3d096e8be106b225787716cb73188ed6b8768de3645b4817"
+    },
+    {
+      "path": "log.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/a-copied-entry-file-carries-the-bundles-own-identity.md",
+      "helps": "Symptom, root cause and the checked projects.",
+      "hash": "sha256:d23f57104866dd581f4421a68a773620aec92f5bb3d7e5a20e263ed1df4237a5"
+    },
+    {
+      "path": "audit-reports/",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:5d1d338b0c1d6a4333a3436110697d2b4fd1af468ce6699b646856ec537236a7",
+      "count": 20
+    }
+  ],
+  "coverage": 0.8333333333333334,
+  "gaps": [],
+  "acceptedGaps": [],
+  "committedAt": "2026-11-28T04:39:02.096Z"
+}

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "slug": "fix-graphify-knowledge-query",
+  "sourceRoot": ".project/pitches/fix-graphify-knowledge-query",
+  "archivedAt": "2026-11-28T04:39:29.285Z",
+  "files": {
+    "SHIPPED.md": {
+      "hash": "4bd074527691dbdf7b8275e6cbda144898a72e16d5c414c2c83cfc5c590fcdf0",
+      "mode": 420
+    },
+    "audit.md": {
+      "hash": "77a20034a1b3d4711524f3b494009302a7ea898298e27599b06ce6a450046f36",
+      "mode": 420
+    },
+    "deviations.md": {
+      "hash": "39925a0a0c5c927d2ed2566c514359856df326c66604768b655eae78208657ee",
+      "mode": 420
+    },
+    "log.md": {
+      "hash": "e5f173e58cc28d7109f4210d61c565cc927d2844fd619f741fb5d031f08596f4",
+      "mode": 420
+    }
+  }
+}

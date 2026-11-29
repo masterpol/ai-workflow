@@ -66,7 +66,10 @@ that section with your project's own. Check the result with `node ai-framework/s
 install that kept the bundle's description, and a context, entry or status file that is a link, a special file or over
 1 MiB. Your project can keep its own `SETUP.md`. See [Setup Validator](ai-framework/docs/setup-validator.md).
 
-A guided start for new projects is not available yet.
+For a new project, setup opens the `/project-kickoff` interview about purpose, users and first behaviors.
+On approval, kickoff writes the project definition, context and entry-file specifics, plus applicable rules,
+decisions, requirements and follow-ups, and a short `README.md` when the project has none. With a technology choice it also leaves a `first-version` draft for
+`/shape`. An interrupted interview starts over. Setup may offer recovery after a partial publication.
 
 ## Checking a project without running its code
 
@@ -197,7 +200,7 @@ the full decision table: [Orca vendors](ai-framework/integrations/orca-vendors.m
 | [Setup Validator](ai-framework/docs/setup-validator.md) | Verify generated context, entry files and mirrors |
 | [Knowledge Graph](ai-framework/docs/knowledge-graph.md) | Graphify (uv) project graph: code, docs, decisions, patterns, issues |
 | [Version Log & Bundle Sync](ai-framework/docs/versioning-and-sync.md) | Changelog and updating an installed project |
-| [What you get](ai-framework/docs/what-you-get.md) | Inventory of the bundle |
+| [What you get](ai-framework/docs/what-you-get.md) | Bundle inventory and the read-only `workspace-report.mts --local` view |
 | [One source, every vendor](ai-framework/docs/vendors.md) | Canonical sources and per-vendor adapters |
 | [The pipeline](ai-framework/docs/pipeline.md) | Phases, gates and the core skills |
 | [How to improve this flow](ai-framework/docs/extending.md) | When and how to extend the workflow |
