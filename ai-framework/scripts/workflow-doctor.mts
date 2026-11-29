@@ -17,7 +17,7 @@ import * as orcaPolicy from "./orca-policy.mts";
 import { SNAPSHOT_PATH, checkUsedAgainstSnapshot, readSnapshotFile } from "./orca-contract.mts";
 import * as docsLinks from "./docs-links.mts";
 import { HOOK_EVENTS, HOOK_START, LEGACY_HOOK_EVENTS, hasRawHook, hooksDir } from "./graphify.mts";
-import { CONSOLIDATION_COMMAND, legacyInventory, readProjectText } from "./consolidation-migrate.mts";
+import { CONSOLIDATION_COMMAND, MAX_TEMPLATE_BYTES, legacyInventory, readProjectBytes, readProjectText } from "./consolidation-migrate.mts";
 import { isBundleSetup } from "./entry-import.mts";
 
 import type { RuntimeDeps } from "./runtime/types.mts";
@@ -102,6 +102,24 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
   function absolute(relativePath: string): string {
     return path.join(root, relativePath);
   }
+
+  const jsonFailure = (file: string, error: unknown): string =>
+    `${file}: ${error instanceof SyntaxError ? "invalid JSON" : "could not read file"}`;
+
+  // These helpers flatten JSON parse errors to strings. Validate the same bytes before a helper can expose a parser excerpt.
+  function checkSkillJson<T extends string | Uint8Array>(file: string, read: (file: string) => T): T {
+    const contents = read(file);
+    const relative = path.relative(fs.realpathSync(root), file).split(path.sep).join("/");
+    if (/^\.project\/skills\/(registry|vendors|global)\.json$/.test(relative)) {
+      try { JSON.parse(typeof contents === "string" ? contents : new TextDecoder("utf-8", { ignoreBOM: true }).decode(contents)); }
+      catch (error) { throw new SyntaxError(jsonFailure(relative, error)); }
+    }
+    return contents;
+  }
+  const skillReportDeps: RuntimeDeps = { ...deps, fs: { ...fs,
+    readFileSync: file => checkSkillJson(file, fs.readFileSync),
+    readBytesSync: file => checkSkillJson(file, fs.readBytesSync),
+  } };
 
   function paint(status: string, text: string): string {
     return color ? `${colors[status] || ""}${text}${colors.reset}` : text;
@@ -191,8 +209,8 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
     try {
       const content = await fsp.readFile(absolute(relativePath));
       record(expression.test(content) ? "pass" : "fail", relativePath, message);
-    } catch (error) {
-      record("fail", relativePath, `could not read: ${error.message}`);
+    } catch {
+      record("fail", relativePath, `${relativePath}: could not read file`);
     }
   }
 
@@ -218,7 +236,7 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
       JSON.parse(await fsp.readFile(absolute(relativePath)));
       record("pass", relativePath, "valid JSON");
     } catch (error) {
-      record("fail", relativePath, `invalid JSON: ${error.message}`);
+      record("fail", relativePath, jsonFailure(relativePath, error));
     }
   }
 
@@ -233,7 +251,7 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
     try {
       content = await fsp.readFile(absolute(relativePath));
     } catch (error) {
-      record("fail", name, `.codex/hooks.json missing: ${error instanceof Error ? error.message : String(error)}`);
+      record("fail", name, error.code === "ENOENT" ? `${relativePath} missing` : jsonFailure(relativePath, error));
       return;
     }
 
@@ -241,7 +259,7 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
     try {
       parsed = JSON.parse(content);
     } catch (error) {
-      record("fail", name, `invalid JSON: ${error instanceof Error ? error.message : String(error)}`);
+      record("fail", name, jsonFailure(relativePath, error));
       return;
     }
 
@@ -326,7 +344,7 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
     const relativePath = ".claude/settings.json";
     let parsed: unknown;
     try { parsed = JSON.parse(await fsp.readFile(absolute(relativePath))); } catch (error) {
-      record("fail", name, `${relativePath} unreadable or invalid JSON: ${error instanceof Error ? error.message : String(error)}`);
+      record("fail", name, jsonFailure(relativePath, error));
       return;
     }
     const hooks = parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>).hooks : undefined;
@@ -349,8 +367,8 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
   async function checkClaudeCaptureWiring() {
     const name = "Claude capture wiring";
     let parsed: unknown;
-    try { parsed = JSON.parse(await fsp.readFile(absolute(".claude/settings.json"))); } catch {
-      record("fail", name, ".claude/settings.json unreadable or invalid JSON");
+    try { parsed = JSON.parse(await fsp.readFile(absolute(".claude/settings.json"))); } catch (error) {
+      record("fail", name, jsonFailure(".claude/settings.json", error));
       return;
     }
     const hooks = parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>).hooks : undefined;
@@ -502,33 +520,47 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
     return true;
   }
 
+  type Template = { relative: string; bytes: Uint8Array | null };
   async function templatePaths(directory, relative = "") {
-    const entries = await fsp.readdirEntries(directory);
+    let entries;
+    try {
+      if (!(await isSafeProjectPath(root, directory))) return [];
+      entries = fsp.readdirEntriesSync(directory);
+    } catch {
+      record("fail", path.relative(root, directory), "refused unsafe scaffold template");
+      return [];
+    }
     const paths = await Promise.all(entries.filter((entry) => entry.name !== ".DS_Store").map(async (entry) => {
       const child = path.join(directory, entry.name);
       const childRelative = path.join(relative, entry.name);
-      return entry.isDirectory() ? [childRelative, ...(await templatePaths(child, childRelative))] : [childRelative];
+      if (entry.isDirectory()) return await templatePaths(child, childRelative);
+      const source = path.relative(root, child).split(path.sep).join("/");
+      try {
+        const bytes = readProjectBytes(root, source, MAX_TEMPLATE_BYTES, deps);
+        if (bytes !== null) return [{ relative: childRelative, bytes }];
+      } catch { /* Keep filesystem error details out of the report. */ }
+      record("fail", source, "refused unsafe scaffold template: it must be a plain file with no other hard link, at most 64 KiB");
+      return [];
     }));
+    if (relative) paths.unshift([{ relative, bytes: null }]);
     return paths.flat();
   }
 
-  async function copyMissing(source, destination, project) {
-    const entries = await fsp.readdirEntries(source);
-    await Promise.all(entries.filter((entry) => entry.name !== ".DS_Store").map(async (entry) => {
-      const from = path.join(source, entry.name);
-      const to = path.join(destination, entry.name);
-      if (!(await isSafeProjectPath(project, to))) return;
-      if (entry.isDirectory()) {
+  async function copyMissing(entries: Template[], project: string) {
+    for (const { relative, bytes } of entries) {
+      const to = path.join(project, relative);
+      if (!(await isSafeProjectPath(project, to))) continue;
+      if (bytes === null) {
         if (!(await exists(to))) {
           await fsp.mkdir(to, { recursive: true });
           record("fixed", path.relative(root, to), "created directory from template");
         }
-        await copyMissing(from, to, project);
       } else if (!(await exists(to))) {
-        await fsp.copyFile(from, to);
+        try { await fsp.writeFile(to, bytes, { flag: "wx" }); }
+        catch (error) { if (error.code === "EEXIST") continue; throw error; }
         record("fixed", path.relative(root, to), "restored missing template file");
       }
-    }));
+    }
   }
 
   async function checkConsolidation() {
@@ -545,7 +577,7 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
     const project = absolute(".project");
     const template = absolute("ai-framework/templates/project");
     const scaffoldPaths = await templatePaths(template);
-    await Promise.all(scaffoldPaths.map((item) => requireFile(`ai-framework/templates/project/${item}`)));
+    for (const { relative } of scaffoldPaths) record("pass", `ai-framework/templates/project/${relative}`, "present");
     if (!(await exists(project))) {
       record("info", ".project", "not installed; scaffold template is ready for approved setup");
       return;
@@ -554,8 +586,8 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
       record("fail", ".project", "repair refuses a symbolic-link project directory");
       return;
     }
-    if (fix) await copyMissing(template, project, project);
-    await Promise.all(scaffoldPaths.map((item) => requireFile(`.project/${item}`)));
+    if (fix) await copyMissing(scaffoldPaths, project);
+    await Promise.all(scaffoldPaths.map(({ relative }) => requireFile(`.project/${relative}`)));
 
     const followups = absolute(".project/pitches/_followups.md");
     if (!(await exists(followups)) && fix) {
@@ -582,7 +614,7 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
           (entry.recommendedPhases === undefined || (Array.isArray(entry.recommendedPhases) && entry.recommendedPhases.every((item) => typeof item === "string"))));
       record(valid ? "pass" : "fail", relativePath, valid ? `${catalog.defaults.length} default skill(s) declared` : "malformed catalog: schemaVersion/defaults/id/path/purpose/runtime shape invalid");
     } catch (error) {
-      record("fail", relativePath, `invalid JSON: ${error.message}`);
+      record("fail", relativePath, jsonFailure(relativePath, error));
     }
   }
 
@@ -593,8 +625,11 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
   async function checkCavemanState() {
     const name = "Caveman mode";
     let modes;
-    try { modes = skillDefaults.loadModes(root, deps); } catch (error) { record("fail", error.message.startsWith("ai-workflow.toon") ? "ai-workflow.toon" : ".project/skills/modes.json", `invalid: ${error.message}`); return; }
-    const status = skillDefaults.report(root, deps);
+    try { modes = skillDefaults.loadModes(root, deps); } catch (error) {
+      const file = error.message.startsWith("ai-workflow.toon") ? "ai-workflow.toon" : skillDefaults.MODES_FILE;
+      record("fail", file, `invalid: ${error instanceof SyntaxError ? jsonFailure(file, error) : error.message}`); return;
+    }
+    const status = skillDefaults.report(root, skillReportDeps);
     if (status.registryError) { record("warn", name, `skill registry unreadable, cannot tell whether caveman is installed: ${status.registryError}`); return; }
     const caveman = status.defaults.find((entry) => entry.id.endsWith("/caveman"));
     if (!caveman?.installed) { record("info", name, "instruction present in every skill/agent but caveman is not installed, so it is inert; install with /add-skill juliusbrussee/caveman/caveman"); return; }
@@ -748,7 +783,7 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
       const ok = edgesValid && statsValid && indexValid;
       record(ok ? "pass" : "fail", "Knowledge graph", ok ? "graphify-out/graph.json carries every knowledge entry and its links; index is consistent" : `graphify-out/graph.json is out of date with the knowledge entries or structurally inconsistent; ${hint}`);
     } catch (error) {
-      record("fail", "Knowledge graph", `could not read derived artifacts: ${error.message}`);
+      record("fail", "Knowledge graph", error instanceof SyntaxError ? jsonFailure("graphify-out/graph.json", error) : "could not read derived artifacts (graphify-out/graph.json or .project/knowledge/index.md)");
     }
     const uv = await runProcess("uv", ["--version"]).catch(() => ({ code: 1 }));
     record(uv.code === 0 ? "pass" : "warn", "Graphify runtime", uv.code === 0 ? "uv available; graphify runs as `uv tool run --from graphifyy`" : "uv is not installed (https://docs.astral.sh/uv/); the graph cannot be rebuilt until it is, or GRAPHIFY_BIN points at a graphify executable");
@@ -817,7 +852,7 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
       modelRouting = record_.modelRouting;
       record("info", name, describe(`legacy ${legacyFile}`));
     } catch (error) {
-      record("fail", name, `${legacyFile} is not readable JSON (${error instanceof Error ? error.message : String(error)}); the bundled routes are enforced`);
+      record("fail", name, `${jsonFailure(legacyFile, error)}; the bundled routes are enforced`);
     }
   }
 
@@ -1101,7 +1136,7 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
     // are checked against registry ownership and vendor coverage, not canonical mirror/profile rules.
     let external;
     try {
-      external = externalSkillReport(root, deps);
+      external = externalSkillReport(fs.realpathSync(root), skillReportDeps);
     } catch (error) {
       external = { managed: new Set(), results: [{ status: "fail", name: ".project/skills", detail: error.message }] };
     }

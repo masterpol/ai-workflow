@@ -4,7 +4,15 @@ import { createNodeDeps } from "./runtime/node.mts";
 import { loadConfig } from "./runtime/config.mts";
 import { readLegacyFile } from "./runtime/env.mts";
 import * as registryModule from "./skill-registry.mts";
-import catalogJson from "../integrations/skill-defaults.json" with { type: "json" };
+
+// A static JSON import fails before any handler runs, and its parser message quotes the file.
+function loadBundled(): unknown {
+  const url = new URL("../integrations/skill-defaults.json", import.meta.url);
+  const file = decodeURIComponent(url.pathname).replace(/^\/([A-Za-z]:)/, "$1");
+  try { return JSON.parse(createNodeDeps().fs.readFileSync(file)); }
+  catch { throw new Error("could not load ai-framework/integrations/skill-defaults.json"); }
+}
+const catalogJson = loadBundled();
 
 export interface CatalogEntry {
   id: string;

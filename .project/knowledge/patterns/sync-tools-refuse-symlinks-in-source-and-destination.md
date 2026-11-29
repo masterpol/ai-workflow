@@ -2,7 +2,7 @@
 id: sync-tools-refuse-symlinks-in-source-and-destination
 type: pattern
 created: 2026-10-08
-updated: 2026-10-08
+updated: 2026-11-29
 tags: [security, filesystem, bundle-sync]
 related: [resolve-before-matching-a-protected-path-allowlist, a-report-over-an-untrusted-tree-runs-only-bundle-code]
 source: ts-runtime-injection
@@ -21,3 +21,10 @@ wrote or pruned through a symlink at the target. Both existed in the old `.js` a
 - Destination: before any `mkdir`/`copyFile`/`rm`, `lstat` each path component below the project root; refuse on a symlink.
 - Reject user-supplied git refs that start with `-`; put `--` before a repository operand.
 - Prove it with a probe: a symlink pointing at a victim file must remain untouched.
+
+## Recurrence: fix-doctor-fix-follows-template-links (2026-11-29)
+
+The rule above had been applied only to the places an earlier review found. Four later paths missed it: the tool's own status file (overwritten
+through a link), a linked **parent** of a synced source folder and a directly read `VERSION`, and a rename that ran **before** the link check.
+List every read, write, rename and delete, including the tool's bookkeeping files, and check before the first change. A hard-linked destination
+still passes a link check: replacing by a new file and rename is what protects it.

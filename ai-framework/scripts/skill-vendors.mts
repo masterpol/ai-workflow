@@ -1,12 +1,20 @@
 import { runDirect } from "./runtime/cli.mts";
 import type { RuntimeDeps } from "./runtime/types.mts";
 import { createNodeDeps } from "./runtime/node.mts";
-import defaultsJson from "../integrations/skill-vendors.json" with { type: "json" };
 import * as sourceModule from "./skill-source.mts";
 import { context, resolveFile, snapshot, readRegistry } from "./skill-registry.mts";
 import type { Registry, RegistryEntry } from "./skill-registry.mts";
 
 const { safeRelative } = sourceModule as { safeRelative(value: unknown): string };
+
+// A static JSON import fails before any handler runs, and its parser message quotes the file.
+function loadBundled(): unknown {
+  const url = new URL("../integrations/skill-vendors.json", import.meta.url);
+  const file = decodeURIComponent(url.pathname).replace(/^\/([A-Za-z]:)/, "$1");
+  try { return JSON.parse(createNodeDeps().fs.readFileSync(file)); }
+  catch { throw new Error("could not load ai-framework/integrations/skill-vendors.json"); }
+}
+const defaultsJson = loadBundled();
 
 export interface Vendor {
   id: string;

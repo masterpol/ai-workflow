@@ -1,6 +1,7 @@
 import { NODE_FLAGS } from "./runtime/entry.mts";
 const RUNTIME_FLAGS = process.versions.bun ? [] : NODE_FLAGS;
 import assert from "node:assert/strict";
+import { isDeepStrictEqual } from "node:util";
 import { createTestDeps, urlPath, listTree, copyTree, execFileSync, spawnSync } from "./runtime/test-helpers.mts";
 const testDeps = createTestDeps();
 const fs = testDeps.fs;
@@ -74,6 +75,155 @@ function runJson(target, args) {
   const result = run(target, [...args, "--json"]);
   assert.equal(result.status, 0, result.stderr);
   return JSON.parse(result.stdout);
+}
+
+const STATUS_FILE = ".project/.bundle-sync.json";
+const OUTSIDE_MARKER = "outside-sync-marker-84f1";
+const TRUST_NOTICE = /sync runs the project's skill-sync script.*trusted projects only/i;
+
+function snapshotTree(root) {
+  return Object.fromEntries(listTree(testDeps, root).map((relative) => {
+    const file = path.join(root, relative);
+    const stat = fs.lstatSync(file);
+    const contents = stat.isSymbolicLink() ? fs.readlinkSync(file)
+      : stat.isFile() ? Buffer.from(fs.readBytesSync(file)) : null;
+    return [relative, contents];
+  }));
+}
+
+function assertSyncRefuses(target, source, outside, reason, modes = [["--apply"], []]) {
+  const projectBefore = snapshotTree(target);
+  const outsideBefore = snapshotTree(outside);
+  for (const mode of modes) {
+    const result = run(target, ["--source", source, "--json", ...mode]);
+    assert.ok(isDeepStrictEqual(snapshotTree(outside), outsideBefore), "outside names and bytes changed");
+    const projectAfter = snapshotTree(target);
+    assert.equal(Object.values(projectAfter).some((value) => Buffer.isBuffer(value) && value.includes(OUTSIDE_MARKER)), false, "outside marker appeared in project");
+    assert.ok(isDeepStrictEqual(projectAfter, projectBefore), "project names or bytes changed");
+    assert.equal((result.stdout + result.stderr).includes(OUTSIDE_MARKER), false, "outside marker appeared in output");
+    assert.deepEqual([result.status, result.stdout, result.stderr], [1, "", `error: ${reason}\n`]);
+  }
+}
+
+function replaceWithLink(root, relative, outside) {
+  const file = path.join(root, relative);
+  fs.rmSync(file, { recursive: true, force: true });
+  fs.symlinkSync(path.join(outside, relative), file);
+}
+
+for (const [relative, kind, linked] of [
+  [STATUS_FILE, "file", true], [".project", "directory", true],
+  [STATUS_FILE, "file", false], [".project", "directory", false],
+] as const) {
+  test(`refuses sync status path ${relative} (${linked ? "linked" : "wrong type"})`, (t) => {
+    const { directory, source, target } = fixture(t);
+    runJson(target, ["--source", source, "--apply"]);
+    const outside = path.join(directory, "outside");
+    write(outside, STATUS_FILE, JSON.stringify({ marker: OUTSIDE_MARKER }));
+    if (linked) replaceWithLink(target, relative, outside);
+    else {
+      const statusPath = path.join(target, relative);
+      fs.rmSync(statusPath, { recursive: true });
+      if (kind === "file") fs.mkdirSync(statusPath);
+      else write(target, relative, "plain file");
+    }
+    write(source, "ai-framework/rules/pending.md", "pending");
+    assertSyncRefuses(target, source, outside, `refusing sync status path; expected a plain ${kind}: "${relative}"`);
+  });
+}
+
+for (const [relative, file] of [
+  ["ai-framework/rules", "ai-framework/rules/new.md"],
+  ["ai-framework", "ai-framework/rules/new.md"],
+  ["VERSION", "VERSION"],
+  ["README.md", "README.md"],
+  [".codex", ".codex/config.toml"],
+  [".claude/settings.json", ".claude/settings.json"],
+  [".project/skills", ".project/skills/registry.json"],
+  ["ai-framework/workflow/overview.md", "ai-framework/workflow/overview.md"],
+]) {
+  test(`refuses linked sync source path ${relative}`, (t) => {
+    const { directory, source, target } = fixture(t);
+    runJson(target, ["--source", source, "--apply"]);
+    const outside = path.join(directory, "outside");
+    if (relative === "ai-framework") copyTree(testDeps, path.join(source, relative), path.join(outside, relative));
+    write(outside, file, OUTSIDE_MARKER);
+    fs.mkdirSync(path.dirname(path.join(source, relative)), { recursive: true });
+    replaceWithLink(source, relative, outside);
+    assertSyncRefuses(target, source, outside, `refusing symlinked source path: "${relative}"`);
+  });
+}
+
+for (const relative of ["ai-framework", "ai-framework/rules/Example.md.bundle-sync-tmp"]) {
+  test(`refuses case rename through linked project path ${relative}`, (t) => {
+    const { directory, source, target } = fixture(t);
+    const args = ["--source", source, "--apply"];
+    const outside = path.join(directory, "outside");
+    runJson(target, args);
+    const rules = path.join(target, "ai-framework/rules");
+    const changeCase = () => {
+      fs.renameSync(path.join(rules, "example.md"), path.join(rules, "round-trip"));
+      fs.renameSync(path.join(rules, "round-trip"), path.join(rules, "Example.md"));
+    };
+    changeCase();
+    runJson(target, args);
+    assert.ok(fs.readdirSync(rules).includes("example.md"));
+    changeCase();
+    write(outside, "marker", OUTSIDE_MARKER);
+    if (relative === "ai-framework") fs.renameSync(path.join(target, relative), path.join(outside, relative));
+    else write(outside, relative, OUTSIDE_MARKER);
+    replaceWithLink(target, relative, outside);
+    write(source, ".cursor/agents/pending.md", "pending");
+    assertSyncRefuses(target, source, outside, `refusing symlinked project path: "${relative}"`, [["--apply"]]);
+  });
+}
+
+test("refuses to write a new file through a linked project destination", (t) => {
+  const { directory, source, target } = fixture(t);
+  runJson(target, ["--source", source, "--apply"]);
+  const outside = path.join(directory, "outside");
+  const relative = "ai-framework/rules/new-rule.md";
+  write(outside, relative, OUTSIDE_MARKER);
+  replaceWithLink(target, relative, outside);
+  write(source, relative, "upstream new rule");
+  assertSyncRefuses(target, source, outside, `refusing symlinked project path: "${relative}"`, [["--apply"]]);
+});
+
+test("replaces sync status while preserving its old hard-linked bytes", (t) => {
+  const { directory, source, target } = fixture(t);
+  const args = ["--source", source, "--apply"];
+  runJson(target, args);
+  const hardLink = path.join(directory, "status-hard-link");
+  fs.linkSync(path.join(target, STATUS_FILE), hardLink);
+  const before = fs.readBytesSync(hardLink);
+  write(source, "VERSION", "9.9.10\n");
+  runJson(target, args);
+  assert.equal(JSON.parse(read(target, STATUS_FILE)).sourceVersion, "9.9.10");
+  assert.equal(Buffer.compare(before, fs.readBytesSync(hardLink)), 0);
+});
+
+test("syncs through an unresolved source root link and skips linked source leaves", (t) => {
+  const { directory, source, target } = fixture(t);
+  write(source, "ai-framework/rules/new.md", "new rule");
+  write(directory, "marker", OUTSIDE_MARKER);
+  const sourceLink = path.join(directory, "source-link");
+  fs.symlinkSync(source, sourceLink);
+  fs.symlinkSync(path.join(directory, "marker"), path.join(source, "ai-framework/rules/skipped.md"));
+  const result = runJson(target, ["--source", sourceLink, "--apply"]);
+  assert.equal(result.summary.source, sourceLink);
+  assert.equal(read(target, "ai-framework/rules/new.md"), "new rule");
+  assert.equal(exists(target, "ai-framework/rules/skipped.md"), false);
+});
+
+for (const mode of [[], ["--apply"]]) {
+  test(`reports the trust notice in ${mode.length ? "apply" : "preview"}`, (t) => {
+    const { source, target } = fixture(t);
+    const args = ["--source", source, ...mode];
+    const text = run(target, args);
+    assert.equal(text.status, 0, text.stderr);
+    const json = runJson(target, args);
+    assert.deepEqual([TRUST_NOTICE.test(text.stdout), TRUST_NOTICE.test(json.trustNotice)], [true, true]);
+  });
 }
 
 test("consolidation guidance counts legacy pitches once and leaves instance records unchanged", (t) => {
@@ -442,6 +592,16 @@ test("keeps unverified files pending across repeated marker writes", (t) => {
   }
 });
 
+test("a damaged sync status file still counts as a first sync and is replaced", (t) => {
+  const { source, target } = fixture(t);
+  write(source, "ai-framework/rules/example.md", "rule v2\n");
+  write(target, ".project/.bundle-sync.json", "{damaged");
+  assert.equal(runJson(target, ["--source", source]).summary.unverified, 1);
+  runJson(target, ["--source", source, "--apply"]);
+  assert.equal(read(target, "ai-framework/rules/example.md"), "rule v1\n");
+  assert.equal(typeof JSON.parse(read(target, ".project/.bundle-sync.json")).lastSyncedAt, "string");
+});
+
 test("first sync without a known base reports differences as unverified, not silently applied", (t) => {
   const { source, target } = fixture(t);
   write(source, "ai-framework/rules/example.md", "rule v2\n");
@@ -478,7 +638,7 @@ test("the sync names what it cannot do for the project — scaffold, entry files
 
   const before = runJson(target, ["--source", source, "--base-ref", baseRef]);
   assert.deepEqual(before.nextSteps.map((step) => step.kind), ["scaffold", "entry-files", "default-skill"]);
-  assert.match(before.nextSteps[0].message, /done-work\.md.*workflow-doctor\.mts --fix/);
+  assert.match(before.nextSteps[0].message, /done-work\.md.*after applying sync.*updated doctor.*workflow-doctor\.mts --fix/);
   assert.match(before.nextSteps[1].message, /AGENTS\.md and CLAUDE\.md lack/);
   assert.match(before.nextSteps[2].message, /acme\/repo\/c.*\/add-skill acme\/repo\/c --path skills\/c\/SKILL\.md --scope project --phases build,manual/);
   assert.equal(before.nextSteps.some((step) => /acme\/repo\/d/.test(step.message)), false, "a default with no recommendedPhases is not nagged about");

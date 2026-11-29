@@ -1,0 +1,261 @@
+{
+  "schemaVersion": 2,
+  "slug": "fix-doctor-fix-follows-template-links",
+  "sections": [
+    {
+      "source": "SHIPPED.md#summary",
+      "class": "behavior",
+      "disposition": "extracted",
+      "destination": ".project/knowledge/decisions/link-safety-claims-only-reproduced-cases.md",
+      "helps": "Which link cases 2.64.1 fixes and that it makes no untrusted-project claim.",
+      "bodyHash": "sha256:6d0711145a1b24d5e519b36aaacd49beb022cb5a8dec6722b76d8fe06fccbb8e"
+    },
+    {
+      "source": "SHIPPED.md#reconciliation",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/runs/2026-11-29-fix-doctor-fix-follows-template-links.md",
+      "helps": "What each build step delivered, in the preserved ship-time log.",
+      "bodyHash": "sha256:a93f32846254a63dd1fad5ff5c0586f1edc67ccd2c06a80e906a40455cf2f44a"
+    },
+    {
+      "source": "SHIPPED.md#no-gos",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/link-safety-claims-only-reproduced-cases.md",
+      "helps": "Boundaries kept: no new option or script, no change to what syncs.",
+      "bodyHash": "sha256:1ca332acd776ffde8d8a3925514361ff2b86ad85259daf66525188b8d8ea9259"
+    },
+    {
+      "source": "SHIPPED.md#rabbit-holes",
+      "class": "decision",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/link-safety-claims-only-reproduced-cases.md",
+      "helps": "Why a guarded chokepoint and stopping preview execution were left out.",
+      "bodyHash": "sha256:d012664568a89b1ac38c8209c0536e051c94d1bee38f1edaded2952287e159fd"
+    },
+    {
+      "source": "SHIPPED.md#verification",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/runs/2026-11-29-fix-doctor-fix-follows-template-links.md",
+      "helps": "Final test counts, six-case comparison and sweep results.",
+      "bodyHash": "sha256:7de6d788530732c68d77d9c8bf11ea06ff16014e073eb1d981c429326e9d2c1c"
+    },
+    {
+      "source": "SHIPPED.md#known-limits",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/link-safety-claims-only-reproduced-cases.md",
+      "helps": "Hard-linked writes, preview running project code and the upgrade route.",
+      "bodyHash": "sha256:2da5a6e557563e8e861d2db139b5d47b4f011da1b6af4f2fa6ce9ab25cb46e8a"
+    },
+    {
+      "source": "SHIPPED.md#knowledge",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/a-static-json-import-prints-the-file-before-any-handler-runs.md",
+      "helps": "The new startup-import lesson and its links.",
+      "bodyHash": "sha256:3299a72dae3d17a901ddad7035783b29500fd9a21d539220ff73207d4eb335e5"
+    },
+    {
+      "source": "SHIPPED.md#followups",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/link-safety-claims-only-reproduced-cases.md",
+      "helps": "Names the backlog sections that hold the deferred safety work.",
+      "bodyHash": "sha256:e2edbca66779a60c0f3cfb2b4104e92288dedf6261904724c1bf2ca2e508a535"
+    },
+    {
+      "source": "pitch.md#no-gos",
+      "class": "rule",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/link-safety-claims-only-reproduced-cases.md",
+      "helps": "No claim beyond reproduced cases.",
+      "bodyHash": "sha256:000d5a0934033a6a6d4e2b77cea8247cdf9af7e9a7430230ff0fdbb1d87a0732"
+    },
+    {
+      "source": "pitch.md#rabbit-holes",
+      "class": "decision",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/link-safety-claims-only-reproduced-cases.md",
+      "helps": "Chosen answers on scope, chokepoint and preview execution.",
+      "bodyHash": "sha256:df16a7ea26166a81ee42dc36a80609bd3c7df3b817be955163af72079d40c4ab"
+    },
+    {
+      "source": "audit-cycle-1.md",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/a-leftover-opencode-service-stalls-the-workflow-doctor.md",
+      "helps": "How a live OpenCode worker was lost after the port was freed.",
+      "bodyHash": "sha256:88c9739b4696bd8841f3f57a7646e14297a83cbcf48990742eb812062cc2e19e"
+    },
+    {
+      "source": "audit-cycle-2.md",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/patterns/a-planted-canary-makes-a-reviewer-finding-checkable.md",
+      "helps": "Thin canary-only reviews and contract wording that widens findings.",
+      "bodyHash": "sha256:c23f7ad1c7c768f40c20089fdd1007a7e3b588cc54742b7f20c4155799b4c381"
+    },
+    {
+      "source": "deviations.md#changes-to-the-plan",
+      "class": "decision",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/link-safety-claims-only-reproduced-cases.md",
+      "helps": "Raised limits and the added must-fix files.",
+      "bodyHash": "sha256:1e1b580bf59c85434a78ff4206fcdba4ab0fe1b38b7cdcaeb18bfd107d234e57"
+    },
+    {
+      "source": "deviations.md#deferred-should-fix-findings",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/link-safety-claims-only-reproduced-cases.md",
+      "helps": "What was deferred and remains open.",
+      "bodyHash": "sha256:af08996464e28c99e94365c23cd1ba72745312e0dc40ada73d2de6562b04c934"
+    },
+    {
+      "source": "deviations.md#process-errors-coordinator",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/a-leftover-opencode-service-stalls-the-workflow-doctor.md",
+      "helps": "Free the port only with no live worker; the flawed sweep is in the guard-test issue.",
+      "bodyHash": "sha256:c6e993d74689b42328aeeafe2e574473144542218e6fb07c1269ae30cf10239e"
+    },
+    {
+      "source": "log.md#2026-11-28-build",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/patterns/sync-tools-refuse-symlinks-in-source-and-destination.md",
+      "helps": "Link rules that the first doctor repair fix applied.",
+      "bodyHash": "sha256:83d717dd3cbfe8b9867e001bec30b93c70b94dfb6d6e724b52659b98ac618cfb"
+    },
+    {
+      "source": "log.md#2026-11-29-s1-sync-problems-2-3-4-and-the-trust-notice",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/patterns/sync-tools-refuse-symlinks-in-source-and-destination.md",
+      "helps": "Status file, linked parent, VERSION and rename ordering lessons.",
+      "bodyHash": "sha256:484a9e9a04ebd2448fcad05541ba21afc214d32636fb47bc4f5491eae962d9f9"
+    },
+    {
+      "source": "log.md#2026-11-29-s2-doctor-problem-5-and-the-guides-and-build-end-checks",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/guard-tests-can-fail-for-the-wrong-reason.md",
+      "helps": "Why a sweep run from another tree proved nothing.",
+      "bodyHash": "sha256:7e4b6ec790a7e26c506c08e63d9da4bf06d76fbf1cf9df03324df089cddf3bd5"
+    },
+    {
+      "source": "log.md#2026-11-29-audit-cycle-1",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/guard-tests-can-fail-for-the-wrong-reason.md",
+      "helps": "The correction of the flawed zero-leak result.",
+      "bodyHash": "sha256:e415702b6687a30efbab9eaefe7f94b74aa0491e5f7b49372e2fba817bde4add"
+    },
+    {
+      "source": "log.md#2026-11-29-audit-fixes-owner-approved-option-1-limits-700-lines-and-10-files",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/a-static-json-import-prints-the-file-before-any-handler-runs.md",
+      "helps": "Two rejected loader approaches and the one used.",
+      "bodyHash": "sha256:75d8873d246c096bc88bbcb743ac6effa24afb3f48eccb0bc48a71115e6f36dc"
+    },
+    {
+      "source": "log.md#2026-11-29-audit-cycle-2",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/patterns/a-planted-canary-makes-a-reviewer-finding-checkable.md",
+      "helps": "Second review round and its limits.",
+      "bodyHash": "sha256:73fb856f83adaa33d42a51be7507c6f6ef4a6974dac62e0b2769a0fa759a668f"
+    },
+    {
+      "source": "log.md#2026-11-29-closed",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/runs/2026-11-29-fix-doctor-fix-follows-template-links.md",
+      "helps": "Closing state in the preserved log.",
+      "bodyHash": "sha256:8f46ed959adbfe942a094015df54d6471a183ca874d990b00ec655a9a6ded924"
+    }
+  ],
+  "otherFiles": [
+    {
+      "path": ".hill-audit.log",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:5736fdd7256a806c672a3a14fb528524fc2d5f134a7c4ae724768b6103976a56"
+    },
+    {
+      "path": "audit.md",
+      "disposition": "omitted",
+      "reason": "superseded",
+      "hash": "sha256:157a01ce61536a2156bc54fe8f89f1c2aff33d70c48b7cd4ba2ea57274ab9df8"
+    },
+    {
+      "path": "audit-reports/",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:e7d16cb7bc2801b235570d14e8badb0587d7e11b0c9edd06e4b1daf6df78e28b",
+      "count": 9
+    },
+    {
+      "path": "build/",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:954751de37c2cab4947a66985644605d0101ae289aa09db264693edf19c92c9c",
+      "count": 3
+    },
+    {
+      "path": "critique/",
+      "disposition": "omitted",
+      "reason": "superseded",
+      "hash": "sha256:efac1ebe92eb29d55ab10a9478d33f13d6e341c3a3489c831a63f8498ae13a25",
+      "count": 4
+    },
+    {
+      "path": "hill.md",
+      "disposition": "omitted",
+      "reason": "duplicate",
+      "hash": "sha256:cd33f1d14a060f1539957f6f48d99fb81abf3f699d622395408c4772d70ea57d"
+    },
+    {
+      "path": "plan.md",
+      "disposition": "omitted",
+      "reason": "superseded",
+      "hash": "sha256:b74f61711fe885924f1fd93ad14626f5613f6a3a983188b61ac2444663c7bda9"
+    },
+    {
+      "path": "pitch.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/link-safety-claims-only-reproduced-cases.md",
+      "helps": "Problem, claim and non-claims of the shipped release.",
+      "hash": "sha256:27af77754ad01316cf968ab6ad0adff993f561260e2df43c6b1701a7ea530880"
+    },
+    {
+      "path": "SHIPPED.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/link-safety-claims-only-reproduced-cases.md",
+      "helps": "Release summary and limits.",
+      "hash": "sha256:b304135b11f24b8df6a22097ad2905b6712440516bb8831c5e14505f957e0914"
+    },
+    {
+      "path": "deviations.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/link-safety-claims-only-reproduced-cases.md",
+      "helps": "Changes and deferrals.",
+      "hash": "sha256:4a7b0389e1a6ce2d89759170be5f9811e5182792ae93aeb35c029e5f313aff01"
+    },
+    {
+      "path": "log.md",
+      "disposition": "merged",
+      "destination": ".project/runs/2026-11-29-fix-doctor-fix-follows-template-links.md",
+      "helps": "Full log, preserved with the ship-time record.",
+      "hash": "sha256:976596714369c774cdb7704d992dc2d5d5d03b7550bbebdf2c855e6b8763190a"
+    }
+  ],
+  "coverage": 1,
+  "gaps": [],
+  "acceptedGaps": [],
+  "committedAt": "2026-11-29T15:14:40.763Z"
+}

@@ -103,6 +103,88 @@ function injectBoundaryFile(deps: RuntimeDeps, root: string, name: string, conte
 
 function checks(output: string[]): Check[] { return JSON.parse(output.join("")).results as Check[]; }
 
+const jsonMarker = "MarkerS2";
+test("doctor keeps JSON parser excerpts out of both reports", async (t) => {
+  const root = fixture(t);
+  const files = [
+    [".opencode/opencode.json", "{}", [".opencode/opencode.json"]],
+    ["ai-framework/hooks/hooks.json", "{}", ["ai-framework/hooks/hooks.json"]],
+    [".claude/settings.json", JSON.stringify(captureSettings()), [".claude/settings.json", "Claude startup wiring", "Claude capture wiring"]],
+    [".codex/hooks.json", fs.readFileSync(urlPath(new URL("../../.codex/hooks.json", import.meta.url))), [".codex/hooks.json", "Codex startup wiring"]],
+    ["ai-framework/integrations/skill-defaults.json", JSON.stringify({ schemaVersion: 1, defaults: [{ id: "a/b/c", path: "SKILL.md", purpose: "test" }] }), ["ai-framework/integrations/skill-defaults.json"]],
+    [".project/workflow-doctor.json", '{"schemaVersion":1,"modelRouting":"bundle"}', ["Model routing"]],
+    [".project/skills/modes.json", '{"schemaVersion":1}', [".project/skills/modes.json"]],
+    [".project/skills/registry.json", '{"schemaVersion":1,"skills":{}}', [".project/skills/registry.json", "Caveman mode"]],
+    [".project/skills/vendors.json", '{"schemaVersion":1,"vendors":[]}', ["Skill vendors"]],
+    [".project/skills/global.json", '{"locations":[]}', [".project/skills/global.json"]],
+    [".project/orchestration.json", '{"schemaVersion":1,"maxConcurrentWorkers":1,"maxRetriesPerTask":0,"coordinators":{}}', ["Orca policy"]],
+    ["ai_workflow_env.json", "{}", ["Workflow settings"]],
+    ["graphify-out/graph.json", '{"graph":{"workflow":{"stats":{"total":0}}}}', ["Knowledge graph"]],
+    [".project/compaction/ledgers/alpha.json", '{"schemaVersion":1,"slug":"alpha","sections":[{"source":"log.md#one","status":"extracted","destination":".project/knowledge/a.md"}]}', ["Consolidation legacy records"]],
+    ["ai-framework/scripts/orca-contract.snapshot.json", snapshotText, ["Orca contract"]],
+    ["opencode.json", "{}", []],
+    [".project/knowledge/graph.json", "{}", []],
+    ["ai-framework/integrations/skill-vendors.json", "{}", []],
+  ] as const;
+  const expected = new Map(files.map(([file, valid, names]) => [file as string, { valid, names }]));
+  for (const [file, valid] of files) write(root, file, valid);
+  write(root, "SETUP.md", "# SETUP — Portable AI Development Workflow\n");
+  write(root, "ai-framework/hooks/scripts/orca-start-codex-hook.mts", "");
+  write(root, ".project/knowledge/index.md", "# Knowledge Index\n");
+  const run = async (flag: string) => {
+    const capture = injected(root);
+    const base = capture.deps.child.run;
+    capture.deps.child.run = async (command, args, options) => args.includes("--check") && args.includes("--json")
+      ? { status: 0, signal: null, stdout: '{"problems":[],"stats":{"total":0}}', stderr: "" }
+      : base(command, args, options);
+    await main([flag], capture.deps);
+    return capture;
+  };
+  const blocking = (items: Check[]) => items.filter(({ status }) => status === "fail" || status === "warn");
+  const walkJson = (directory: string): string[] => fs.readdirEntriesSync(path.join(root, directory)).flatMap(entry => {
+    const relative = directory ? `${directory}/${entry.name}` : entry.name;
+    return entry.isDirectory() ? walkJson(relative) : entry.isFile() && relative.endsWith(".json") ? [relative] : [];
+  });
+  for (const file of walkJson("")) {
+    await t.test(file, async () => {
+      const fixtureFile = expected.get(file);
+      assert.ok(fixtureFile, `classify fixture JSON file ${file}`);
+      const { valid, names } = fixtureFile;
+      const baselineChecks = blocking(checks((await run("--json")).output));
+      try {
+        write(root, file, jsonMarker);
+        const jsonReport = await run("--json");
+        for (const report of [jsonReport, await run("--no-color")])
+          assert.doesNotMatch([...report.output, ...report.errors].join(""), new RegExp(jsonMarker), file);
+        const changed = blocking(checks(jsonReport.output)).filter(item =>
+          !baselineChecks.some(before => before.name === item.name && before.detail === item.detail && before.status === item.status));
+        for (const name of names)
+          assert.ok(changed.some(item => item.name === name && (item.detail.includes(file) || item.name === file ||
+            ["Orca policy", "Consolidation legacy records"].includes(item.name))), JSON.stringify({ file, name, changed }));
+        if (!names.length) assert.deepEqual(changed, []);
+      } finally {
+        write(root, file, valid);
+      }
+    });
+  }
+});
+
+test("doctor omits outside JSON text when Claude settings is a link", async (t) => {
+  const root = fixture(t), outside = fixture(t);
+  write(root, ".claude/settings.json", JSON.stringify(captureSettings()));
+  const baseline = injected(root);
+  await main(["--json"], baseline.deps);
+  assert.ok(checks(baseline.output).some(item => item.name === "Claude startup wiring" && item.status === "pass"));
+  write(outside, "settings.json", jsonMarker);
+  fs.rmSync(path.join(root, ".claude/settings.json"));
+  fs.symlinkSync(path.join(outside, "settings.json"), path.join(root, ".claude/settings.json"));
+  for (const flag of ["--json", "--no-color"]) {
+    const capture = injected(root);
+    await main([flag], capture.deps);
+    assert.doesNotMatch([...capture.output, ...capture.errors].join(""), new RegExp(jsonMarker));
+  }
+});
+
 test("runtime boundary rejects production imports with file, line and dependency guidance", async (t) => {
   const root = fixture(t);
   write(root, "ai-framework/scripts/planted.mts", '// production fixture\nimport fs from "node:fs";\n');
@@ -167,7 +249,7 @@ for (const [label, before, after, guard] of [
         deps.fs.mkdirSync(deps.path.dirname(destination), { recursive: true });
         deps.fs.writeFileSync(destination, text);
         if (source.endsWith(".json")) return;
-        for (const match of text.matchAll(/(?:^import[^\n]*?from\s*|import\(\s*)["'](\.\.?\/[^"']+\.(?:mts|json))["']/gm)) copy(deps.path.resolve(deps.path.dirname(source), match[1]));
+        for (const match of text.matchAll(/(?:^import[^\n]*?from\s*|import\(\s*|new URL\(\s*)["'](\.\.?\/[^"']+\.(?:mts|json))["']/gm)) copy(deps.path.resolve(deps.path.dirname(source), match[1]));
       };
       const testFile = ["production invariant", "planted-unparsed invariant"].includes(label) ? "ai-framework/scripts/runtime/invariants.test.mts" : "ai-framework/scripts/workflow-doctor.test.mts";
       copy(deps.path.join(project, testFile));
@@ -509,6 +591,86 @@ test("fix restores missing scaffold files while retaining existing instance data
   assert.ok(checks(capture.output).some((item) => item.status === "fixed"));
 });
 
+const templateRoot = "ai-framework/templates/project";
+const templateMarker = "private-template-marker-7831";
+
+for (const linked of ["ai-framework", "ai-framework/templates", templateRoot, `${templateRoot}/inner`]) {
+  test(`doctor refuses to list or repair through linked ${linked}`, async (t) => {
+    const root = fixture(t), outside = fixture(t);
+    fs.rmSync(path.join(root, linked), { recursive: true, force: true });
+    const suffix = path.relative(linked, templateRoot);
+    const subfolder = suffix.startsWith("..") ? "" : suffix;
+    write(outside, path.join(subfolder, `${templateMarker}.md`), templateMarker);
+    fs.symlinkSync(outside, path.join(root, linked), process.platform === "win32" ? "junction" : "dir");
+    fs.mkdirSync(path.join(root, ".project"));
+    for (const flags of [["--fix"], []]) {
+      const capture = injected(root);
+      const status = await main(["--json", ...flags], capture.deps);
+      const destination = linked.endsWith("/inner") ? "inner" : "";
+      assert.equal(fs.existsSync(path.join(root, ".project", destination, `${templateMarker}.md`)), false, "copied marker from linked directory");
+      assert.ok(![...capture.output, ...capture.errors].join("").includes(templateMarker), "listed marker from linked directory");
+      assert.equal(status, 1, "linked directory must produce a failed check report");
+      assert.ok(checks(capture.output).some((row) => row.status === "fail" && row.name === linked), "missing refusal for linked directory");
+    }
+  });
+}
+
+for (const kind of ["outside link", "inside link", "oversized file"]) {
+  test(`fix refuses an unsafe template (${kind}) and repairs a safe sibling`, async (t) => {
+    const root = fixture(t), target = kind === "inside link" ? root : fixture(t);
+    const template = `${templateRoot}/unsafe.md`;
+    if (kind === "oversized file") write(root, template, templateMarker.repeat(5000));
+    else {
+      write(target, `${templateMarker}.md`, templateMarker);
+      fs.symlinkSync(path.join(target, `${templateMarker}.md`), path.join(root, template));
+    }
+    write(root, `${templateRoot}/safe.md`, "safe sibling\n");
+    fs.mkdirSync(path.join(root, ".project"));
+    const capture = injected(root);
+    await main(["--json", "--fix"], capture.deps);
+    assert.equal(fs.existsSync(path.join(root, ".project/unsafe.md")), false, "copied marker from refused template");
+    assert.ok(![...capture.output, ...capture.errors].join("").includes(templateMarker), "printed refused template marker");
+    assert.deepEqual(checks(capture.output).filter((row) => row.name === template), [
+      { status: "fail", name: template, detail: "refused unsafe scaffold template: it must be a plain file with no other hard link, at most 64 KiB" },
+    ]);
+    assert.equal(fs.readFileSync(path.join(root, ".project/safe.md")), "safe sibling\n");
+  });
+}
+
+test("a trusted doctor run from another project's folder fixes only its safe templates", (t) => {
+  const outside = fixture(t), root = fixture(t);
+  write(outside, `${templateMarker}.md`, templateMarker);
+  fs.symlinkSync(path.join(outside, `${templateMarker}.md`), path.join(root, templateRoot, "unsafe.md"));
+  write(root, `${templateRoot}/safe.md`, "safe sibling\n");
+  fs.mkdirSync(path.join(root, ".project"));
+  const result = spawnSync(doctorNodeExecutable(), [doctorScript, "--json", "--fix"], {
+    cwd: root, env: { ...process.env, PATH: outside, AI_WORKFLOW_RUNNER: "node" }, timeout: 15000,
+  });
+  assert.equal(result.status, 1, result.stderr);
+  assert.equal(fs.existsSync(path.join(root, ".project/unsafe.md")), false, "copied marker from linked template");
+  assert.ok(!(result.stdout + result.stderr).includes(templateMarker), "printed linked template marker");
+  assert.ok(checks([result.stdout]).some((row) => row.status === "fail" && row.name === `${templateRoot}/unsafe.md`), "missing refusal in the other project");
+  assert.equal(fs.readFileSync(path.join(root, ".project/safe.md")), "safe sibling\n");
+});
+
+test("fix preserves a file created after the destination was checked", async (t) => {
+  const root = fixture(t), destination = path.join(root, ".project/racing.md");
+  write(root, `${templateRoot}/racing.md`, templateMarker);
+  fs.mkdirSync(path.join(root, ".project"));
+  const capture = injected(root), access = capture.deps.fs.access;
+  capture.deps.fs.access = async (file, mode) => {
+    try { await access(file, mode); }
+    catch (error) {
+      if (file === destination) fs.writeFileSync(destination, "concurrent edit\n");
+      throw error;
+    }
+  };
+  await main(["--json", "--fix"], capture.deps);
+  assert.equal(fs.readFileSync(destination), "concurrent edit\n", "overwrote a concurrent edit with the template marker");
+  assert.ok(![...capture.output, ...capture.errors].join("").includes(templateMarker));
+  assert.ok(!checks(capture.output).some((row) => row.name === ".project/racing.md" && row.status === "fixed"));
+});
+
 test("fix refuses a scaffold repair through a symbolic-link ancestor", async (t) => {
   const root = fixture(t);
   write(root, "ai-framework/templates/project/rules/README.md", "new rules\n");
@@ -720,7 +882,7 @@ test("doctor fails a missing Codex startup registration", async (t) => {
   write(root, "ai-framework/hooks/scripts/orca-start-codex-hook.mts", "export const value = 1;\n");
   const capture = injected(root);
   await main(["--json"], capture.deps);
-  assert.ok(checks(capture.output).some((item) => item.name === "Codex startup wiring" && item.status === "fail" && /missing/.test(item.detail)));
+  assert.ok(checks(capture.output).some((item) => item.name === "Codex startup wiring" && item.status === "fail" && item.detail === ".codex/hooks.json missing"));
 });
 
 test("doctor fails a Codex startup hook registered under the wrong event", async (t) => {
@@ -1313,4 +1475,40 @@ test("the doctor's syntax-check list names every facts-*.mts script and its test
   const facts = fs.readdirSync(directory).filter((file: string) => /^facts-[a-z-]+(\.test)?\.mts$/.test(file));
   assert.ok(facts.length >= 6, "the facts scripts were found");
   for (const file of facts) assert.ok(source.includes(`"ai-framework/scripts/${file}"`), `${file} is in the doctor's list`);
+});
+
+for (const file of ["skill-defaults.json", "skill-vendors.json"]) {
+  for (const linked of [false, true]) {
+    test(`doctor prints nothing from a ${linked ? "linked" : "broken"} bundled ${file}`, (t) => {
+      const root = fixture(t), outside = fixture(t);
+      const bundle = urlPath(new URL("..", import.meta.url));
+      for (const folder of ["scripts", "integrations"])
+        for (const entry of fs.readdirEntriesSync(path.join(bundle, folder)))
+          if (entry.isFile()) write(root, `ai-framework/${folder}/${entry.name}`, fs.readFileSync(path.join(bundle, folder, entry.name)));
+      for (const entry of fs.readdirEntriesSync(path.join(bundle, "scripts/runtime")))
+        if (entry.isFile()) write(root, `ai-framework/scripts/runtime/${entry.name}`, fs.readFileSync(path.join(bundle, "scripts/runtime", entry.name)));
+      const run = () => spawnSync(doctorNodeExecutable(), ["--experimental-strip-types", "--disable-warning=ExperimentalWarning", "ai-framework/scripts/workflow-doctor.mts", "--json"], { cwd: root, encoding: "utf8" });
+      assert.doesNotThrow(() => JSON.parse(run().stdout), "clean baseline must produce a report");
+      const target = path.join(root, "ai-framework/integrations", file);
+      if (linked) {
+        write(outside, "x.json", `${jsonMarker}{`);
+        fs.rmSync(target);
+        fs.symlinkSync(path.join(outside, "x.json"), target);
+      } else write(root, `ai-framework/integrations/${file}`, `${jsonMarker}{`);
+      const result = run();
+      assert.equal((result.stdout + result.stderr).includes(jsonMarker), false, "file text reached the output");
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, new RegExp(`could not load ai-framework/integrations/${file.replace(".", "\\.")}`));
+    });
+  }
+}
+
+test("doctor keeps the system message and project path out of a read failure", async (t) => {
+  const root = fixture(t);
+  fs.mkdirSync(path.join(root, ".claude/settings.json"), { recursive: true });
+  const capture = injected(root);
+  await main(["--json"], capture.deps);
+  const found = checks(capture.output).filter((item) => /settings\.json/.test(`${item.name} ${item.detail}`) && item.status === "fail");
+  assert.ok(found.some((item) => item.detail === ".claude/settings.json: could not read file"), JSON.stringify(found));
+  assert.equal(found.some((item) => item.detail.includes("EISDIR") || item.detail.includes(root)), false, JSON.stringify(found));
 });
