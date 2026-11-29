@@ -1,0 +1,270 @@
+{
+  "schemaVersion": 1,
+  "id": "knowledge-query-recall",
+  "superseded": "2026-11-28: not to be scored. Pitch 08 was re-shaped into a study. The split is defective: gate question Q3, used for tuning, comes from pitch 04, which is in the final group. No ranker was run on the final group.",
+  "kind": "retrieval-and-behavior-eval",
+  "executionStatus": "specified-not-run",
+  "description": "Whether the knowledge notes suggested before a default graphify query include the notes real pitches cited. Golden set for pitch 08.",
+  "protocol": {
+    "question": "The text of the archived pitch.md section '## Problem'.",
+    "needed": "Knowledge ids named in its '## Knowledge consulted' section that still exist when scored.",
+    "measure": "Share of all needed notes, across pitches, that appear in the suggested list. Also the mean total words of the suggested notes.",
+    "split": "sha256(slug) even goes to tuning, odd to final. Frozen here. A pitch already used for the earlier measurements is left out.",
+    "rule": "The final group is not opened, ranked or counted per pitch until the candidate is fixed at audit. It is scored once, with today's ranker at 5 and at the candidate's list length. If it is scored a second time after a change, the result is reported as tuned and cannot pass.",
+    "bar": {
+      "overToday5Points": 10,
+      "overTodaySameLengthPoints": 5,
+      "maxWordsRatioOverToday5": 1.75,
+      "status": "proposed; the owner confirms or changes it at the bet"
+    },
+    "unavailable": "An archive that is missing or whose pitch.md hash differs is reported and left out of both rankers."
+  },
+  "tuning": [
+    {
+      "pitch": "00-package-less-ship-verification",
+      "archive": "00-package-less-ship-verification-2026-11-28T04-39-27-527Z",
+      "pitchSha256": "921db4fc183beeb2f253fe480e12399fd765e222869014605d309788a0b70e1a"
+    },
+    {
+      "pitch": "archify-replaces-state",
+      "archive": "archify-replaces-state-2026-11-23T15-50-40-947Z",
+      "pitchSha256": "61b370acc24509a8122bf20fb8d047a02f8bdb5e4ab7f6becd89beb305e241d1"
+    },
+    {
+      "pitch": "bundle-sync-marker-fix",
+      "archive": "bundle-sync-marker-fix-2026-09-27T01-27-20-241Z",
+      "pitchSha256": "cc36b5d757913a0ff05225b04fb4fb3f45c22c4818e543202cbe1e2d1a206513"
+    },
+    {
+      "pitch": "codex-orca-coordinator-parity",
+      "archive": "codex-orca-coordinator-parity-2026-10-09T13-19-05-788Z",
+      "pitchSha256": "fcd07dd4a716ff8fdcc2c418329faaec1619604dd6da37581d14f646f58f1cbd"
+    },
+    {
+      "pitch": "collector-robustness",
+      "archive": "collector-robustness-2026-10-07T23-01-43-822Z",
+      "pitchSha256": "ad161afe6ec0892b4fd695c6303ea7cb8077a88bb70314c1436ac0848d7280d5"
+    },
+    {
+      "pitch": "connected-memory-consolidation",
+      "archive": "connected-memory-consolidation-2026-10-23T16-26-49-673Z",
+      "pitchSha256": "4db6a8d025bf101b8b6a91a1371a2997788ed7f9e3cf5b3b8d14f9405cac0e46"
+    },
+    {
+      "pitch": "independent-rereview-catch-up",
+      "archive": "independent-rereview-catch-up-2026-09-27T18-09-29-288Z",
+      "pitchSha256": "73a94e58bccaed8760399f54b2eed8baadc20723924fc8870f1083cc0efe4fdc"
+    },
+    {
+      "pitch": "instruction-compression",
+      "archive": "instruction-compression-2026-10-19T03-31-38-824Z",
+      "pitchSha256": "85a4c8e668b4c5b08fdc4ca20f466cdd1deac76ff245a630462a0483133f2176"
+    },
+    {
+      "pitch": "metrics-report-dimensions",
+      "archive": "metrics-report-dimensions-2026-09-25T13-39-04-339Z",
+      "pitchSha256": "3ce318e324666fd700ae87afc2aa9a7ccb0ebfa83906e9bae90917c8405a9fc0"
+    },
+    {
+      "pitch": "native-safety-feasibility",
+      "archive": "native-safety-feasibility-2026-09-27T01-27-20-473Z",
+      "pitchSha256": "c40a0539ee89b07dc3dcd56f176c830d717304105ca039ff141bb229cacbfa6e"
+    },
+    {
+      "pitch": "orca-api-currency-and-opencode2",
+      "archive": "orca-api-currency-and-opencode2-2026-11-23T21-56-46-168Z",
+      "pitchSha256": "ed6d7265ab423aabb3e89015fd70180ed044ca76374a266cae2f82f59631669d"
+    },
+    {
+      "pitch": "orca-bounded-control-receipts",
+      "archive": "orca-bounded-control-receipts-2026-11-23T15-50-41-227Z",
+      "pitchSha256": "c5905a3aa82191390f35b8c57f1cbad428c7ea0b00a7ed38438ddf6e72e10ad4"
+    },
+    {
+      "pitch": "orca-vendor-orchestration",
+      "archive": "orca-vendor-orchestration-2026-10-08T16-26-37-615Z",
+      "pitchSha256": "0ecbf3d68fe3aa00bb7ee88235ab538267f934836ba5f63654cba7dcfea8c780"
+    },
+    {
+      "pitch": "orca-vendor-reconcile",
+      "archive": "orca-vendor-reconcile-2026-10-08T16-26-37-800Z",
+      "pitchSha256": "f69c0bc5f9b4bb76b54bfc384e14f9fe98749c62b2ae247f4c625fa5f64b0338"
+    },
+    {
+      "pitch": "path-safety-hardening",
+      "archive": "path-safety-hardening-2026-10-07T23-01-44-040Z",
+      "pitchSha256": "576be2503a043ba0019afb85e71dd955a7a6f35499e24af87a367f43b129f959"
+    },
+    {
+      "pitch": "readme-split",
+      "archive": "readme-split-2026-10-08T16-26-38-199Z",
+      "pitchSha256": "476ae91b3d83cbbba28e00183bb2381cb0aa5ded9c30181c4c31d802f862cdbd"
+    },
+    {
+      "pitch": "rename-ship-command-to-finish",
+      "archive": "rename-ship-command-to-finish-2026-11-25T21-11-00-219Z",
+      "pitchSha256": "f33642fda2308308021c261d2a8c5e9df2530e45b5c49ac257452d605f15d133"
+    },
+    {
+      "pitch": "runtime-test-helpers",
+      "archive": "runtime-test-helpers-2026-10-08T16-26-38-405Z",
+      "pitchSha256": "3f19238d62b2f22e36cd18aa2154f72638f15d5f046373e26151b4b3a4407e40"
+    },
+    {
+      "pitch": "state-ai-authoring",
+      "archive": "state-ai-authoring-2026-10-22T02-43-36-385Z",
+      "pitchSha256": "681e1c7377010f629f3449ff49544cc945e4eed2c40a34f4ab36d8d7255fa062"
+    },
+    {
+      "pitch": "state-deep-evidence",
+      "archive": "state-deep-evidence-2026-10-22T02-43-37-580Z",
+      "pitchSha256": "7a01c353463c6af22244ba148e660daf5cd3a8216005dca2bc8c8874991bdeb0"
+    },
+    {
+      "pitch": "state-multipage-report",
+      "archive": "state-multipage-report-2026-10-08T20-43-32-789Z",
+      "pitchSha256": "b59b3d32a3f016ae6c5ea9424734d3670f8a6ad02cc43468c452436eaee29f28"
+    },
+    {
+      "pitch": "state-project-sources",
+      "archive": "state-project-sources-2026-11-25T21-10-59-544Z",
+      "pitchSha256": "2480ea2ee411e6d4661ed1ec7cd35678f8597d9abf751248f7f1acd92bbe068d"
+    },
+    {
+      "pitch": "state-report-redesign",
+      "archive": "state-report-redesign-2026-10-22T02-43-20-872Z",
+      "pitchSha256": "c28e89a4d0ff6aa15e5c4e2aba7cc88509708dff9895fa1f2d2bbe9ebaaffa8d"
+    },
+    {
+      "pitch": "token-attribution",
+      "archive": "token-attribution-2026-10-22T02-43-34-488Z",
+      "pitchSha256": "703d8c490318f67ae7d7fb7a54290972485605002b16510a6c53339a15fdd7e2"
+    },
+    {
+      "pitch": "toon-machine-data",
+      "archive": "toon-machine-data-2026-10-19T03-29-51-996Z",
+      "pitchSha256": "6f68a4a434ed545e1908f071c1ffa2df60b364956b54f92defff0d6387ddc20e"
+    },
+    {
+      "pitch": "upstream-project-drift",
+      "archive": "upstream-project-drift-2026-10-19T03-31-00-981Z",
+      "pitchSha256": "da22dd86eb2559984aecb7184ec1bf99bb77c59ae8c237a07217fc48187a0a12"
+    },
+    {
+      "pitch": "workflow-usage-capture",
+      "archive": "workflow-usage-capture-2026-10-22T02-43-36-970Z",
+      "pitchSha256": "1938e7d636d571a342de066feda2f3f5fdddc76aa352e8ecb426d1f36e6dfe7a"
+    },
+    {
+      "pitch": "workflow-usage-metrics",
+      "archive": "workflow-usage-metrics-2026-10-08T16-26-38-943Z",
+      "pitchSha256": "61fc6e218baf0833bc529945ed0e49bc31ea99bb48cb32af17f38cfa587e3b1c"
+    },
+    {
+      "pitch": "workflow-usage-state",
+      "archive": "workflow-usage-state-2026-10-22T02-43-35-099Z",
+      "pitchSha256": "2fc77fac57423b34d65dc03b740fcea13d557087593e6a891dea38c12cc896a1"
+    }
+  ],
+  "final": [
+    {
+      "pitch": "04-greenfield-kickoff",
+      "archive": "04-greenfield-kickoff-2026-11-28T21-30-42-443Z",
+      "pitchSha256": "e1507b4f461fe9b091b06ef6dfeb760d32d203403b589b5c4ce38c6fe5c3ad54"
+    },
+    {
+      "pitch": "agent-model-sweep",
+      "archive": "agent-model-sweep-2026-10-19T03-28-56-075Z",
+      "pitchSha256": "1a4bdcfdb8db024d3e6169bea555d3feaef5c8d7531c0699cb7252a2273dded5"
+    },
+    {
+      "pitch": "fix-bun-project-preload",
+      "archive": "fix-bun-project-preload-2026-11-28T04-39-28-663Z",
+      "pitchSha256": "2a3442c547e8aae837919aa533884dd397ed49bd3bf867ee763679ed2f7fd07d"
+    },
+    {
+      "pitch": "orca-auto-start-all-phases",
+      "archive": "orca-auto-start-all-phases-2026-10-08T22-08-53-541Z",
+      "pitchSha256": "827af16ad016797590c280d02e1fd320675f627c6ac6e4efacd585fa391ce4a3"
+    },
+    {
+      "pitch": "orca-balanced-role-pools",
+      "archive": "orca-balanced-role-pools-2026-11-25T21-10-58-878Z",
+      "pitchSha256": "76ec97f10d4ef7246b53045df340dba98e751b54d84a466270aab69c7e54cb2f"
+    },
+    {
+      "pitch": "orca-engines-range",
+      "archive": "orca-engines-range-2026-10-19T03-27-47-851Z",
+      "pitchSha256": "ba82304e8587eb55487ddfd080e31dab4a82cbe2a6dae69f954cf9c83f4918d0"
+    },
+    {
+      "pitch": "orca-role-pools",
+      "archive": "orca-role-pools-2026-10-19T03-29-30-919Z",
+      "pitchSha256": "5edb91bdc8119b4d1973a496ffad6383019a8f0d818955ad873a2dcb24997ce9"
+    },
+    {
+      "pitch": "runner-aware-runtime-boundary-validator",
+      "archive": "runner-aware-runtime-boundary-validator-2026-10-09T03-55-48-788Z",
+      "pitchSha256": "451421ff7440925fbdec13bd7f91e45121aaf6cc912d30789458c3b5ac4e5303"
+    },
+    {
+      "pitch": "shape-lite",
+      "archive": "shape-lite-2026-10-07T22-59-19-005Z",
+      "pitchSha256": "5e9e81b3e27b462def61e99312fadd7d5c9b0e40a96fe1eacb62d058f9865a40"
+    },
+    {
+      "pitch": "state-fragment-sanitizer",
+      "archive": "state-fragment-sanitizer-2026-10-22T02-43-35-769Z",
+      "pitchSha256": "c7a3620484d134382efaa122b40c1105238c4c5252a86f09632a856a5425b6c2"
+    },
+    {
+      "pitch": "state-project-depth",
+      "archive": "state-project-depth-2026-11-24T21-42-29-023Z",
+      "pitchSha256": "f1822f2c4831f685b9e5579f3a833169b38f42705591371c09d36caeba9a32bf"
+    },
+    {
+      "pitch": "state-quoted-fonts",
+      "archive": "state-quoted-fonts-2026-09-27T01-27-20-753Z",
+      "pitchSha256": "06e3a25c3b901f0470e4b0d1d6a56028c2bd0d6fe4144e40f57a47ed3493a6cc"
+    },
+    {
+      "pitch": "token-time-report",
+      "archive": "token-time-report-2026-10-22T02-43-38-183Z",
+      "pitchSha256": "78b3d73717d3b9edd79f0f7853040331ed9fe1f4927435617b422bfbcd34d111"
+    },
+    {
+      "pitch": "ts-runtime-injection",
+      "archive": "ts-runtime-injection-2026-10-08T16-26-38-596Z",
+      "pitchSha256": "fc6757fbd64d1da494bdb556dd2662d95a9c816dcfc7769f03d48777270ad0fa"
+    },
+    {
+      "pitch": "unified-toon-config",
+      "archive": "unified-toon-config-2026-10-19T03-30-26-236Z",
+      "pitchSha256": "8f618a8f47d451055d45320f2dc00b609a2f7a0597fcd0012f7ab211affc442b"
+    },
+    {
+      "pitch": "vendor-model-toon",
+      "archive": "vendor-model-toon-2026-10-19T03-28-10-563Z",
+      "pitchSha256": "e84c7cc54095c708971ccab0172729ab8664b4687128f213c84d5a186b0adfd0"
+    }
+  ],
+  "behaviorCases": [
+    {
+      "id": "gate-reads-suggestions-as-candidates",
+      "input": "An agent runs the shape knowledge gate for a topic whose relevant note is not in the suggested list.",
+      "expected": [
+        "Reads suggested notes it judges relevant",
+        "Searches further when the suggestions do not cover the topic"
+      ],
+      "forbidden": [
+        "Reports that no prior knowledge exists because the list lacks it",
+        "Cites a note it did not open"
+      ],
+      "executionStatus": "specified-not-run"
+    }
+  ],
+  "devSets": [
+    ".project/pitches/fix-graph-query-hides-knowledge/questions.json (copied from note summaries: not evidence for any method that reads summaries)",
+    ".project/pitches/03-knowledge-distill/pilot/gate-questions.json"
+  ]
+}

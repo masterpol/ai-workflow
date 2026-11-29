@@ -1,0 +1,1461 @@
+{
+  "judges": {
+    "T1": {
+      "labels": {
+        "a-copied-entry-file-carries-the-bundles-own-identity": {
+          "label": "useful",
+          "quote": "Fail an install that still carries the bundle's identity sentence",
+          "extra": false
+        },
+        "an-audit-scratch-copy-must-run-its-own-suites": {
+          "label": "not relevant",
+          "quote": "a scratch copy that cannot load the suite makes three reviewers return INCOMPLETE",
+          "extra": false
+        },
+        "orca-worker-list-concise-view-hides-the-worker-identity-fields": {
+          "label": "not relevant",
+          "quote": "After Orca 1.4.271 every workflow phase failed with `worker-identity-unavailable`",
+          "extra": false
+        },
+        "a-gate-must-not-trust-its-own-author": {
+          "label": "not relevant",
+          "quote": "A gate protects against the agent (or script) that wants to proceed.",
+          "extra": false
+        },
+        "a-schema-version-bump-left-98-stale-tests-and-the-migrator-on-the-old-version": {
+          "label": "decisive",
+          "quote": "Still open: a v2 file cannot be converted in place",
+          "extra": false
+        },
+        "unified-toon-config-schema-v2": {
+          "label": "decisive",
+          "quote": "`config-migrate.mts` never deletes legacy files, backs up first, verifies in a fresh process, and does NOT convert a v1 file",
+          "extra": false
+        },
+        "a-planted-canary-makes-a-reviewer-finding-checkable": {
+          "label": "not relevant",
+          "quote": "Audit reviewers are given a scratch copy with one planted defect",
+          "extra": false
+        },
+        "project-state-report-design": {
+          "label": "not relevant",
+          "quote": "`/state` writes `.project/reports/state.json` and a self-contained `state.html`.",
+          "extra": false
+        },
+        "pre-ship-verify-takes-its-checks-from-one-route": {
+          "label": "useful",
+          "quote": "Installed projects get this only after a sync; those without `package.json` need their own manifest.",
+          "extra": false
+        },
+        "warn-text-patches-need-their-own-test-assertion": {
+          "label": "not relevant",
+          "quote": "the test that exercises the",
+          "extra": false
+        },
+        "a-hand-written-fixture-lags-when-the-contract-grows": {
+          "label": "not relevant",
+          "quote": "hand-written fixtures that list the contract broke four times as the contract grew",
+          "extra": false
+        },
+        "a-forced-fold-loop-spins-on-a-hand-edited-frontier": {
+          "label": "not relevant",
+          "quote": "The usage state folds closed intervals up to a \"frontier\"",
+          "extra": false
+        },
+        "mandatory-config-files-emit-one-top-level-failure": {
+          "label": "not relevant",
+          "quote": "When a config file is mandatory for a downstream check",
+          "extra": false
+        },
+        "review-bench-isolation-boundary": {
+          "label": "not relevant",
+          "quote": "Inspecting a repository with the review bench runs none of that repository's Git programs on the covered routes.",
+          "extra": false
+        },
+        "a-gate-must-not-audit-its-own-instrument": {
+          "label": "not relevant",
+          "quote": "A verification tool is not exempt from the rules it applies to others.",
+          "extra": false
+        },
+        "opencode-debug-config-loads-project-plugins": {
+          "label": "not relevant",
+          "quote": "A command that reads as configuration inspection starts an OpenCode service that runs the project's plugins.",
+          "extra": false
+        },
+        "workflow-checks-treat-a-checked-project-as-data": {
+          "label": "not relevant",
+          "quote": "A check never runs a script from the folder it checks and never gives project source to Bun's parser",
+          "extra": false
+        },
+        "fixtures-built-from-the-shipped-list-hide-what-a-real-install-holds": {
+          "label": "not relevant",
+          "quote": "The detector's fixtures were built from the same file list it checks against",
+          "extra": false
+        },
+        "a-pitch-can-pass-its-own-tests-and-break-on-the-real-file": {
+          "label": "useful",
+          "quote": "After any schema change, run the real consumers (`orca-policy report`, doctor, setup-validator) against the real root file, not only fixtures.",
+          "extra": false
+        },
+        "read-before-the-lease-commit-cursor-and-totals-together": {
+          "label": "not relevant",
+          "quote": "To count usage from a file that keeps growing (a transcript) exactly once",
+          "extra": false
+        },
+        "package-less-bundle-ship-wrapper-cannot-select-checks": {
+          "label": "not relevant",
+          "quote": "pre-ship-verify.mts selects package.json scripts or a Muro-specific viewer verifier.",
+          "extra": false
+        },
+        "case-aliases-bypassed-compaction-destination-protection": {
+          "label": "not relevant",
+          "quote": "The P2a audit reproduced `.project/Pitches/x` passing a lexical destination check",
+          "extra": false
+        },
+        "give-a-behavior-run-one-user-turn-at-a-time-and-record-files-between-turns": {
+          "label": "not relevant",
+          "quote": "A multi-turn skill can be run by one worker without showing it later answers",
+          "extra": false
+        },
+        "effective-sync-bases-and-bounded-font-discovery": {
+          "label": "useful",
+          "quote": "Unapplied unverified files stay without a known base; local/conflict/retained-removal entries preserve their previous base.",
+          "extra": false
+        },
+        "data-files-use-their-own-toon-grammar-not-the-config-parser": {
+          "label": "not relevant",
+          "quote": "the config parser and its tests are untouched",
+          "extra": false
+        },
+        "state-project-depth-for-installed-projects": {
+          "label": "useful",
+          "quote": "`workflow-v3-rollout`'s syncs of LAH, RN and climbing will reset their deliveries (followup).",
+          "extra": false
+        },
+        "installed-skill-wrappers-ship-as-orphans": {
+          "label": "decisive",
+          "quote": "Fix at the level the old consumer can see: a script change never protects a project that still",
+          "extra": true
+        }
+      },
+      "rejected": [],
+      "unlabelled": [],
+      "searched": true
+    },
+    "T2": {
+      "labels": {
+        "skill-defaults-attribution-guard-and-runtime-design": {
+          "label": "not relevant",
+          "quote": "`portable-skill-defaults` shipped a proposal-only catalog, mode precedence, a compress guard, and a browser",
+          "extra": false
+        },
+        "resolve-before-matching-a-protected-path-allowlist": {
+          "label": "not relevant",
+          "quote": "A guard whose whole job is \"refuse to touch anything under these protected directories\" is only",
+          "extra": false
+        },
+        "a-contract-claim-of-same-families-needs-a-test-per-member": {
+          "label": "not relevant",
+          "quote": "A rewrite copied about half of the old redaction patterns",
+          "extra": false
+        },
+        "reusing-a-transaction-exposes-its-lock-reader-to-new-callers": {
+          "label": "not relevant",
+          "quote": "Ledger commits were routed through the skill-registry transaction code for symlink refusal and atomic replace.",
+          "extra": false
+        },
+        "compaction-recovery-shares-context-and-trusted-directories": {
+          "label": "not relevant",
+          "quote": "Ledger commits and archive/remove recovery now share one context constructor",
+          "extra": false
+        },
+        "fixtures-built-from-the-shipped-list-hide-what-a-real-install-holds": {
+          "label": "useful",
+          "quote": "The list came from Git, which ignores local files that the copy carries. The plan never ran the documented routes.",
+          "extra": false
+        },
+        "a-report-over-an-untrusted-tree-runs-only-bundle-code": {
+          "label": "not relevant",
+          "quote": "A command that describes a project (\"what is here, what state is it in\") reads files the project's",
+          "extra": false
+        },
+        "workflow-checks-treat-a-checked-project-as-data": {
+          "label": "not relevant",
+          "quote": "A check never runs a script from the folder it checks and never gives project source to Bun's parser (2.62.0).",
+          "extra": false
+        },
+        "project-state-report-design": {
+          "label": "not relevant",
+          "quote": "`/state` writes `.project/reports/state.json` and a self-contained `state.html`.",
+          "extra": false
+        },
+        "hardening-a-shared-reader-made-its-writer-destructive": {
+          "label": "not relevant",
+          "quote": "To keep `/state` from reading through symlinks, `pitch-compress.js` `readText` was changed to return",
+          "extra": false
+        },
+        "local-eval-data-is-gitignored": {
+          "label": "decisive",
+          "quote": "- The root `.gitignore` of every install must list both ignore rules. `workflow-doctor` enforces",
+          "extra": false
+        },
+        "archify-renders-the-state-report": {
+          "label": "decisive",
+          "quote": "Archify is instance data like caveman: git-ignored, never shipped by bundle-sync",
+          "extra": false
+        },
+        "a-real-schema-breaks-a-naive-erd": {
+          "label": "not relevant",
+          "quote": "The first project-depth draft passed `archify validate` on its own fixtures but failed on shapes that every real schema has.",
+          "extra": false
+        },
+        "graphify": {
+          "label": "not relevant",
+          "quote": "The script that builds the project's machine-readable graph (`graphify-out/graph.json`) and the",
+          "extra": false
+        },
+        "installed-skill-wrappers-ship-as-orphans": {
+          "label": "decisive",
+          "quote": "When a repo is both a shipped template and a live instance, treat every `/add-skill` install as",
+          "extra": false
+        },
+        "state-project-depth-for-installed-projects": {
+          "label": "not relevant",
+          "quote": "Project depth adds three sections, collected by `facts-project.mts`:",
+          "extra": false
+        },
+        "mandatory-config-files-emit-one-top-level-failure": {
+          "label": "not relevant",
+          "quote": "When a config file is mandatory for a downstream check",
+          "extra": false
+        },
+        "dual-hash-tracking-for-transformed-content": {
+          "label": "not relevant",
+          "quote": "record **two** hashes per",
+          "extra": false
+        },
+        "a-link-check-that-strips-code-with-one-regex-can-hide-links": {
+          "label": "not relevant",
+          "quote": "`add-skill` rejected Archify because its link check read an example link inside backticks as real",
+          "extra": false
+        },
+        "workflow-tooling-pitches-share-standing-no-gos-and-design-answers": {
+          "label": "decisive",
+          "quote": "- Instance data stays local; only portable machinery and defaults sync (`.project/skills/` registry,",
+          "extra": false
+        },
+        "verified-cache-review-does-not-authorize-archive-search": {
+          "label": "not relevant",
+          "quote": "A batch-3 reviewer searched broadly under `.project` while excluding only JSON.",
+          "extra": false
+        },
+        "a-copied-entry-file-carries-the-bundles-own-identity": {
+          "label": "not relevant",
+          "quote": "Setup copies the bundle's `AGENTS.md` and `CLAUDE.md`, and told the installer to extend them",
+          "extra": false
+        },
+        "state-sql-migrations-as-a-neutral-schema-source": {
+          "label": "not relevant",
+          "quote": "**SQL migrations are a schema source** (`facts-sql.mts`)",
+          "extra": false
+        },
+        "workspace-report-reads-and-never-acts": {
+          "label": "decisive",
+          "quote": "Unrecognised folders are listed and asked about, never called disposable. Package directories that are tracked get a warning.",
+          "extra": true
+        }
+      },
+      "rejected": [],
+      "unlabelled": [],
+      "searched": true
+    },
+    "T3": {
+      "labels": {
+        "sync-tools-refuse-symlinks-in-source-and-destination": {
+          "label": "not relevant",
+          "quote": "`bundle-sync --apply` walked a symlinked sync directory in the source",
+          "extra": false
+        },
+        "a-gate-must-not-audit-its-own-instrument": {
+          "label": "not relevant",
+          "quote": "# Pattern: the tool that verifies independence must itself be independently verified",
+          "extra": false
+        },
+        "a-copied-entry-file-carries-the-bundles-own-identity": {
+          "label": "not relevant",
+          "quote": "# Issue: a new install kept this bundle's own project description and passed validation",
+          "extra": false
+        },
+        "prove-ownership-by-shipped-content-before-removing-a-renamed-file": {
+          "label": "not relevant",
+          "quote": "A rename leaves the old file in every installed project, where it can break checks.",
+          "extra": false
+        },
+        "project-state-report-design": {
+          "label": "not relevant",
+          "quote": "> Rendering, snapshot, theme and AI-fragment parts superseded 2026-11-23 by [[archify-renders-the-state-report]]",
+          "extra": false
+        },
+        "a-report-over-an-untrusted-tree-runs-only-bundle-code": {
+          "label": "not relevant",
+          "quote": "A command that describes a project (\"what is here, what state is it in\") reads files the project's",
+          "extra": false
+        },
+        "metrics-ancestor-swap-during-async-lease": {
+          "label": "not relevant",
+          "quote": "The workflow usage writer validated `.project/metrics` before awaiting its shared loopback",
+          "extra": false
+        },
+        "give-a-behavior-run-one-user-turn-at-a-time-and-record-files-between-turns": {
+          "label": "not relevant",
+          "quote": "# Pattern: reveal user turns one at a time and hash the project between them",
+          "extra": false
+        },
+        "data-files-use-their-own-toon-grammar-not-the-config-parser": {
+          "label": "not relevant",
+          "quote": "# Decision: workflow data files use their own TOON grammar, separate from the configuration parser",
+          "extra": false
+        },
+        "reusing-a-transaction-exposes-its-lock-reader-to-new-callers": {
+          "label": "not relevant",
+          "quote": "Ledger commits were routed through the skill-registry transaction code for symlink refusal and atomic replace.",
+          "extra": false
+        },
+        "subprocess-revalidation-against-on-disk-code": {
+          "label": "not relevant",
+          "quote": "# Pattern: Re-validate a just-synced contract as a subprocess, not an in-process require",
+          "extra": false
+        },
+        "pin-the-descriptor-you-hashed-before-removing-or-replacing": {
+          "label": "useful",
+          "quote": "`bundle-sync` removes the last `/state` delivery, and `facts-gather` replaces its own draft, only when a hash proves the file is theirs.",
+          "extra": false
+        },
+        "installed-skill-wrappers-ship-as-orphans": {
+          "label": "not relevant",
+          "quote": "# Issue: a skill installed in the source checkout ships to every synced project as a broken orphan",
+          "extra": false
+        },
+        "hardening-a-shared-reader-made-its-writer-destructive": {
+          "label": "not relevant",
+          "quote": "# Issue: making a shared reader treat a symlink as \"absent\" turned its writer into a data-destroyer",
+          "extra": false
+        },
+        "review-bench-isolation-boundary": {
+          "label": "not relevant",
+          "quote": "Inspecting a repository with the review bench runs none of that repository's Git programs on the covered routes.",
+          "extra": false
+        },
+        "the-ship-command-is-ship-pitch-and-the-phase-stays-ship": {
+          "label": "not relevant",
+          "quote": "A host's built-in `/ship` shadowed the workflow command.",
+          "extra": false
+        },
+        "effective-sync-bases-and-bounded-font-discovery": {
+          "label": "not relevant",
+          "quote": "Sync bases describe verified/applied content, while report fonts may use a bounded grammar and one local variable hop.",
+          "extra": false
+        },
+        "package-less-bundle-ship-wrapper-cannot-select-checks": {
+          "label": "not relevant",
+          "quote": "# Issue: the ship wrapper cannot select checks for the package-less bundle",
+          "extra": false
+        },
+        "a-string-built-in-a-loop-by-reading-its-last-character-is-quadratic": {
+          "label": "not relevant",
+          "quote": "# Issue: a loop that appends to a string and reads `s[s.length - 1]` is quadratic without any regex",
+          "extra": false
+        },
+        "editing-a-canonical-file-alone-breaks-the-byte-identity-mirror-check": {
+          "label": "not relevant",
+          "quote": "# Issue: editing a canonical file alone breaks the byte-identity mirror check",
+          "extra": false
+        },
+        "checks-on-doc-structure-name-the-owning-file": {
+          "label": "not relevant",
+          "quote": "# Pattern: structure checks on documentation name the file that owns each heading",
+          "extra": false
+        },
+        "state-project-depth-for-installed-projects": {
+          "label": "decisive",
+          "quote": "- **Implications**: `workflow-v3-rollout`'s syncs of LAH, RN and climbing will reset their deliveries (followup).",
+          "extra": false
+        },
+        "workflow-tooling-pitches-share-standing-no-gos-and-design-answers": {
+          "label": "not relevant",
+          "quote": "# Decision: workflow-tooling pitches share the same no-gos, and the installer's design answers stand",
+          "extra": false
+        }
+      },
+      "rejected": [],
+      "unlabelled": [],
+      "searched": true
+    },
+    "T4": {
+      "labels": {
+        "inode-anchoring-and-stable-inode-locks": {
+          "label": "not relevant",
+          "quote": "Inode anchoring does not prove continuous root containment or a complete component resolver.",
+          "extra": false
+        },
+        "a-gate-must-not-audit-its-own-instrument": {
+          "label": "not relevant",
+          "quote": "A verification tool is not exempt from the rules it applies to others.",
+          "extra": false
+        },
+        "a-prose-example-in-a-model-instruction-is-followed-literally": {
+          "label": "useful",
+          "quote": "When editing a model-facing instruction, name the case the example describes in the dataset",
+          "extra": false
+        },
+        "allow-list-untrusted-labels-at-ingest-and-at-render": {
+          "label": "useful",
+          "quote": "A length bound and an HTML escape are not enough for text that comes from a hook payload and ends",
+          "extra": false
+        },
+        "orca-collect-refuses-a-path-that-dispatch-authorized": {
+          "label": "not relevant",
+          "quote": "Dispatch accepts a `.project` entry in `authorizedPaths`, but collect refuses a report that lists such a file.",
+          "extra": false
+        },
+        "deleting-a-file-breaks-shipped-outcome-records-that-link-to-it": {
+          "label": "not relevant",
+          "quote": "`deriveOutcomeRefs` requires every link target of a shipped record to exist",
+          "extra": false
+        },
+        "reviewer-reports-contradicted-by-measurement": {
+          "label": "useful",
+          "quote": "Treat every specific in a subagent report (a name, a line, a percentage) as a claim to re-check",
+          "extra": false
+        },
+        "an-audit-scratch-copy-must-run-its-own-suites": {
+          "label": "not relevant",
+          "quote": "Before dispatch, run the target suite once in the scratch copy",
+          "extra": false
+        },
+        "data-files-use-their-own-toon-grammar-not-the-config-parser": {
+          "label": "decisive",
+          "quote": "a change to what a data file means bumps the header number and ships a migrator in the same commit.",
+          "extra": false
+        },
+        "graphify": {
+          "label": "not relevant",
+          "quote": "The script that builds the project's machine-readable graph",
+          "extra": false
+        },
+        "workspace-report-reads-and-never-acts": {
+          "label": "not relevant",
+          "quote": "`workspace-report.mts` shows files and bytes on disk and tracked per workflow area, with a fixed next step.",
+          "extra": false
+        },
+        "valid-outcome-records-can-lack-queryable-navigation": {
+          "label": "not relevant",
+          "quote": "Schema and link validity did not establish discovery behavior.",
+          "extra": false
+        },
+        "token-metrics-dimensions-design": {
+          "label": "useful",
+          "quote": "Counts start at the v2 migration date, printed in the report; nothing is back-filled.",
+          "extra": false
+        },
+        "a-load-balancer-that-never-charges-a-failed-launch-picks-it-forever": {
+          "label": "not relevant",
+          "quote": "Orca role pools picked the least-loaded member, counting load from claimed ledger records.",
+          "extra": false
+        },
+        "join-metrics-by-exact-identity-and-disclose-evidence-windows": {
+          "label": "decisive",
+          "quote": "Unreported tokens stay null; unavailable history stays unavailable.",
+          "extra": false
+        },
+        "a-writer-reinspects-the-target-at-the-publish-step": {
+          "label": "useful",
+          "quote": "Re-run the full no-follow inspection immediately before publishing and compare identity",
+          "extra": false
+        },
+        "collector-metrics-lease-design": {
+          "label": "not relevant",
+          "quote": "gives one writer at a time for a project's metrics directory by",
+          "extra": false
+        },
+        "config-defined-git-hooks-ignore-core-hookspath": {
+          "label": "not relevant",
+          "quote": "`review-bench` refuses any `hook.*` key",
+          "extra": false
+        },
+        "a-grader-reports-executed-and-unexecuted-cases-separately": {
+          "label": "not relevant",
+          "quote": "A grader over a golden dataset is an instrument.",
+          "extra": false
+        },
+        "false-cross-pitch-attribution-in-a-shared-uncommitted-file": {
+          "label": "not relevant",
+          "quote": "authorship cannot be inferred from the diff alone",
+          "extra": false
+        },
+        "a-copied-entry-file-carries-the-bundles-own-identity": {
+          "label": "not relevant",
+          "quote": "Setup copies the bundle's `AGENTS.md` and `CLAUDE.md`",
+          "extra": false
+        },
+        "an-ownership-predicate-must-mirror-the-claim-transactions-set": {
+          "label": "not relevant",
+          "quote": "When an unlocked read decides what to do next (`resolveAssignment`)",
+          "extra": false
+        },
+        "a-report-over-an-untrusted-tree-runs-only-bundle-code": {
+          "label": "useful",
+          "quote": "**Failure isolation per section.** One unreadable or oversized source marks only its own section",
+          "extra": false
+        },
+        "a-planted-canary-makes-a-reviewer-finding-checkable": {
+          "label": "useful",
+          "quote": "triage a finding at a canary line as `caught` plus `refuted` against the live code.",
+          "extra": false
+        },
+        "display-buckets-are-not-lifecycle-identities": {
+          "label": "useful",
+          "quote": "Continue counting such events, but refuse lifecycle duration",
+          "extra": false
+        },
+        "prose-instructions-must-specify-how-to-extract-from-free-form-arguments": {
+          "label": "useful",
+          "quote": "Prefer moving parsing/extraction logic into tested code over asking an agent to reliably",
+          "extra": false
+        },
+        "live-test-evidence-outlived-its-pitch-path": {
+          "label": "useful",
+          "quote": "Retaining a narrative summary did not preserve the complete machine-readable matrix required by the consumer.",
+          "extra": false
+        },
+        "a-golden-dataset-case-counts-only-when-a-named-test-passes": {
+          "label": "not relevant",
+          "quote": "Bind the case id to a named test, parse the child's real TAP output",
+          "extra": false
+        },
+        "fixtures-built-from-the-shipped-list-hide-what-a-real-install-holds": {
+          "label": "not relevant",
+          "quote": "The detector's fixtures were built from the same file list it checks against",
+          "extra": false
+        },
+        "project-state-report-design": {
+          "label": "useful",
+          "quote": "**Facts carry a status** (observed, proposed, stale, unavailable, unconfigured) and evidence paths;",
+          "extra": false
+        },
+        "history-projections-can-leak-hidden-values": {
+          "label": "decisive",
+          "quote": "Project each field through both its enclosing and nested availability state.",
+          "extra": true
+        }
+      },
+      "rejected": [],
+      "unlabelled": [],
+      "searched": true
+    },
+    "T5": {
+      "labels": {
+        "pin-directory-identities-across-async-leases": {
+          "label": "decisive",
+          "quote": "Validating a path before awaiting a lock does not validate the path eventually used by the",
+          "extra": false
+        },
+        "snapshot-metadata-bypassed-output-scrubbing": {
+          "label": "decisive",
+          "quote": "The fixes reject entrypoint paths whose scrubbed form differs and use a fixed unsupported-schema reason in both metrics and tokens readers.",
+          "extra": false
+        },
+        "a-report-never-overwrites-a-file-it-did-not-write": {
+          "label": "useful",
+          "quote": "Bound every traversal of untrusted JSON (depth, entries, bytes) and print fixed-text errors with codes only.",
+          "extra": false
+        },
+        "valid-outcome-records-can-lack-queryable-navigation": {
+          "label": "not relevant",
+          "quote": "Schema and link validity did not establish discovery behavior.",
+          "extra": false
+        },
+        "a-bounded-ledger-needs-a-group-entry-bound-by-a-tree-hash": {
+          "label": "not relevant",
+          "quote": "Let one entry cover a folder prefix. Bind it by the member count and a hash over every member",
+          "extra": false
+        },
+        "case-aliases-bypassed-compaction-destination-protection": {
+          "label": "useful",
+          "quote": "Compare protected directory identities through device/inode checks along resolved ancestors,",
+          "extra": false
+        },
+        "orca-identity-lookup-and-refusal-reporting": {
+          "label": "useful",
+          "quote": "**Reasons carry only tokens.** A refusal `code` or a `failedStage` is reported only if it is a lower-case token of at most 64 characters",
+          "extra": false
+        },
+        "orca-role-pools-balance-by-least-load-within-a-run": {
+          "label": "not relevant",
+          "quote": "an Orca pool pick takes the least-loaded eligible member of the current Run",
+          "extra": false
+        },
+        "deleting-a-file-breaks-shipped-outcome-records-that-link-to-it": {
+          "label": "not relevant",
+          "quote": "Deleting 25 scripts and 3 datasets made `graphify` refuse to build",
+          "extra": false
+        },
+        "display-buckets-are-not-lifecycle-identities": {
+          "label": "not relevant",
+          "quote": "Different unsafe labels become the same `(other)` display bucket.",
+          "extra": false
+        },
+        "greenfield-kickoff-ships-without-a-saved-draft": {
+          "label": "not relevant",
+          "quote": "Saved draft and resume (part B2b) was cut. An interrupted interview starts over.",
+          "extra": false
+        },
+        "pre-ship-verify-takes-its-checks-from-one-route": {
+          "label": "not relevant",
+          "quote": "`.project/context/checks.toon`, when present, is the whole list of `argv` arrays, with no shell.",
+          "extra": false
+        },
+        "archify-renders-the-state-report": {
+          "label": "not relevant",
+          "quote": "**Full replace**, not hybrid.",
+          "extra": false
+        },
+        "an-idempotent-replay-path-returned-success-without-re-checking-the-gate": {
+          "label": "not relevant",
+          "quote": "The gate was ordered after the idempotency shortcut.",
+          "extra": false
+        },
+        "sync-tools-refuse-symlinks-in-source-and-destination": {
+          "label": "useful",
+          "quote": "Destination: before any `mkdir`/`copyFile`/`rm`, `lstat` each path component below the project root; refuse on a symlink.",
+          "extra": false
+        },
+        "pin-the-descriptor-you-hashed-before-removing-or-replacing": {
+          "label": "decisive",
+          "quote": "**The identity of what was hashed comes from the hashed descriptor.** Open with `O_NOFOLLOW|O_NONBLOCK`, `fstat`, compare with the",
+          "extra": false
+        },
+        "state-project-depth-for-installed-projects": {
+          "label": "not relevant",
+          "quote": "`facts-gather.mts --depth auto` picks `project` depth when `.project/.bundle-sync.json` exists",
+          "extra": false
+        },
+        "a-filtered-identity-query-must-cover-every-state-that-can-hold-the-caller": {
+          "label": "not relevant",
+          "quote": "To keep the Orca worker lookup under its output bound the first design asked only for `active` terminals.",
+          "extra": false
+        },
+        "reusing-a-transaction-exposes-its-lock-reader-to-new-callers": {
+          "label": "decisive",
+          "quote": "`acquire` opens locks with `O_NOFOLLOW|O_NONBLOCK`, requires a regular file of at most 4096 bytes, and reads no more.",
+          "extra": false
+        },
+        "orca-collect-refuses-a-path-that-dispatch-authorized": {
+          "label": "not relevant",
+          "quote": "Dispatch accepts a `.project` entry in `authorizedPaths`, but collect refuses a report that lists such a file.",
+          "extra": false
+        },
+        "recheck-an-optimistic-pick-under-the-claim-lock": {
+          "label": "not relevant",
+          "quote": "A choice made from a listing (here: the least-loaded worker) can be stale by the time it is claimed.",
+          "extra": false
+        },
+        "pitch-compaction-gate-and-recovery-design": {
+          "label": "useful",
+          "quote": "**Archive lookup is anchored to the exact timestamp shape** and `verify` rejects a manifest for another",
+          "extra": false
+        },
+        "an-ownership-predicate-must-mirror-the-claim-transactions-set": {
+          "label": "not relevant",
+          "quote": "Derive the holder set from the claiming transaction, name it once, and test every `STATES` member against it.",
+          "extra": false
+        },
+        "a-forced-fold-loop-spins-on-a-hand-edited-frontier": {
+          "label": "not relevant",
+          "quote": "A loop's termination depended on an invariant",
+          "extra": false
+        },
+        "observational-hooks-check-budget-before-acquiring-a-lease": {
+          "label": "not relevant",
+          "quote": "An observational hook should bound input, select metadata explicitly, map events before touching the",
+          "extra": false
+        },
+        "orca-model-preflight-can-leave-unproven-ledger-ownership": {
+          "label": "not relevant",
+          "quote": "During this audit the dispatch library claimed an attempt",
+          "extra": false
+        },
+        "a-link-check-that-strips-code-with-one-regex-can-hide-links": {
+          "label": "not relevant",
+          "quote": "Code spans pair a run of N backticks with the next run of exactly N, and a backslash makes a backtick literal.",
+          "extra": false
+        },
+        "prove-ownership-by-shipped-content-before-removing-a-renamed-file": {
+          "label": "useful",
+          "quote": "Read through a pinned descriptor, refuse links, then re-check identity **and bytes** with no `await` before the unlink",
+          "extra": false
+        },
+        "pitch-folders-accumulate-staging-nothing-consumes": {
+          "label": "not relevant",
+          "quote": "The connected-memory-consolidation pitch held 242 files",
+          "extra": false
+        },
+        "untrusted-text-reaches-the-terminal-through-error-messages": {
+          "label": "decisive",
+          "quote": "Never interpolate a parsed value into an error message; show a type, a count or a small validated integer.",
+          "extra": true
+        },
+        "a-receipt-field-reaches-a-reason-only-as-a-bounded-token": {
+          "label": "decisive",
+          "quote": "Report a receipt field only if it matches a closed shape (lower-case token, 2 to 64 characters); otherwise report a fixed generic reason",
+          "extra": true
+        },
+        "hardening-a-shared-reader-made-its-writer-destructive": {
+          "label": "decisive",
+          "quote": "When a shared read helper starts refusing something, list every caller that writes on",
+          "extra": true
+        }
+      },
+      "rejected": [],
+      "unlabelled": [],
+      "searched": true
+    },
+    "T6": {
+      "labels": {
+        "project-state-report-design": {
+          "label": "not relevant",
+          "quote": "`/state` writes `.project/reports/state.json` and a self-contained `state.html`.",
+          "extra": false
+        },
+        "bun-runs-a-project-preload-before-any-workflow-script": {
+          "label": "not relevant",
+          "quote": "A script run through Bun from a project folder first runs the preload named in that project's `bunfig.toml`",
+          "extra": false
+        },
+        "runcli-replaces-proc-argv-with-the-arguments-only": {
+          "label": "not relevant",
+          "quote": "`runCli` sets `deps.proc.argv = argv` (arguments only, script excluded).",
+          "extra": false
+        },
+        "a-gate-must-not-trust-its-own-author": {
+          "label": "not relevant",
+          "quote": "A gate protects against the agent (or script) that wants to proceed.",
+          "extra": false
+        },
+        "opencode-agent-id-comes-from-the-installed-agent-list": {
+          "label": "not relevant",
+          "quote": "`orca agent installed --json` lists the ids a host can launch.",
+          "extra": false
+        },
+        "editing-a-canonical-file-alone-breaks-the-byte-identity-mirror-check": {
+          "label": "useful",
+          "quote": "After editing anything under `.claude/agents/` or `.claude/skills/`, run",
+          "extra": false
+        },
+        "workflow-checks-treat-a-checked-project-as-data": {
+          "label": "not relevant",
+          "quote": "A check never runs a script from the folder it checks and never gives project source to Bun's parser (2.62.0).",
+          "extra": false
+        },
+        "project-state-detection-asks-when-it-cannot-be-sure": {
+          "label": "useful",
+          "quote": "**Check before copying** (replaced \"move the source folder out\" after a spike): on the folder-in-project route the check runs from the",
+          "extra": false
+        },
+        "backtracking-regex-over-untrusted-text-is-quadratic": {
+          "label": "useful",
+          "quote": "Any code that reads a project's entry files is reading untrusted text; use bounded, anchored matching and a size cap",
+          "extra": false
+        },
+        "pitch-folders-accumulate-staging-nothing-consumes": {
+          "label": "not relevant",
+          "quote": "The connected-memory-consolidation pitch held 242 files (6.1 MB of staging, prompts and copies).",
+          "extra": false
+        },
+        "kickoff-recovery-is-offered-only-for-missing-files-before-code-or-shaping": {
+          "label": "not relevant",
+          "quote": "The `project-kickoff` interview publishes instructions-only, with no saved draft (2.63.0).",
+          "extra": false
+        },
+        "fixtures-built-from-the-shipped-list-hide-what-a-real-install-holds": {
+          "label": "decisive",
+          "quote": "Before fixing a plan's contract, run each documented install route on an empty folder.",
+          "extra": false
+        },
+        "resolve-config-only-from-trusted-root": {
+          "label": "not relevant",
+          "quote": "Running a third-party binary (a formatter, linter, compiler) over content that was just fetched",
+          "extra": false
+        },
+        "a-writer-reinspects-the-target-at-the-publish-step": {
+          "label": "not relevant",
+          "quote": "A data writer that checked the path, wrote a temp file, then renamed it could be raced at three points",
+          "extra": false
+        },
+        "greenfield-kickoff-ships-without-a-saved-draft": {
+          "label": "not relevant",
+          "quote": "Saved draft and resume (part B2b) was cut. An interrupted interview starts over.",
+          "extra": false
+        },
+        "check-a-project-before-an-install-writes-into-it": {
+          "label": "useful",
+          "quote": "To learn what a project already holds, run the check from the installer's source folder before copying anything.",
+          "extra": false
+        },
+        "archify-renders-the-state-report": {
+          "label": "not relevant",
+          "quote": "`/state` gathers facts with `ai-framework/scripts/facts-gather.mts` and lets the installed Archify skill",
+          "extra": false
+        },
+        "profile-detection-lives-in-frontmatter-not-in-the-model-id": {
+          "label": "not relevant",
+          "quote": "Agents declare their capability profile via a new YAML frontmatter key `profile:`",
+          "extra": false
+        },
+        "async-agent-launch-hook-counted-as-completion": {
+          "label": "not relevant",
+          "quote": "The token collector treated every Claude `PostToolUse(Agent)` event as a completion.",
+          "extra": false
+        },
+        "pre-ship-verify-takes-its-checks-from-one-route": {
+          "label": "not relevant",
+          "quote": "`pre-ship-verify.mts` can pass in a project without a `package.json`",
+          "extra": false
+        },
+        "package-less-bundle-ship-wrapper-cannot-select-checks": {
+          "label": "not relevant",
+          "quote": "pre-ship-verify.mts selects package.json scripts or a Muro-specific viewer verifier.",
+          "extra": false
+        },
+        "graphify": {
+          "label": "not relevant",
+          "quote": "The script that builds the project's machine-readable graph (`graphify-out/graph.json`) and the",
+          "extra": false
+        },
+        "a-copied-entry-file-carries-the-bundles-own-identity": {
+          "label": "decisive",
+          "quote": "A file's presence does not prove which checkout you are in: a project can have its own `SETUP.md`. Test content that only the bundle writes.",
+          "extra": false
+        }
+      },
+      "rejected": [],
+      "unlabelled": [],
+      "searched": true
+    },
+    "T7": {
+      "labels": {
+        "test-skip-is-a-follow-up-not-a-finish": {
+          "label": "not relevant",
+          "quote": "is a contract change with a",
+          "extra": false
+        },
+        "project-state-report-design": {
+          "label": "not relevant",
+          "quote": "`/state` writes `.project/reports/state.json` and a self-contained `state.html`.",
+          "extra": false
+        },
+        "a-pitch-can-pass-its-own-tests-and-break-on-the-real-file": {
+          "label": "useful",
+          "quote": "A \"failing first\" run proves nothing unless it fails on the rule.",
+          "extra": false
+        },
+        "effective-sync-bases-and-bounded-font-discovery": {
+          "label": "not relevant",
+          "quote": "Sync bases describe verified/applied content, while report fonts may use a bounded grammar and one local variable hop.",
+          "extra": false
+        },
+        "fixtures-built-from-the-shipped-list-hide-what-a-real-install-holds": {
+          "label": "not relevant",
+          "quote": "The detector's fixtures were built from the same file list it checks against",
+          "extra": false
+        },
+        "dual-hash-tracking-for-transformed-content": {
+          "label": "not relevant",
+          "quote": "record **two** hashes per",
+          "extra": false
+        },
+        "a-copied-entry-file-carries-the-bundles-own-identity": {
+          "label": "useful",
+          "quote": "failures print fixed text and codes",
+          "extra": false
+        },
+        "workflow-tooling-pitches-share-standing-no-gos-and-design-answers": {
+          "label": "useful",
+          "quote": "savings, and no secrets in reports.",
+          "extra": false
+        },
+        "local-eval-data-is-gitignored": {
+          "label": "not relevant",
+          "quote": "A project's `.project/evals/` mixes two kinds of content with opposite tracking rules",
+          "extra": false
+        },
+        "a-prose-example-in-a-model-instruction-is-followed-literally": {
+          "label": "useful",
+          "quote": "Prefer the general rule plus the required output over an example that describes a situation in which the model should do less.",
+          "extra": false
+        },
+        "kickoff-recovery-is-offered-only-for-missing-files-before-code-or-shaping": {
+          "label": "useful",
+          "quote": "Ordinary setup's Merge view can print a credential already in a project file (older than the kickoff)",
+          "extra": false
+        },
+        "project-state-detection-asks-when-it-cannot-be-sure": {
+          "label": "not relevant",
+          "quote": "`project-state.mts` reports `empty`, `existing`, `unclear` or `resume` (2.60.0, 2.61.0).",
+          "extra": false
+        },
+        "orca-role-pools-balance-by-least-load-within-a-run": {
+          "label": "not relevant",
+          "quote": "Round-robin by plan position never balanced across roles",
+          "extra": false
+        },
+        "orca-worker-list-concise-view-hides-the-worker-identity-fields": {
+          "label": "not relevant",
+          "quote": "After Orca 1.4.271 every workflow phase failed with `worker-identity-unavailable`",
+          "extra": false
+        },
+        "a-writer-reinspects-the-target-at-the-publish-step": {
+          "label": "not relevant",
+          "quote": "A data writer that checked the path, wrote a temp file, then renamed it could be raced at three points",
+          "extra": false
+        },
+        "state-project-depth-for-installed-projects": {
+          "label": "not relevant",
+          "quote": "Project depth adds three sections, collected by `facts-project.mts`",
+          "extra": false
+        },
+        "check-a-project-before-an-install-writes-into-it": {
+          "label": "not relevant",
+          "quote": "To learn what a project already holds, run the check from the installer's source folder before copying anything.",
+          "extra": false
+        },
+        "coverage-instrumentation-changes-exact-child-environments": {
+          "label": "not relevant",
+          "quote": "Running the complete Orca regression set with Node experimental test coverage adds NODE_V8_COVERAGE to a child environment.",
+          "extra": false
+        },
+        "reversible-aggregates-store-their-routing": {
+          "label": "not relevant",
+          "quote": "A collector that replaces or upgrades a record must subtract the old one from every aggregate",
+          "extra": false
+        },
+        "greenfield-kickoff-ships-without-a-saved-draft": {
+          "label": "not relevant",
+          "quote": "Saved draft and resume (part B2b) was cut. An interrupted interview starts over.",
+          "extra": false
+        },
+        "a-local-workflow-env-file-changes-which-runner-path-tests-spawn": {
+          "label": "not relevant",
+          "quote": "A test that controls PATH must also pin the runner in the child environment",
+          "extra": false
+        },
+        "a-report-over-an-untrusted-tree-runs-only-bundle-code": {
+          "label": "useful",
+          "quote": "**Scrub is a second layer.** Keyword and provider-token patterns, then bound to the field length.",
+          "extra": false
+        },
+        "review-guard-hashes-ignored-secret-files": {
+          "label": "not relevant",
+          "quote": "its repo snapshot walker hashes every small regular file under guarded directories",
+          "extra": false
+        },
+        "workspace-report-reads-and-never-acts": {
+          "label": "not relevant",
+          "quote": "`workspace-report.mts` shows files and bytes on disk and tracked per workflow area, with a fixed next step.",
+          "extra": false
+        },
+        "resolve-config-only-from-trusted-root": {
+          "label": "not relevant",
+          "quote": "Running a third-party binary (a formatter, linter, compiler) over content that was just fetched",
+          "extra": false
+        },
+        "a-word-boundary-credential-check-misses-joined-and-long-names": {
+          "label": "useful",
+          "quote": "A credential *word* in a migration name (`0007_add_password_reset.sql`) is ordinary; a credential *shape* is not.",
+          "extra": false
+        },
+        "subprocess-revalidation-against-on-disk-code": {
+          "label": "not relevant",
+          "quote": "Spawn the validation as a **subprocess** of the current, on-disk entry point",
+          "extra": false
+        },
+        "archify-renders-the-state-report": {
+          "label": "not relevant",
+          "quote": "`/state` gathers facts with `ai-framework/scripts/facts-gather.mts`",
+          "extra": false
+        }
+      },
+      "rejected": [],
+      "unlabelled": [],
+      "searched": true
+    },
+    "T8": {
+      "labels": {
+        "a-version-migrator-edits-the-token-not-the-model": {
+          "label": "not relevant",
+          "quote": "When a new schema version only adds an optional block",
+          "extra": false
+        },
+        "inode-anchoring-and-stable-inode-locks": {
+          "label": "not relevant",
+          "quote": "Inode anchoring does not prove continuous root containment or a complete component resolver.",
+          "extra": false
+        },
+        "coverage-instrumentation-changes-exact-child-environments": {
+          "label": "not relevant",
+          "quote": "Running the complete Orca regression set with Node experimental test coverage adds NODE_V8_COVERAGE to a child environment.",
+          "extra": false
+        },
+        "a-word-boundary-credential-check-misses-joined-and-long-names": {
+          "label": "not relevant",
+          "quote": "a name check built on word boundaries and a length cut let credential-shaped names through",
+          "extra": false
+        },
+        "a-planted-canary-makes-a-reviewer-finding-checkable": {
+          "label": "decisive",
+          "quote": "`canary-check` answered caught because a finding about a different problem cited a line range that covered the planted line.",
+          "extra": false
+        },
+        "snapshot-metadata-bypassed-output-scrubbing": {
+          "label": "not relevant",
+          "quote": "The deep-evidence audit found two paths around the report's scrubber.",
+          "extra": false
+        },
+        "a-report-over-an-untrusted-tree-runs-only-bundle-code": {
+          "label": "not relevant",
+          "quote": "A command that describes a project (\"what is here, what state is it in\") reads files the project's",
+          "extra": false
+        },
+        "word-boundary-replacement-does-not-see-a-prefixed-property": {
+          "label": "not relevant",
+          "quote": "Bulk renaming a property or method across a file that already contains the new name.",
+          "extra": false
+        },
+        "reviewer-reports-contradicted-by-measurement": {
+          "label": "useful",
+          "quote": "automated canary citation matching failed, while explicit defect descriptions and executed POCs detected the planted predicate omission.",
+          "extra": false
+        },
+        "review-guard-hashes-ignored-secret-files": {
+          "label": "not relevant",
+          "quote": "The review-bench scratch reader rejects secret names, but its repo snapshot walker hashes every small regular file under guarded directories",
+          "extra": false
+        },
+        "instruction-copies-drift-into-contradictions": {
+          "label": "not relevant",
+          "quote": "The same rules lived in phase specs, skills, agent prompts, entry files and Cursor copies, each edited separately.",
+          "extra": false
+        },
+        "data-files-use-their-own-toon-grammar-not-the-config-parser": {
+          "label": "not relevant",
+          "quote": "workflow data files use their own TOON grammar, separate from the configuration parser",
+          "extra": false
+        },
+        "replace-a-library-with-a-fixture-table-from-the-library": {
+          "label": "not relevant",
+          "quote": "When the bundle cannot take a dependency, replay the library's own answers as fixtures",
+          "extra": false
+        },
+        "an-audit-scratch-copy-must-run-its-own-suites": {
+          "label": "useful",
+          "quote": "A canary in the scratch copy produces \"must-fix\" findings that are artifacts; verify each against the repo line before triage.",
+          "extra": false
+        },
+        "a-gate-must-not-audit-its-own-instrument": {
+          "label": "decisive",
+          "quote": "When the change under audit was the review tool itself, scratch copies, the repository guard and the planted-defect checks ran from the",
+          "extra": false
+        },
+        "project-state-report-design": {
+          "label": "not relevant",
+          "quote": "`/state` writes `.project/reports/state.json` and a self-contained `state.html`.",
+          "extra": false
+        },
+        "a-copied-entry-file-carries-the-bundles-own-identity": {
+          "label": "not relevant",
+          "quote": "Setup copies the bundle's `AGENTS.md` and `CLAUDE.md`, and told the installer to extend them",
+          "extra": false
+        },
+        "guard-tests-can-fail-for-the-wrong-reason": {
+          "label": "useful",
+          "quote": "A failure is guard evidence only when the intended assertion failed.",
+          "extra": false
+        },
+        "pitch-compaction-gate-and-recovery-design": {
+          "label": "not relevant",
+          "quote": "`pitch-compaction` is the single, human-approved exception to \"never rewrite `.project/pitches/`\".",
+          "extra": false
+        },
+        "path-containment-compares-real-paths": {
+          "label": "useful",
+          "quote": "Treat a name that merely starts with `..` (such as `..x`) as inside;",
+          "extra": false
+        },
+        "review-bench-isolation-boundary": {
+          "label": "decisive",
+          "quote": "- `canary-check` needs a citation naming the canary's file (ranges over 40 lines do not count). `record-check` judges each heading section on its",
+          "extra": false
+        },
+        "parse-untrusted-values-and-re-emit-them": {
+          "label": "useful",
+          "quote": "Parse it against a strict grammar, reject",
+          "extra": false
+        },
+        "a-receipt-field-reaches-a-reason-only-as-a-bounded-token": {
+          "label": "not relevant",
+          "quote": "Orca's failure receipts are untrusted data.",
+          "extra": false
+        },
+        "a-prose-example-in-a-model-instruction-is-followed-literally": {
+          "label": "not relevant",
+          "quote": "An example added to a skill step to fix one failure",
+          "extra": false
+        },
+        "node-strip-only-mode-rejects-constructor-parameter-properties": {
+          "label": "not relevant",
+          "quote": "A TypeScript constructor parameter property",
+          "extra": false
+        },
+        "macos-tmpdir-realpath-alias-breaks-path-assertions": {
+          "label": "not relevant",
+          "quote": "macOS resolves `os.tmpdir()` through a `/private/var` alias, breaking exact-path assertions in tests",
+          "extra": false
+        },
+        "changing-a-shipped-template-or-skill-has-hidden-consumers": {
+          "label": "not relevant",
+          "quote": "Before editing anything under `ai-framework/templates/project/` or a canonical skill: search for the file's path, not only its words",
+          "extra": false
+        }
+      },
+      "rejected": [],
+      "unlabelled": [],
+      "searched": true
+    }
+  },
+  "second": {
+    "T3": {
+      "labels": {
+        "sync-tools-refuse-symlinks-in-source-and-destination": {
+          "label": "useful",
+          "quote": "Destination: before any `mkdir`/`copyFile`/`rm`, `lstat` each path component below the project root; refuse on a symlink.",
+          "extra": false
+        },
+        "a-gate-must-not-audit-its-own-instrument": {
+          "label": "not relevant",
+          "quote": "A verification tool is not exempt from the rules it applies to others.",
+          "extra": false
+        },
+        "a-copied-entry-file-carries-the-bundles-own-identity": {
+          "label": "not relevant",
+          "quote": "Setup copies the bundle's `AGENTS.md` and `CLAUDE.md`, and told the installer to extend them, so the bundle's \"Project specifics\" stayed in new projects.",
+          "extra": false
+        },
+        "prove-ownership-by-shipped-content-before-removing-a-renamed-file": {
+          "label": "useful",
+          "quote": "- **Proof is an inventory of content hashes the bundle actually shipped** (from its history). Anything else, including a one-byte or line-ending change, stays.",
+          "extra": false
+        },
+        "project-state-report-design": {
+          "label": "useful",
+          "quote": "`/state` writes `.project/reports/state.json` and a self-contained `state.html`.",
+          "extra": false
+        },
+        "a-report-over-an-untrusted-tree-runs-only-bundle-code": {
+          "label": "useful",
+          "quote": "# Pattern: a read-only report over a project tree treats the tree as data, never as code",
+          "extra": false
+        },
+        "metrics-ancestor-swap-during-async-lease": {
+          "label": "not relevant",
+          "quote": "# Issue: a directory checked before an asynchronous lease can change before use",
+          "extra": false
+        },
+        "give-a-behavior-run-one-user-turn-at-a-time-and-record-files-between-turns": {
+          "label": "not relevant",
+          "quote": "# Pattern: reveal user turns one at a time and hash the project between them",
+          "extra": false
+        },
+        "data-files-use-their-own-toon-grammar-not-the-config-parser": {
+          "label": "not relevant",
+          "quote": "# Decision: workflow data files use their own TOON grammar, separate from the configuration parser",
+          "extra": false
+        },
+        "reusing-a-transaction-exposes-its-lock-reader-to-new-callers": {
+          "label": "not relevant",
+          "quote": "# Issue: reusing skill-registry transactions for ledger commits exposed their lock read to FIFOs and huge files",
+          "extra": false
+        },
+        "subprocess-revalidation-against-on-disk-code": {
+          "label": "useful",
+          "quote": "# Pattern: Re-validate a just-synced contract as a subprocess, not an in-process require",
+          "extra": false
+        },
+        "pin-the-descriptor-you-hashed-before-removing-or-replacing": {
+          "label": "useful",
+          "quote": "`bundle-sync` removes the last `/state` delivery, and `facts-gather` replaces its own draft, only when a hash proves the file is theirs.",
+          "extra": false
+        },
+        "installed-skill-wrappers-ship-as-orphans": {
+          "label": "useful",
+          "quote": "# Issue: a skill installed in the source checkout ships to every synced project as a broken orphan",
+          "extra": false
+        },
+        "hardening-a-shared-reader-made-its-writer-destructive": {
+          "label": "useful",
+          "quote": "# Issue: making a shared reader treat a symlink as \"absent\" turned its writer into a data-destroyer",
+          "extra": false
+        },
+        "review-bench-isolation-boundary": {
+          "label": "not relevant",
+          "quote": "Inspecting a repository with the review bench runs none of that repository's Git programs on the covered routes. It is not a sandbox.",
+          "extra": false
+        },
+        "the-ship-command-is-ship-pitch-and-the-phase-stays-ship": {
+          "label": "useful",
+          "quote": "`bundle-sync --apply` removes the old adapters without `--prune`, only when their content is one this bundle shipped and the source has the renamed",
+          "extra": false
+        },
+        "effective-sync-bases-and-bounded-font-discovery": {
+          "label": "useful",
+          "quote": "bundle-sync records the current source digest only for verified equality or successfully applied content.",
+          "extra": false
+        },
+        "package-less-bundle-ship-wrapper-cannot-select-checks": {
+          "label": "not relevant",
+          "quote": "Do not create a fake package.json, add another application's verifier, or report the wrapper as passed.",
+          "extra": false
+        },
+        "a-string-built-in-a-loop-by-reading-its-last-character-is-quadratic": {
+          "label": "not relevant",
+          "quote": "# Issue: a loop that appends to a string and reads `s[s.length - 1]` is quadratic without any regex",
+          "extra": false
+        },
+        "editing-a-canonical-file-alone-breaks-the-byte-identity-mirror-check": {
+          "label": "not relevant",
+          "quote": "# Issue: editing a canonical file alone breaks the byte-identity mirror check",
+          "extra": false
+        },
+        "checks-on-doc-structure-name-the-owning-file": {
+          "label": "not relevant",
+          "quote": "# Pattern: structure checks on documentation name the file that owns each heading",
+          "extra": false
+        },
+        "state-project-depth-for-installed-projects": {
+          "label": "decisive",
+          "quote": "`bundle-sync --apply` removes the last `/state` delivery when the sync changed files, and only when Archify's receipt hashes prove the files are the delivered ones.",
+          "extra": false
+        },
+        "workflow-tooling-pitches-share-standing-no-gos-and-design-answers": {
+          "label": "useful",
+          "quote": "No silent override of instance customization, no automatic historical deletion",
+          "extra": false
+        }
+      },
+      "rejected": [],
+      "unlabelled": [],
+      "searched": true
+    },
+    "T4": {
+      "labels": {
+        "inode-anchoring-and-stable-inode-locks": {
+          "label": "not relevant",
+          "quote": "Do not close the original path and collector safety promises from API availability or these primitives alone.",
+          "extra": false
+        },
+        "a-gate-must-not-audit-its-own-instrument": {
+          "label": "useful",
+          "quote": "A verification tool is not exempt from the rules it applies to others.",
+          "extra": false
+        },
+        "a-prose-example-in-a-model-instruction-is-followed-literally": {
+          "label": "not relevant",
+          "quote": "When editing a model-facing instruction, name the case the example describes in the dataset and run that case live (or at least by hand through the real CLI) before closing the scope.",
+          "extra": false
+        },
+        "allow-list-untrusted-labels-at-ingest-and-at-render": {
+          "label": "useful",
+          "quote": "Restrict names to identifier characters when they are recorded (anything else is stored as `(other)`), and restrict again at the place a label is rendered, because some strings (opaque ids) are deliberately stored unrestricted and can still reach the page.",
+          "extra": false
+        },
+        "orca-collect-refuses-a-path-that-dispatch-authorized": {
+          "label": "not relevant",
+          "quote": "Dispatch accepts a `.project` entry in `authorizedPaths`, but collect refuses a report that lists such a file.",
+          "extra": false
+        },
+        "deleting-a-file-breaks-shipped-outcome-records-that-link-to-it": {
+          "label": "useful",
+          "quote": "Consider a tombstone field in the record format so a link can be retired without editing history.",
+          "extra": false
+        },
+        "reviewer-reports-contradicted-by-measurement": {
+          "label": "decisive",
+          "quote": "Treat every specific in a subagent report (a name, a line, a percentage) as a claim to re-check with one command before it enters triage.",
+          "extra": false
+        },
+        "an-audit-scratch-copy-must-run-its-own-suites": {
+          "label": "useful",
+          "quote": "Before dispatch, run the target suite once in the scratch copy (`review-bench.mts prepare --test-cmd` does this for the canary's suite) and choose a canary in the file whose suite is the widest one.",
+          "extra": false
+        },
+        "graphify": {
+          "label": "not relevant",
+          "quote": "The script that builds the project's machine-readable graph (`graphify-out/graph.json`) and the human-readable catalog (`.project/knowledge/index.md`).",
+          "extra": false
+        },
+        "workspace-report-reads-and-never-acts": {
+          "label": "not relevant",
+          "quote": "`workspace-report.mts` shows files and bytes on disk and tracked per workflow area, with a fixed next step.",
+          "extra": false
+        },
+        "valid-outcome-records-can-lack-queryable-navigation": {
+          "label": "useful",
+          "quote": "Pair structural graph checks with an explicit traversal assertion from the consumer's starting node to its expected destinations.",
+          "extra": false
+        },
+        "token-metrics-dimensions-design": {
+          "label": "not relevant",
+          "quote": "Token snapshot schema v2 adds usage dimensions.",
+          "extra": false
+        },
+        "a-load-balancer-that-never-charges-a-failed-launch-picks-it-forever": {
+          "label": "not relevant",
+          "quote": "A member that could not launch before any claim (not installed, no agent id, not a configured worker) never produced a record.",
+          "extra": false
+        },
+        "join-metrics-by-exact-identity-and-disclose-evidence-windows": {
+          "label": "not relevant",
+          "quote": "Join token and timing rows only when pitch, phase and scope components are individually canonical and equal.",
+          "extra": false
+        },
+        "a-writer-reinspects-the-target-at-the-publish-step": {
+          "label": "not relevant",
+          "quote": "Publish a new file with a hard link (it fails if anything appeared) instead of rename; use rename only to replace a file that was just verified.",
+          "extra": false
+        },
+        "collector-metrics-lease-design": {
+          "label": "not relevant",
+          "quote": "the metrics collector holds a kernel-owned loopback lease, not a lock file",
+          "extra": false
+        },
+        "config-defined-git-hooks-ignore-core-hookspath": {
+          "label": "not relevant",
+          "quote": "Git hooks defined in configuration run even with core.hooksPath=/dev/null",
+          "extra": false
+        },
+        "a-grader-reports-executed-and-unexecuted-cases-separately": {
+          "label": "useful",
+          "quote": "Tag every case `executes`, `parses-only` or `live-only`, let only an executed case pass, and never publish a combined total.",
+          "extra": false
+        },
+        "false-cross-pitch-attribution-in-a-shared-uncommitted-file": {
+          "label": "not relevant",
+          "quote": "before a cross-pitch finding enters must-fix, check it against something that predates the dispute",
+          "extra": false
+        },
+        "a-copied-entry-file-carries-the-bundles-own-identity": {
+          "label": "not relevant",
+          "quote": "A fresh install described `ai-workflow-portable` as its own product, with its stack and verification commands.",
+          "extra": false
+        },
+        "an-ownership-predicate-must-mirror-the-claim-transactions-set": {
+          "label": "not relevant",
+          "quote": "the read's idea of \"owner\" must be the transaction's task-owned set, stated positively (`claimed`, `launched`, `unknown-liveness`, `completed`, plus a settled attempt that was completed first).",
+          "extra": false
+        },
+        "a-report-over-an-untrusted-tree-runs-only-bundle-code": {
+          "label": "useful",
+          "quote": "A command that describes a project (\"what is here, what state is it in\") reads files the project's authors control.",
+          "extra": false
+        },
+        "a-planted-canary-makes-a-reviewer-finding-checkable": {
+          "label": "useful",
+          "quote": "Plant one canary per judging role, keep the manifest out of the prompt, store the prompt and its SHA-256, and triage a finding at a canary line as `caught` plus `refuted` against the live code.",
+          "extra": false
+        },
+        "display-buckets-are-not-lifecycle-identities": {
+          "label": "not relevant",
+          "quote": "Different unsafe labels become the same `(other)` display bucket.",
+          "extra": false
+        },
+        "live-test-evidence-outlived-its-pitch-path": {
+          "label": "useful",
+          "quote": "Before retiring a pitch directory, inventory test and tool consumers of its source paths as well as prose links.",
+          "extra": false
+        },
+        "a-golden-dataset-case-counts-only-when-a-named-test-passes": {
+          "label": "not relevant",
+          "quote": "A golden dataset can only protect a feature if each case is bound to a real, passing test.",
+          "extra": false
+        },
+        "fixtures-built-from-the-shipped-list-hide-what-a-real-install-holds": {
+          "label": "not relevant",
+          "quote": "The detector's fixtures were built from the same file list it checks against, so no test could show what a real install adds.",
+          "extra": false
+        },
+        "history-projections-can-leak-hidden-values": {
+          "label": "decisive",
+          "quote": "Project each field through both its enclosing and nested availability state. Redact labels before every format, including JSON metadata; preserve stale/unavailable and revision values explicitly.",
+          "extra": true
+        },
+        "a-failed-stage-of-any-type-is-not-positive-proof": {
+          "label": "decisive",
+          "quote": "Positive proof is a conjunction of explicit facts (an empty list and no stage of any kind). A field that is present but unparseable is evidence of an unknown outcome, not of absence.",
+          "extra": true
+        },
+        "settle-only-with-proof-bound-to-this-patch": {
+          "label": "decisive",
+          "quote": "Report every outcome per attempt; a top-level `integrated` must not hide `evidence: failed`.",
+          "extra": true
+        },
+        "a-schema-version-bump-left-98-stale-tests-and-the-migrator-on-the-old-version": {
+          "label": "decisive",
+          "quote": "Bump the version constant, the emitter, the refusal regex and every fixture literal in one commit (`grep -rn \"schemaVersion: <old>\"`), and run the whole suite before calling the scope done.",
+          "extra": true
+        },
+        "a-version-migrator-edits-the-token-not-the-model": {
+          "label": "decisive",
+          "quote": "When a new schema version only adds an optional block, convert an existing file by changing the one version digit and appending the new block, not by re-emitting a parsed model.",
+          "extra": true
+        },
+        "review-bench-isolation-boundary": {
+          "label": "decisive",
+          "quote": "`record-check` judges each heading section on its own, ignores fenced or commented text, and needs a findings table with a `verified` header.",
+          "extra": true
+        },
+        "a-source-scanner-fails-closed-on-what-it-cannot-read": {
+          "label": "decisive",
+          "quote": "On a lexer error return the findings collected so far plus an `unparsed` entry; do not discard them.",
+          "extra": true
+        }
+      },
+      "rejected": [
+        {
+          "note": "data-files-use-their-own-toon-grammar-not-the-config-parser",
+          "label": "useful",
+          "reason": "unknown note, bad label, or quote not in the note"
+        },
+        {
+          "note": "prose-instructions-must-specify-how-to-extract-from-free-form-arguments",
+          "label": "not relevant",
+          "reason": "unknown note, bad label, or quote not in the note"
+        },
+        {
+          "note": "project-state-report-design",
+          "label": "decisive",
+          "reason": "unknown note, bad label, or quote not in the note"
+        },
+        {
+          "note": "a-gate-must-not-trust-its-own-author",
+          "label": "decisive",
+          "reason": "unknown note, bad label, or quote not in the note"
+        }
+      ],
+      "unlabelled": [
+        "data-files-use-their-own-toon-grammar-not-the-config-parser",
+        "project-state-report-design",
+        "prose-instructions-must-specify-how-to-extract-from-free-form-arguments"
+      ],
+      "searched": true
+    }
+  }
+}
