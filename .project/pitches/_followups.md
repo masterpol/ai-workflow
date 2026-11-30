@@ -833,3 +833,12 @@ nothing from outside it. Detail: critique reports in the recovery archive of `fi
 - **Sync edges** (medium or low, reviewer probes, unverified): `--json` carries the skill-sync child's parser text; preview lists through a linked parent; a pipe hangs sync; a case rename overwrites an existing temporary file; the new status file can lose group write permission.
 - **Rollout order** (medium): pitch 07 plans an edit to `workflow-doctor.mts`, so this release lands first; pitch 06's plan runs each project's old sync tool first, which lacks these fixes.
 - **Raw system messages** (low, from 2.64.1 audit cycle 2): unreadable README, skill records, skill or agent files give results or crash traces with the system message or the user's own full path; sync text preview hides a failed skill-sync child. No file content.
+
+## From the 2.65.0 worktree and test fix (2026-11-30)
+
+- **Six more tests assume the source repository** (medium, unconfirmed on a real install): in an approximate installed copy with the scaffold and `.gitignore`, one test each in `pre-ship-verify` (repository manifest), `orca-eval-grader`, `skill-vendors` and `toon-convert`, and two in `installed-upgrade`, failed.
+- **Guide checks stop quietly in the source repository** (low): with the bundle's `SETUP.md` gone, no test fails; `setup-validator` and the doctor still fail.
+- **Guide read in the contract tests** (low): it runs when the file loads, so a `SETUP.md` folder fails every test there; it is not a bounded, link-refusing read.
+- **Sync's old-hook read** (low, older): unguarded, and its other errors print a full path. A worktree gets no old-hook reminder.
+- **Orca ledger** (medium): `worker-stop` leaves the attempt `launched`; `attempt:link-aud-code-1` and `attempt:wt-aud-code-1` still use two of four slots.
+- **OpenCode model** (medium, cause unknown): in two audits, a reviewer asked to use Kimi showed another model.

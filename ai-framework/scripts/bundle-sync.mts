@@ -551,7 +551,11 @@ export function makeSync(argv: string[], deps: RuntimeDeps) {
     }
     // An older install rebuilt the graph in post-commit, which left the rebuilt files uncommitted after every commit. The synced
     // graphify.mts installs the commit-time rebuild only when run, so name that step for a project that still has the older hook.
-    const olderHook = await readIfExists(path.join(root, ".git/hooks/post-commit"));
+    const olderHook = await readIfExists(path.join(root, ".git/hooks/post-commit")).catch((error: unknown) => {
+      // A linked worktree has a .git file instead of a directory.
+      if (codeOf(error) === "ENOTDIR") return null;
+      throw error;
+    });
     if (olderHook !== null && olderHook !== undefined && (olderHook.includes("# ai-workflow-graphify-start") || olderHook.includes("# graphify-hook-start"))
       && await exists(path.join(root, "graphify-out/graph.json"))) {
       steps.push({ kind: "graphify", message: "the graph is now rebuilt and staged before each commit, so a commit includes its graph: run node ai-framework/scripts/graphify.mts setup once (installs the pre-commit hook and removes the older post-commit rebuild, which left graphify-out/ uncommitted)" });

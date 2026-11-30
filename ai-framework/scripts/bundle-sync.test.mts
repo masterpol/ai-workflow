@@ -970,6 +970,25 @@ test("a project whose graph is rebuilt in post-commit is told to run graphify se
   assert.equal(runJson(target, ["--source", source, "--base-ref", baseRef]).nextSteps.some(item => item.kind === "graphify" && /pre-commit hook/.test(item.message)), false);
 });
 
+test("previews and applies a changed rule in a Git worktree", (t) => {
+  const { directory, source, target, baseRef } = fixture(t);
+  git(target, "init", "-b", "main");
+  commit(target);
+  const worktree = path.join(directory, "worktree");
+  git(target, "worktree", "add", "--detach", worktree);
+  fs.mkdirSync(path.join(worktree, ".project"));
+  assert.ok(fs.statSync(path.join(worktree, ".git")).isFile());
+
+  const rule = "ai-framework/rules/example.md";
+  write(source, rule, "rule v2\n");
+  const args = ["--source", source, "--base-ref", baseRef];
+  const preview = runJson(worktree, args);
+  assert.ok(preview.changed.some((entry) => entry.path === rule));
+  assert.equal(read(worktree, rule), "rule v1\n");
+  runJson(worktree, [...args, "--apply"]);
+  assert.equal(read(worktree, rule), "rule v2\n");
+});
+
 test("a target without the old ship skill gets no ship-command-rename step", (t) => {
   const { source, target, baseRef } = fixture(t);
   const result = runJson(target, ["--source", source, "--base-ref", baseRef]);

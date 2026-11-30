@@ -552,8 +552,10 @@ test("direct entry reports a state, and an invalid runner setting is refused lik
   assert.match(invalidRunner.stderr, /AI_WORKFLOW_RUNNER must be "bun" or unset/);
 });
 
+const skipUnreadableFile = deps.proc.platform === "win32" ? "chmod permissions require POSIX" :
+  process.getuid?.() === 0 ? "root can read files with mode 000" : false;
 for (const [description, relative] of [["a project file", "src/locked.ts"], ["a shipped file", "AGENTS.md"]]) {
-  test(`an unreadable regular file (${description}) is unclear, not judged by its name`, { skip: deps.proc.platform === "win32" }, (t) => {
+  test(`an unreadable regular file (${description}) is unclear, not judged by its name`, { skip: skipUnreadableFile }, (t) => {
     const root = installedFixture(t);
     const locked = path.join(root, relative);
     if (!fs.existsSync(locked)) addFile(root, relative);
