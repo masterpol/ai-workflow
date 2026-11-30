@@ -3,12 +3,15 @@
 // shipped canonical files, so they hold in the bundle repo and in an installed project alike.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { isBundleSetup } from "./entry-import.mts";
 import { createTestDeps } from "./runtime/test-helpers.mts";
 
 const { fs, path } = createTestDeps();
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const read = (relative: string): string => fs.readFileSync(path.join(ROOT, relative));
 const exists = (relative: string): boolean => fs.existsSync(path.join(ROOT, relative));
+const rootSetup = exists("SETUP.md") ? read("SETUP.md") : undefined;
+const bundleSetup = isBundleSetup(rootSetup) ? rootSetup : undefined;
 const orcaBlock = (text: string): string => text.match(/<!-- orca-multi-agent:begin -->([\s\S]*?)<!-- orca-multi-agent:end -->/)?.[1] ?? "";
 
 test("A: no Orca section lets exit 3 (or any refusal) fall back to the normal path while Orca is requested", () => {
@@ -218,9 +221,11 @@ test("N: residual owners — UI size, setup import, persistent off, ship retries
   assert.match(read("ai-framework/integrations/skill-defaults.md"), /skills\.modes\.caveman: off/);
   for (const line of ui.split("\n").filter((entry) => /split it now/.test(entry))) assert.match(line, /cohesive-unit exception/, "ui-design honours the recorded exception");
   // Every place that checks or previews CLAUDE.md accepts the kept @AGENTS.md import, not only the mirror.
-  for (const [file, pattern] of [["SETUP.md", /full\s+`?CLAUDE\.md`?\s+mirror/], [".claude/skills/setup/SKILL.md", /^\d+\. CLAUDE\.md/m]] as const) {
-    if (!exists(file)) continue;
-    const text = read(file);
+  for (const [file, text, pattern] of [
+    ["SETUP.md", bundleSetup, /full\s+`?CLAUDE\.md`?\s+mirror/],
+    [".claude/skills/setup/SKILL.md", setup, /^\d+\. CLAUDE\.md/m],
+  ] as const) {
+    if (text === undefined) continue;
     for (const match of text.matchAll(new RegExp(pattern.source, pattern.flags.includes("m") ? "gm" : "g"))) {
       const around = text.slice(match.index, match.index + 260);
       assert.match(around, /@AGENTS\.md` import|@AGENTS\.md import/, `${file}: "${match[0]}" must also accept the kept import`);
@@ -408,21 +413,27 @@ test("kickoff: setup offers recovery before both ordinary setup menus", () => {
 
 test("kickoff: setup sends new projects through the documented Step 4 branch", () => {
   const setup = read(".claude/skills/setup/SKILL.md");
-  const install = read("SETUP.md");
-  for (const [file, content] of [["setup skill", setup], ["SETUP.md", install]]) {
+  for (const [file, content] of [["setup skill", setup], ["SETUP.md", bundleSetup]] as const) {
+    if (content === undefined) continue;
     assert.match(content, /`empty`[^.]*`\/project-kickoff`/, file);
     assert.match(content, /New project[^.]*`\/project-kickoff`/s, file);
   }
-  const stepFour = install.split("## Step 4 —")[1]?.split("\n## ")[0] ?? "";
-  assert.match(stepFour, /for every harness/i);
-  assert.match(stepFour, /Step 0[^.]*without asking again/);
-  assert.match(stepFour, /skip Step 5[^.]*continue with Step 6/i);
-  const section = (step: number): string => install.split(`## Step ${step} —`)[1]?.split("\n## ")[0] ?? "";
-  assert.match(section(3), /Initialize the knowledge graph:[^]*graphify\.mts setup/, "ordinary setup keeps its Step 3 graph setup");
-  assert.match(section(6), /rebuild the graph[^.]*`node ai-framework\/scripts\/graphify\.mts`/i, "published kickoff files reach the graph");
+  if (bundleSetup !== undefined) {
+    const section = (step: number): string => bundleSetup.split(`## Step ${step} —`)[1]?.split("\n## ")[0] ?? "";
+    const stepFour = section(4);
+    assert.match(stepFour, /for every harness/i);
+    assert.match(stepFour, /Step 0[^.]*without asking again/);
+    assert.match(stepFour, /skip Step 5[^.]*continue with Step 6/i);
+    assert.match(section(3), /Initialize the knowledge graph:[^]*graphify\.mts setup/, "ordinary setup keeps its Step 3 graph setup");
+    assert.match(section(6), /rebuild the graph[^.]*`node ai-framework\/scripts\/graphify\.mts`/i, "published kickoff files reach the graph");
+  }
   assert.equal(read(".cursor/skills/setup/SKILL.md"), setup);
-  for (const file of [".claude/skills/setup/SKILL.md", "SETUP.md", "ai-framework/docs/setup.md", "README.md"]) {
-    assert.doesNotMatch(read(file), /(?:project kickoff|guided start for new projects) is not available/i, file);
+  for (const [file, content] of [
+    [".claude/skills/setup/SKILL.md", setup], ["SETUP.md", bundleSetup],
+    ["ai-framework/docs/setup.md", read("ai-framework/docs/setup.md")], ["README.md", read("README.md")],
+  ] as const) {
+    if (content === undefined) continue;
+    assert.doesNotMatch(content, /(?:project kickoff|guided start for new projects) is not available/i, file);
   }
 });
 
@@ -435,8 +446,8 @@ test("kickoff: publish a root README only when the project has none, and expect 
   assert.match(setup, /Always expect [^\n]*`README\.md`/);
 });
 
-const kickoffRules = (file: string, rules: string[]): void => {
-  const text = read(file).replace(/\s+/g, " ");
+const kickoffRules = (file: string, rules: string[], content = read(file)): void => {
+  const text = content.replace(/\s+/g, " ");
   for (const rule of rules) assert.ok(text.includes(rule), `${file} states: ${rule}`);
 };
 
@@ -472,7 +483,9 @@ test("kickoff: publication keeps its content, secrecy and hand-over limits", () 
     "Use the definition's date for any derived date field.", "Leave knowledge, appetite, rabbit holes, critique, evals, and the bet decision to shaping.",
     "Do not shape, bet, plan, or build the draft here.",
   ]);
-  kickoffRules("SETUP.md", ["If the owner stops at the kickoff gate, end setup without publishing the kickoff outputs.", "First apply the kickoff recovery check"]);
+  if (bundleSetup !== undefined) {
+    kickoffRules("SETUP.md", ["If the owner stops at the kickoff gate, end setup without publishing the kickoff outputs.", "First apply the kickoff recovery check"], bundleSetup);
+  }
   kickoffRules("ai-framework/docs/setup.md", ["Interview resume is unavailable.", "After approval, kickoff writes `.project/context/definition.md`"]);
 });
 
@@ -483,7 +496,9 @@ test("kickoff: setup applies the safe-read, credential, guide and choice-note ru
     "`SETUP.md` here means the bundle's own install guide, never a project's own file.",
     "written with the approved setup writes",
   ]);
-  kickoffRules("SETUP.md", ["The kickoff gate also shows the exact Step 0 choice note, without any credential material, and its approval covers it."]);
+  if (bundleSetup !== undefined) {
+    kickoffRules("SETUP.md", ["The kickoff gate also shows the exact Step 0 choice note, without any credential material, and its approval covers it."], bundleSetup);
+  }
 });
 
 test("kickoff: a rerun prints the saved definition itself before the new plan", () => {
