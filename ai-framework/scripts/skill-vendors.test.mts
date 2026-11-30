@@ -11,6 +11,8 @@ import type { TestContext } from "node:test";
 
 import type { RuntimeDeps } from "./runtime/types.mts";
 import { createNodeDeps } from "./runtime/node.mts";
+import { loadConfig } from "./runtime/config.mts";
+import { isBundleSetup } from "./entry-import.mts";
 import { main, discoverVendors as discoverWithDeps } from "./skill-vendors.mts";
 
 // The old CommonJS call forms are kept on purpose: these suites go through the direct TypeScript commands, as every unmigrated caller does.
@@ -216,11 +218,15 @@ test("workflow doctor and setup validator accept a registry-managed skill in a r
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "skill-bundle-"));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   const root = path.join(directory, "project");
-  const skip = new Set([".git", "node_modules", "metrics", ".DS_Store", ".env", "ai-workflow.toon"]);
-  copyTree(testDeps, BUNDLE, root, (source) => !skip.has(path.basename(source)));
-  // Seed a v3 `ai-workflow.toon` from the shipped example: the doctor's new mandatory contract
-  // requires the toon `models` block to validate every agent.
-  fs.copyFileSync(path.join(root, "ai-framework/templates/ai-workflow.example.toon"), path.join(root, "ai-workflow.toon"));
+  const skip = new Set([".git", "node_modules", "metrics", ".DS_Store", "credentials.json", "settings.local.json", "ai-workflow.toon"]);
+  copyTree(testDeps, BUNDLE, root, (source) => !skip.has(path.basename(source)) && !path.basename(source).startsWith(".env"));
+  // Keep the shipped routes in the source bundle and honor valid routing overrides in installed projects.
+  const example = fs.readFileSync(path.join(root, "ai-framework/templates/ai-workflow.example.toon"));
+  const setupFile = path.join(BUNDLE, "SETUP.md");
+  const sourceBundle = fs.existsSync(setupFile) && isBundleSetup(fs.readFileSync(setupFile));
+  const config = sourceBundle ? undefined : loadConfig(BUNDLE, testDeps);
+  const projectRouting = config && !("status" in config) && config.problems.length === 0 && config.model.doctor.modelRouting === "project";
+  fs.writeFileSync(path.join(root, "ai-workflow.toon"), projectRouting ? example.replace("modelRouting: bundle", "modelRouting: project") : example);
   // Keep .project/skills (registry + packages) together with the wrapper files it owns: excluding
   // it would leave an installed skill's wrappers orphaned, which the doctor rightly rejects — a
   // failure that only appears once a skill is actually installed in the repo running this test.

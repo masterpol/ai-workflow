@@ -317,6 +317,50 @@ test("a launch acknowledgement, event or unknown message type never completes an
   assert.equal(stateOf(root, key), "launched");
 });
 
+test("a plain object worker_done payload completes its attempt and replays in string form", async (t: TestContext) => {
+  const { root, key } = await launched(t);
+  const report = message("msg_1", "ctx_1");
+  const first = collectReport({ root, attemptKey: key, message: { ...report, payload: JSON.parse(report.payload) } });
+  assert.deepEqual([first.accepted, first.state, first.filesModified], [true, "completed", ["b.mjs"]]);
+  assert.equal(collectReport({ root, attemptKey: key, message: report }).replayed, true);
+});
+
+test("object report payloads use the same size limit and grammar as JSON strings", async (t: TestContext) => {
+  const { root, key } = await launched(t);
+  const report = message("msg_1", "ctx_1");
+  const valid = { taskId: "t1", dispatchId: "ctx_1", outcome: "succeeded" };
+  const atLimit = { ...valid, padding: "" };
+  atLimit.padding = "x".repeat(262144 - JSON.stringify(atLimit).length);
+  const oversized = { ...atLimit, padding: atLimit.padding + "x" };
+  const circular = { ...valid, self: {} };
+  circular.self = circular;
+  class ReportPayload {
+    taskId = valid.taskId;
+    dispatchId = valid.dispatchId;
+    outcome = valid.outcome;
+  }
+  const cases: Array<[unknown, string]> = [
+    [[], "invalid-payload"],
+    [7, "invalid-payload"],
+    [false, "invalid-payload"],
+    [null, "invalid-payload"],
+    [new ReportPayload(), "invalid-payload"],
+    [circular, "invalid-payload"],
+    [{ ...valid, extra: 1n }, "invalid-payload"],
+    [oversized, "invalid-payload"],
+    [JSON.stringify(oversized), "invalid-payload"],
+    [{}, "invalid-payload"],
+    [{ taskId: valid.taskId, dispatchId: valid.dispatchId }, "invalid-outcome"],
+    [{ ...valid, filesModified: ["../outside"] }, "invalid-files"],
+  ];
+  for (const [payload, reason] of cases) {
+    const result = collectReport({ root, attemptKey: key, message: { ...report, payload } });
+    assert.deepEqual([result.accepted, result.reason], [false, reason]);
+  }
+  assert.equal(stateOf(root, key), "launched");
+  assert.equal(collectReport({ root, attemptKey: key, message: { ...report, payload: atLimit } }).accepted, true);
+});
+
 test("a completion for another dispatch is refused (attempt-specific completion)", async (t: TestContext) => {
   const { root, key } = await launched(t);
   assert.equal(collectReport({ root, attemptKey: key, message: message("msg_1", "ctx_999") }).reason, "dispatch-mismatch");

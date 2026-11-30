@@ -11,7 +11,8 @@ import type { TestContext } from "node:test";
 
 import type { RuntimeDeps } from "./runtime/types.mts";
 import { createNodeDeps } from "./runtime/node.mts";
-import { effectiveEntryText } from "./entry-import.mts";
+import { loadConfig } from "./runtime/config.mts";
+import { effectiveEntryText, isBundleSetup } from "./entry-import.mts";
 import { CATALOG, MODES, PHASES, main, resolveMode, report, loadModes, extractInvocationArg } from "./skill-defaults.mts";
 import type { CatalogEntry } from "./skill-defaults.mts";
 
@@ -22,6 +23,25 @@ interface Checks { failures: number; results: Check[] }
 const parseChecks = (stdout: string): Checks => JSON.parse(stdout) as Checks;
 const BUNDLE = path.resolve(here, "../..");
 const { externalSkillReport } = require("./skill-vendors.mts") as { externalSkillReport(root: string): { managed: Set<string> } };
+
+const setupFile = path.join(BUNDLE, "SETUP.md");
+const IN_BUNDLE_REPO = fs.existsSync(setupFile) && isBundleSetup(fs.readFileSync(setupFile));
+const doctorConfig = IN_BUNDLE_REPO ? undefined : loadConfig(BUNDLE, testDeps);
+const projectRouting = doctorConfig && !("status" in doctorConfig) && doctorConfig.problems.length === 0 && doctorConfig.model.doctor.modelRouting === "project";
+
+const doctorFixtureSkip = new Set([".git", "node_modules", "metrics", ".DS_Store", "credentials.json", "settings.local.json", "ai-workflow.toon"]);
+const doctorFixtureFilter = (source: string): boolean => {
+  const name = path.basename(source);
+  return !doctorFixtureSkip.has(name) && !name.startsWith(".env");
+};
+
+function seedDoctorConfig(root: string): string {
+  // Keep the shipped routes in the source bundle and honor valid routing overrides in installed projects.
+  const example = fs.readFileSync(path.join(root, "ai-framework/templates/ai-workflow.example.toon"));
+  const text = projectRouting ? example.replace("modelRouting: bundle", "modelRouting: project") : example;
+  fs.writeFileSync(path.join(root, "ai-workflow.toon"), text);
+  return text;
+}
 
 function write(root: string, name: string, value: string): void {
   const file = path.join(root, name);
@@ -210,12 +230,8 @@ test("workflow-doctor exits 0 on a real bundle copy, and fails loudly on a malfo
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "skill-defaults-doctor-"));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   const root = path.join(directory, "project");
-  const skip = new Set([".git", "node_modules", "metrics", ".DS_Store", ".env", "ai-workflow.toon"]);
-  copyTree(testDeps, BUNDLE, root, (source: string) => !skip.has(path.basename(source)));
-  // Seed a v3 `ai-workflow.toon` from the shipped example: the doctor's new contract requires
-  // the toon `models` block to validate every agent. Without a toon, a clean install reports
-  // 16 `fail` lines (one per agent). The shipped example is the canonical baseline.
-  fs.copyFileSync(path.join(root, "ai-framework/templates/ai-workflow.example.toon"), path.join(root, "ai-workflow.toon"));
+  copyTree(testDeps, BUNDLE, root, doctorFixtureFilter);
+  seedDoctorConfig(root);
   // Keep .project/skills (registry + packages) together with the wrapper files it owns: excluding
   // it would leave an installed skill's wrappers orphaned, which the doctor rightly rejects — a
   // failure that only appears once a skill is actually installed in the repo running this test.
@@ -225,8 +241,8 @@ test("workflow-doctor exits 0 on a real bundle copy, and fails loudly on a malfo
 
   const clean = spawnSync(process.execPath, [...RUNTIME_FLAGS, doctorScript, "--json"], { cwd: root, encoding: "utf8", env });
   const cleanReport = parseChecks(clean.stdout);
-  assert.equal(clean.status, 0);
   assert.deepEqual(cleanReport.results.filter((item: Check) => item.status === "fail"), []);
+  assert.equal(clean.status, 0);
   const cleanCheck = cleanReport.results.find((item: Check) => item.name === "ai-framework/integrations/skill-defaults.json" && item.detail !== "present")!;
   assert.equal(cleanCheck.status, "pass");
   assert.match(cleanCheck.detail, /default skill\(s\) declared/);
@@ -316,13 +332,11 @@ test("both cross-vendor entry files resolve to the same working caveman instruct
   assert.match(agents, /caveman=<lite\|full\|ultra\|wenyan-lite\|wenyan-full\|wenyan-ultra\|off>/);
 });
 
-// The doctor checks the AGENTS.md/CLAUDE.md caveman section only inside the portable bundle's own repo (SETUP.md present).
-const IN_BUNDLE_REPO = fs.existsSync(path.join(BUNDLE, "SETUP.md"));
 test("doctor and setup-validator report the live caveman state truthfully across every state it can be in", { timeout: 30000 }, (t: TestContext) => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "caveman-state-"));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   const root = path.join(directory, "project");
-  copyTree(testDeps, BUNDLE, root, (source: string) => !new Set([".git", "node_modules", "metrics", ".DS_Store", "credentials.json", "settings.local.json", "ai-workflow.toon"]).has(path.basename(source)) && !/^\.env(?:\.|$)/.test(path.basename(source)));
+  copyTree(testDeps, BUNDLE, root, doctorFixtureFilter);
   // Pin this fixture to its actual host; the restricted PATH contains only that executable.
   const env = { ...process.env, PATH: path.dirname(process.execPath), NO_COLOR: "1", AI_WORKFLOW_RUNNER: process.versions.bun ? "bun" : "node" };
   const node = (script: string, ...args: string[]) => spawnSync(process.execPath, [...RUNTIME_FLAGS, path.join(root, "ai-framework/scripts", script), ...args], { cwd: root, encoding: "utf8", env });
@@ -348,12 +362,17 @@ test("doctor and setup-validator report the live caveman state truthfully across
 
   // TOON first: the fixture's own ai-workflow.toon governs; "off" disables, an invalid file fails by name and never falls back.
   const toonFile = path.join(root, "ai-workflow.toon");
-  // ai-workflow.toon is gitignored: a clean checkout has none and a developer's local one may differ, so always seed from the shipped example.
-  fs.copyFileSync(path.join(root, "ai-framework/templates/ai-workflow.example.toon"), toonFile);
-  const toonText = fs.readFileSync(toonFile, "utf8");
+  const toonText = seedDoctorConfig(root);
   fs.writeFileSync(toonFile, toonText.replace(/caveman: \S+/, "caveman: off"));
-  assert.equal(state()!.status, "info");
-  assert.match(state()!.detail, /persistently disabled/);
+  const validToon = doctor();
+  const disabled = validToon.results.find((item) => item.name === "Caveman mode");
+  assert.equal(disabled?.status, "info");
+  assert.match(disabled.detail, /persistently disabled/);
+  const routing = validToon.results.find((item) => item.name === "Model routing");
+  assert.equal(routing?.status, "info");
+  assert.match(routing.detail, projectRouting
+    ? /^project-owned \(ai-workflow\.toon doctor\.modelRouting\)/
+    : /^bundled routes enforced \(ai-workflow\.toon doctor\.modelRouting\)/);
   fs.writeFileSync(toonFile, toonText.replace(/caveman: \S+/, "caveman: turbo"));
   const brokenToon = doctor();
   assert.match(brokenToon.results.find((item: Check) => item.name === "ai-workflow.toon" && /^invalid:/.test(item.detail))?.detail ?? "", /^invalid: ai-workflow\.toon/);
