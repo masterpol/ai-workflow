@@ -463,24 +463,72 @@ test("keeps public CLI default/probe/worker diagnostics read-only and normal", (
   }
 });
 
+function copyDoctorFixture(bundle: string, root: string): void {
+  const trees = [".claude", ".agents", ".codex", ".cursor", ".opencode", "ai-framework"];
+  // SETUP.md and the bundle README may be absent in an installed project.
+  const topLevelFiles = ["AGENTS.md", "CLAUDE.md", "README.md", "SETUP.md"];
+  const shipped = fs.readFileSync(path.join(bundle, "ai-framework/templates/shipped-files.txt"));
+  const files = new Set(shipped.split(/\r?\n/).filter(Boolean));
+  const directories = new Set<string>();
+  for (const file of files) {
+    for (let dir = path.posix.dirname(file); dir !== "." && dir !== "/"; dir = path.posix.dirname(dir)) {
+      directories.add(dir);
+    }
+  }
+  for (const file of topLevelFiles) files.add(file);
+
+  // Exclude local configuration and wrappers of skills installed through the host registry.
+  const skip = new Set(["node_modules", "caveman", "settings.local.json", "credentials.json", ".aws",
+    "ai_workflow_env.json", "ai-workflow.toon"]);
+  const hostOwned = new Set([...ownedPaths(bundle)].flatMap((file) => [file, path.dirname(file)]));
+  const filter = (source: string): boolean => {
+    const name = path.basename(source);
+    const relative = path.relative(bundle, source).split(path.sep).join("/");
+    if (skip.has(name) || name.startsWith(".env") || hostOwned.has(relative.toLowerCase())) return false;
+    const stat = fs.lstatSync(source);
+    return (stat.isDirectory() && directories.has(relative)) || (stat.isFile() && files.has(relative));
+  };
+  for (const item of [...trees, ...topLevelFiles]) {
+    const source = path.join(bundle, item);
+    if (fs.existsSync(source)) copyTree(testDeps, source, path.join(root, item), filter);
+  }
+}
+
+test("doctor fixture copies only shipped files inside the bundle trees", (t: TestContext) => {
+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), "orca-doctor-filter-"));
+  t.after(() => fs.rmSync(parent, { recursive: true, force: true }));
+  const bundle = path.join(parent, "bundle");
+  const root = path.join(parent, "fixture");
+  const listed = "ai-framework/rules/shipped-example.md";
+  const removed = ".claude/skills/removed-example/SKILL.md";
+  const unlisted = [
+    ".claude/skills/project-example/SKILL.md",
+    ".codex/agents/project-example.toml",
+    "ai-framework/rules/project-example.md",
+    "ai-framework/rules/example-signing.key",
+  ];
+  const write = (file: string, content: string) => {
+    const target = path.join(bundle, file);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, content);
+  };
+  write("ai-framework/templates/shipped-files.txt", `${listed}\n${removed}\n`);
+  for (const file of [listed, ...unlisted]) write(file, "fixture marker");
+
+  copyDoctorFixture(bundle, root);
+
+  assert.equal(fs.readFileSync(path.join(root, listed)), "fixture marker");
+  assert.equal(fs.existsSync(path.join(root, removed)), false);
+  for (const file of unlisted) assert.equal(fs.existsSync(path.join(root, file)), false, file);
+});
+
 // The Orca policy comes from `ai-workflow.toon` (`integrations.orca`); a legacy `.project/orchestration.json` is only
 // read when the toon is absent, and the doctor (whose mandatory check needs the toon) never reads it then either.
 test("doctor validates the toon Orca policy without probing, creating or rewriting it", { skip: process.platform === "win32", timeout: 60000 }, (t: TestContext) => {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "orca-doctor-")));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const bundle = path.resolve(HERE, "../..");
-  const skip = new Set(["node_modules", "caveman", "settings.local.json", "credentials.json", ".aws"]);
-  // .env is local and secret-bearing, never copied; the settings file is local too; the local ai-workflow.toon is never copied.
-  // Wrappers of skills the host installed through its registry are host state, not bundle files: leave them out so the
-  // fixture is the same bundle-only install whether this runs in the bundle repo or in an installed project.
-  const hostOwned = new Set([...ownedPaths(bundle)].flatMap((file) => [file, path.dirname(file)]));
-  const filter = (source: string) => !skip.has(path.basename(source)) && !path.basename(source).startsWith(".env") && path.basename(source) !== "ai_workflow_env.json" && path.basename(source) !== "ai-workflow.toon"
-    && !hostOwned.has(path.relative(bundle, source).toLowerCase());
-  for (const item of [".claude", ".agents", ".codex", ".cursor", ".opencode", "ai-framework",
-    "AGENTS.md", "CLAUDE.md", "README.md", "SETUP.md"]) {
-    // SETUP.md (and README's doc index) exist only in the bundle repo; an installed project runs this test without them.
-    if (fs.existsSync(path.join(bundle, item))) copyTree(testDeps, path.join(bundle, item), path.join(root, item), filter);
-  }
+  copyDoctorFixture(bundle, root);
   // No project-local registry/packages or their external wrappers belong to this bundle fixture.
   fs.rmSync(path.join(root, ".opencode/skills"), { recursive: true, force: true });
   const toonFile = path.join(root, "ai-workflow.toon");

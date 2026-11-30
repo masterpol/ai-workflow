@@ -842,3 +842,13 @@ nothing from outside it. Detail: critique reports in the recovery archive of `fi
 - **Sync's old-hook read** (low, older): unguarded, and its other errors print a full path. A worktree gets no old-hook reminder.
 - **Orca ledger** (medium): `worker-stop` leaves the attempt `launched`; `attempt:link-aud-code-1` and `attempt:wt-aud-code-1` still use two of four slots.
 - **OpenCode model** (medium, cause unknown): in two audits, a reviewer asked to use Kimi showed another model.
+
+## From the 2.65.1 installed-project test fix (2026-11-30)
+
+- **Shipped-list read in the preflight fixture** (low): `copyDoctorFixture` follows a link and has no size limit; add a regular-file and size check.
+- **Fixture guard tests** (low): no test fails if its name filters, owned-skill filter or folder check are widened; `.env` filters in the two
+  routing fixtures have no direct test and miss other letter cases.
+- **Project-owned files untested there** (low): the preflight test no longer checks a project's skills, rules or relations. It still needs the project's `README.md`.
+- **Object payload from direct callers** (low): getters and `toJSON` run before validation; command input is parsed JSON.
+- **Orca 1.4.253** (unverified): confirm in the reporting project that the object form now completes. Its phrase and worker-list differences were not changed here.
+- **Source-only skips** (low): they depend on the bundle's `SETUP.md` title; without it they skip, while `setup-validator` and the doctor fail.

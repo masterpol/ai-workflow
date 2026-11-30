@@ -4,6 +4,7 @@ import { dataEquals } from "./runtime/toon-data.mts";
 import { convertOne, main, measure, verdictOf } from "./toon-convert.mts";
 import { readData } from "./runtime/data-file.mts";
 import { createTestDeps, tempFixture } from "./runtime/test-helpers.mts";
+import { isBundleSetup } from "./entry-import.mts";
 import type { RuntimeDeps } from "./runtime/types.mts";
 
 /*
@@ -17,6 +18,8 @@ mutant-s3-report-claimsSavingWhenProxiesDisagree
 const deps = createTestDeps();
 const { fs, path } = deps;
 const REPO = path.resolve(decodeURIComponent(new URL(".", import.meta.url).pathname), "../..");
+const setupFile = path.join(REPO, "SETUP.md");
+const sourceBundle = fs.existsSync(setupFile) && isBundleSetup(fs.readFileSync(setupFile));
 // Files this repository tracks. A sibling pitch's dataset is not listed: it can be absent on a clean checkout.
 const REAL = [".project/evals/datasets/orca-vendor-orchestration.json", ".project/evals/datasets/toon-machine-data.json"];
 
@@ -179,7 +182,8 @@ describe("conversion", () => {
 });
 
 describe("real files, read only (a stub parser cannot pass this)", () => {
-    test("each real dataset converts in a temp copy and reads back deep-equal", (t) => {
+    const skip = !sourceBundle && "Requires the source bundle's evaluation datasets";
+    test("each real dataset converts in a temp copy and reads back deep-equal", { skip }, (t) => {
         const files: Record<string, string> = {};
         for (const rel of REAL) files[rel] = fs.readFileSync(path.join(REPO, rel));
         const root = project(t, files);
@@ -191,7 +195,7 @@ describe("real files, read only (a stub parser cannot pass this)", () => {
         }
     });
 
-    test("the repository's own files were not touched by the run above", () => {
+    test("the repository's own files were not touched by the run above", { skip }, () => {
         for (const rel of REAL) assert.equal(fs.existsSync(path.join(REPO, rel.replace(/\.json$/, ".toon"))), false);
     });
 });

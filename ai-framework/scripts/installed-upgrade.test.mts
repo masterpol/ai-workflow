@@ -7,6 +7,7 @@ import { ownedPaths } from "./skill-sync.mts";
 import { legacyEntries, INDEX_START } from "./done-work-index.mts";
 import { buildGraph, overlayKnowledge, renderIndex } from "./graphify.mts";
 import { BUNDLE_IDENTITY } from "./setup-validator.mts";
+import { isBundleSetup } from "./entry-import.mts";
 
 const deps = createTestDeps();
 const { fs, path } = deps;
@@ -21,6 +22,8 @@ function write(root: string, relative: string, text: string): void {
 }
 const read = (root: string, relative: string): string => fs.readFileSync(path.join(root, relative));
 const exists = (root: string, relative: string): boolean => fs.existsSync(path.join(root, relative));
+const sourceBundle = exists(source, "SETUP.md") && isBundleSetup(read(source, "SETUP.md"));
+const hasBaseline = spawnSync("git", ["rev-parse", "--verify", "--quiet", `${BASE_REF}^{commit}`], { cwd: source }).status === 0;
 
 function command(root: string, executable: string, args: string[]): string {
   const result = deps.child.runSync(executable, args, { cwd: root, timeoutMs: 60000, maxBufferBytes: 32 * 1024 * 1024,
@@ -100,7 +103,10 @@ function setupChecks(root: string): void {
   node(root, "ai-framework/scripts/setup-validator.mts", ["--json"]);
 }
 
-test("installed b26b45b project upgrades in two passes, preserving legacy data and project-owned relations", { timeout: 180000 }, () => {
+test("installed b26b45b project upgrades in two passes, preserving legacy data and project-owned relations", {
+  timeout: 180000,
+  skip: !hasBaseline && `Requires bundle baseline commit ${BASE_REF}`,
+}, () => {
   const workspace = tempFixture(deps, {}), root = path.join(workspace, "project"), repository = path.join(workspace, "skill-source");
   fs.mkdirSync(root);
   try {
@@ -178,7 +184,10 @@ test("fresh-copy filtering excludes installed skill directories as well as their
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
 
-test("fresh setup gets consolidation scaffold and passes verification without migration", { timeout: 90000 }, () => {
+test("fresh setup gets consolidation scaffold and passes verification without migration", {
+  timeout: 90000,
+  skip: !sourceBundle && "Requires the source bundle's entry files",
+}, () => {
   const root = tempFixture(deps, {});
   try {
     const owned = ownedPaths(source, deps);

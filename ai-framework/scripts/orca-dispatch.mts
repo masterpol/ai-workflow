@@ -465,13 +465,24 @@ function plainText(value: unknown, limit: number): string {
   return out;
 }
 
+function parseReportPayload(value: unknown): Record<string, unknown> | undefined {
+  if (typeof value === "string") return parseJson(value);
+  if (typeof value !== "object" || value === null) return undefined;
+  try {
+    if (Array.isArray(value)) return undefined;
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) return undefined;
+    return parseJson(JSON.stringify(value));
+  } catch { return undefined; }
+}
+
 /** Accepts one worker_done for the attempt, or explains why not. Never throws; no other message type completes anything. */
 export function collectReport(options: { root: string; attemptKey: string; message: MailMessage; deps?: RuntimeDeps }): ReportOutcome {
   const deps = options.deps ?? defaultDeps();
   const message = obj(options.message);
   if (message.type !== "worker_done") return { accepted: false, reason: "not-a-completion" };
   if (typeof message.id !== "string" || !ID.test(message.id)) return { accepted: false, reason: "invalid-message-id" };
-  const payload = parseJson(typeof message.payload === "string" ? message.payload : undefined);
+  const payload = parseReportPayload(message.payload);
   if (!payload) return { accepted: false, reason: "invalid-payload" };
   const { dispatchId, taskId, outcome } = payload;
   if (typeof dispatchId !== "string" || !ID.test(dispatchId) || typeof taskId !== "string" || !ID.test(taskId)) return { accepted: false, reason: "invalid-payload" };
