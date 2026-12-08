@@ -28,3 +28,20 @@ The prototype is scratch code, not product code.
 scored separately so the bias stays visible; `--check` and the full verifier pass.
 **Note:** this changes the context agents receive from a query, so the audit treats it as an AI-prompt scope: it needs a golden case recorded in
 `.project/evals/datasets/`.
+
+## Closed as superseded (2026-12-08)
+
+Not built here. The planned fix shipped on 2026-11-26 in v2.59.2 as `fix-graphify-knowledge-query`
+(see `.project/records/shipped/fix-graphify-knowledge-query.md`); this folder was a second start on the same bug.
+
+Measured again on 2026-12-08 with the shipped code (v2.70.0, 190 knowledge cards, same 17 questions, default budget):
+
+| | target shown | no knowledge at all |
+|---|---|---|
+| shipped list, first 5 | 13 / 17 | 0 / 17 |
+| same ranking, first 8 | 14 / 17 | — |
+
+The exit number above (15 of 17 in the first 8) is not met; the four misses rank 6, 9, 13 and 16. Closing that gap is a ranking change,
+which `knowledge/decisions/judge-knowledge-search-changes-on-blind-tasks-not-citations.md` sends to `/shape` with a blind test, and these
+questions come from the cards' own summaries. The open work is the "Shape better knowledge search" entry in `_followups.md`.
+Owner decision: close as superseded (Bryan, 2026-12-08). No code change, no version.

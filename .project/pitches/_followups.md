@@ -805,7 +805,7 @@ Moved to the `01-review-bench-hardening` pitch, shipped and compacted ([record](
 
 - **Shape better knowledge search** (medium; the study's rule says shape, not build): compare several short searches, following `related` links, and ranking changes. The study's eight tasks are tuning data only; fix a new independent test first, with raw outputs and tool and note hashes kept. See `knowledge/decisions/judge-knowledge-search-changes-on-blind-tasks-not-citations.md` (method, and how to restore the study data).
 - **Study tooling limits** (low): the script does not enforce the whole freeze and would pass with a missing second-judge file.
-- **`fix-graph-query-hides-knowledge`** (housekeeping): its main fix shipped in 2.59.2; the folder is still unfinished and untouched.
+- ~~**`fix-graph-query-hides-knowledge`** (housekeeping): its main fix shipped in 2.59.2; the folder is still unfinished and untouched.~~ (closed as superseded 2026-12-08; see the closing note in its `log.md`. Remeasured: 13 of 17 targets in the first five, none without knowledge.)
 
 ## For /cooldown: sync and doctor on untrusted projects (2026-11-28, owner's follow-up)
 
