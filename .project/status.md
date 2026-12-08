@@ -6,7 +6,6 @@
 | Pitch | Hill | Phase | Appetite | Last touched |
 |-------|------|-------|----------|--------------|
 | 06-workflow-v3-rollout | shaped; amended 2026-10-21 | shape | small-batch | 2026-10-21 |
-| 10-mcp-aware-routing | bet 2026-12-08 (critique findings carried to plan); 09b shipped, plan next | plan | big-batch | 2026-12-07 |
 
 Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 by impact and dependencies):
 - **00** package-less-ship-verification: shipped 2026-11-25 (v2.57.0); other numbers unchanged.
@@ -19,7 +18,7 @@ Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 
 - **07** archify-local-library: shipped 2026-12-08 (v2.66.0).
 - **09a** mcp-access-check: shipped 2026-12-08 (v2.67.0).
 - **09b** manage-mcp: shipped 2026-12-08 in five tracks (A1 2.68.0, A2a 2.69.0, A2b 2.70.0, B1 2.71.0, B2 2.72.0).
-- **10** mcp-aware-routing: Orca routes scopes that need an MCP only to vendors with proven access; after 09a.
+- **10** mcp-aware-routing: shipped 2026-12-08 (v2.73.0); workers need a proof entry (S0 spike pending), so MCP scopes run on the coordinator or stop.
 - **Before 00, two small bug fixes with no pitch** (`_followups.md`): installed skill packages are committed and indexed (the largest size win); new installs inherit this repository's identity.
 
 ## Parked pitches
@@ -28,11 +27,11 @@ Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 
 ## Recent ships (last 5)
 | Pitch | Shipped | Notes |
 |-------|---------|-------|
+| mcp-aware-routing (10) | 2026-12-08 | v2.73.0. Scopes declare `needs`; Orca dispatch sends them only to a vendor with a fresh `connected` row for every server, else a ledger-recorded coordinator attempt (`coordinator-done`), else stop with fix ids; never route `normal`. Worker proof table empty (S0 not run from an Orca terminal). 1 audit cycle (real must-fix: settled attempt reopened a gated task), fixes author-checked. See `pitches/10-mcp-aware-routing/SHIPPED.md` and `runs/2026-12-08-10-mcp-aware-routing.md` |
 | manage-mcp (09b) | 2026-12-08 | v2.68.0 to v2.72.0 in five tracks: server list in `ai-workflow.toon` (A1); `sync` preview and `managed.json` ledger (A2a); guarded `sync --apply`, journal and `recover` (A2b); official-registry `find`, `inspect`, `install` (B1); `connect` and the `/manage-mcp` skill (B2). One audit cycle per track after A1, fixes author-checked. See `pitches/09b-manage-mcp/SHIPPED-*.md` and `runs/2026-12-08-09b-manage-mcp.md` |
 | mcp-access-check (09a) | 2026-12-08 | v2.67.0. MCP registry, offline `list`, live per-vendor `check` into Git-ignored `access.json`, offline doctor check; writer and parsers hardened over 3 audit cycles (cycle-3 fixes not independently reviewed). Compacted; see `done-work.md`, decision `the-mcp-access-check-reads-vendors-and-never-grants-on-doubt` and `runs/2026-12-08-09a-mcp-access-check.md` |
 | archify-local-library (07) | 2026-12-08 | v2.66.0. add-skill appends skill-package ignore rules in its transaction; doctor checks them; shared skill transaction hardened over 3 audit cycles (cycle-3 fixes not independently reviewed). Compacted; see `done-work.md`, decision `add-skill-git-ignores-installed-skill-packages` and `runs/2026-12-08-07-archify-local-library.md` |
 | fix-installed-project-tests | 2026-11-30 | v2.65.1. Six installed-project tests fixed; Orca collect accepts an object payload (1.4.253 not reproduced). Preflight test no longer checks project-owned skills or rules. Compacted; see `done-work.md`, decision `the-2-65-1-fix-tests-installed-projects-by-the-shipped-list` and `runs/2026-11-30-fix-installed-project-tests.md` |
-| fix-sync-worktree-and-installed-tests | 2026-11-30 | v2.65.0. Sync finishes in a Git worktree; three contract tests no longer need the bundle's `SETUP.md`; two tests skip as root. Six other installed-copy test failures open. Compacted; see `done-work.md`, decision `the-2-65-0-fix-covers-three-reported-bugs-only` and `runs/2026-11-30-fix-sync-worktree-and-installed-tests.md` |
 
 ## Open rabbit holes across active pitches
 - Legacy source access, content and media totals, and school-site ownership.

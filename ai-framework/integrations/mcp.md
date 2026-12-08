@@ -238,6 +238,11 @@ these codes: `symlink` (`.project`, `.project/mcp` or the destination), `no-dire
 `not-regular-file`, `oversize`, `changed` (something moved between inspection and publishing) or
 `write-failed`.
 
+The readers are the doctor and Orca dispatch. Orca dispatch treats the file as stale, and so as no access for any vendor, when
+`checkedAt` is more than 24 hours old or older than the modification time of `ai-workflow.toon`. Only a full `check` resets
+`checkedAt` and drops rows of servers no longer listed; `connect` and `check --vendor` keep the older time while older rows
+remain, so they never refresh it. See "MCP routing" in `ai-framework/integrations/orca-vendors.md`.
+
 The doctor warns unless there is a row for every expected server and vendor pair (`"all"` means the
 vendors discovered in the project). Rows for servers no longer in the registry are not counted.
 

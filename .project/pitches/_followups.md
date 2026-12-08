@@ -960,3 +960,13 @@ recovered under another.
 - `connect` and `check --vendor` overwrite a refused or invalid previous `access.json` with a fresh one; consider refusing the
   write instead (derived data, low).
 - Codex names: a real TOML value parser would let malformed files keep their valid names instead of dropping all of them.
+
+## From 10-mcp-aware-routing (2026-12-08)
+
+- Run S0 from a live Orca terminal: one read-only Claude worker dispatch reporting cwd and toplevel, home variable names,
+  `.mcp.json` presence and whether a user-scope and a project-scope server's tools are in its own tool list; then add the Claude
+  entry to `WORKER_ACCESS_PROOF` citing `pitches/10-mcp-aware-routing/spike/worker-env.md`. Until then MCP scopes never go to workers.
+- D1-C: research a Codex command that proves a live MCP connection (none found in 09a); OpenCode likewise.
+- Split `dispatchCore` (~228 lines) when the dispatch core next changes (cohesive-module exception recorded in deviations.md).
+- Exclusion compares the claim time with `checkedAt`; a stored failure time would close the window.
+- Coordinator home proof stores the variable name only; a later `access.json` schema could store a digest of the home path.

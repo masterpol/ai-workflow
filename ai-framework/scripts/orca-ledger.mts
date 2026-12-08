@@ -1,3 +1,4 @@
+import { SERVER_NAME } from "./mcp-vendors.mts";
 import { VENDORS } from "./orca-policy.mts";
 import type { RuntimeDeps, StatLike } from "./runtime/types.mts";
 
@@ -39,8 +40,21 @@ export interface LedgerRecord {
   reportId?: string;
   /** The Run this claim belongs to. Set once at claim; a patch can never change it. */
   runId?: string;
+  /** Set once at claim, never patched: the coordinator itself ran this attempt (MCP fallback). Absent means an Orca worker. */
+  runner?: "coordinator";
+  /** Servers the worker reported unreachable (1-8 ids, no duplicates), a subset of `needs`. Only a `failed` patch sets it, once. */
+  mcpUnavailable?: readonly string[];
+  /** The MCP server ids the dispatch needed (1-8 ids). Set once at claim, never patched; absent on a scope without needs. */
+  needs?: readonly string[];
 }
-export interface LedgerPatch { state?: LedgerState; dispatchId?: string; requestId?: string; argsDigest?: string; reportId?: string; processOwnerPid?: number }
+export interface LedgerPatch { state?: LedgerState; dispatchId?: string; requestId?: string; argsDigest?: string; reportId?: string; processOwnerPid?: number; mcpUnavailable?: readonly string[] }
+
+/** The claiming transaction's task-owned set (`reserve`): everything but failed/settled, plus any unconfirmed child. */
+export const ownsTask = (record: LedgerRecord): boolean => record.processOwnerPid !== undefined || ["claimed", "launched", "unknown-liveness", "completed"].includes(record.state);
+/** A live attempt: it can still write, so it counts for path overlap. */
+export const isLiveAttempt = (record: LedgerRecord): boolean => record.processOwnerPid !== undefined || ["claimed", "launched", "unknown-liveness"].includes(record.state);
+/** Only a live Orca worker uses a `maxConcurrentWorkers` slot; a coordinator attempt is not a worker. */
+export const countsTowardCapacity = (record: LedgerRecord): boolean => isLiveAttempt(record) && record.runner !== "coordinator";
 
 export type ReadResult =
   | { status: "missing" | "refused" | "corrupt" }
@@ -89,8 +103,13 @@ const TRANSITIONS: Readonly<Record<LedgerState, readonly LedgerState[]>> = Objec
   failed: ["settled"],
   settled: [],
 });
-const RECORD_KEYS = ["attemptKey", "taskKey", "vendor", "state", "createdAt", "schemaVersion", "authorizedPaths", "processOwnerPid", "dispatchId", "requestId", "argsDigest", "reportId", "runId"];
-const PATCH_KEYS = ["state", "dispatchId", "requestId", "argsDigest", "reportId", "processOwnerPid"];
+/** A coordinator attempt never launches: it goes claimed to settled (with its report) or to failed. */
+const COORDINATOR_FROM_CLAIMED: readonly LedgerState[] = ["settled", "failed"];
+const RECORD_KEYS = ["attemptKey", "taskKey", "vendor", "state", "createdAt", "schemaVersion", "authorizedPaths", "processOwnerPid", "dispatchId", "requestId", "argsDigest", "reportId", "runId", "runner", "mcpUnavailable", "needs"];
+const PATCH_KEYS = ["state", "dispatchId", "requestId", "argsDigest", "reportId", "processOwnerPid", "mcpUnavailable"];
+/** 1-8 distinct server ids under the server-name grammar: the one bound for `needs`, `mcpUnavailable` and the CLI's `needs` input. */
+export const validServerIds = (value: unknown): value is string[] => Array.isArray(value) && value.length >= 1 && value.length <= 8
+  && new Set(value).size === value.length && value.every((id) => typeof id === "string" && SERVER_NAME.test(id));
 
 const validRequestId = (value: unknown): value is string => typeof value === "string"
   && value.length >= 4 && value.length <= 80 && !/[^A-Za-z0-9_-]/.test(value);
@@ -164,6 +183,9 @@ export function validateRecord(value: unknown): value is LedgerRecord {
   if (Object.hasOwn(value, "argsDigest") && !validArgsDigest(value.argsDigest)) return false;
   if (Object.hasOwn(value, "reportId") && !validId(value.reportId)) return false;
   if (Object.hasOwn(value, "runId") && (typeof value.runId !== "string" || !RUN_ID.test(value.runId))) return false;
+  if (Object.hasOwn(value, "runner") && value.runner !== "coordinator") return false;
+  if (Object.hasOwn(value, "mcpUnavailable") && (!validServerIds(value.mcpUnavailable) || (value.state !== "failed" && value.state !== "settled"))) return false;
+  if (Object.hasOwn(value, "needs") && !validServerIds(value.needs)) return false;
   const hasReport = Object.hasOwn(value, "reportId");
   if (value.state === "completed" && !hasReport) return false;
   if ((value.state === "claimed" || value.state === "launched" || value.state === "unknown-liveness" || value.state === "failed") && hasReport) return false;
@@ -315,9 +337,9 @@ export function createLedger(root: string, deps: RuntimeDeps): Ledger {
       for (const entry of all.entries) {
         if (entry.result.status !== "ok") return { outcome: entry.result.status === "corrupt" ? "corrupt" : "refused" };
         const other = entry.result.record;
-        const live = other.processOwnerPid !== undefined || ["claimed", "launched", "unknown-liveness"].includes(other.state);
-        if (live) running++;
-        if (other.taskKey === record.taskKey && (other.processOwnerPid !== undefined || ["claimed", "launched", "unknown-liveness", "completed"].includes(other.state))) {
+        const live = isLiveAttempt(other);
+        if (countsTowardCapacity(other)) running++;
+        if (other.taskKey === record.taskKey && ownsTask(other)) {
           return { outcome: "task-owned", record: other };
         }
         // Two live writers on overlapping paths would only be refused later, at integration. A completed attempt is not live:
@@ -380,7 +402,8 @@ export function createLedger(root: string, deps: RuntimeDeps): Ledger {
     if (current.status !== "ok") return { status: current.status };
     const next: LedgerRecord = { ...current.record };
     if (patch.state !== undefined) {
-      if (!STATES.includes(patch.state) || !TRANSITIONS[current.record.state].includes(patch.state)) return { status: "rejected" };
+      const allowed = current.record.runner === "coordinator" && current.record.state === "claimed" ? COORDINATOR_FROM_CLAIMED : TRANSITIONS[current.record.state];
+      if (!STATES.includes(patch.state) || !allowed.includes(patch.state)) return { status: "rejected" };
       next.state = patch.state;
     }
     if (patch.processOwnerPid !== undefined) {
@@ -394,10 +417,21 @@ export function createLedger(root: string, deps: RuntimeDeps): Ledger {
         next[field] = patch[field];
       }
     }
+    if (patch.mcpUnavailable !== undefined) {
+      if (!validServerIds(patch.mcpUnavailable)) return { status: "invalid" };
+      if (patch.state !== "failed" || current.record.mcpUnavailable !== undefined) return { status: "rejected" };
+      // Only servers the attempt was dispatched to need: a worker cannot exclude its vendor for a server it was never asked about.
+      const needs = current.record.needs;
+      if (needs === undefined || !patch.mcpUnavailable.every((server) => needs.includes(server))) return { status: "rejected" };
+      next.mcpUnavailable = patch.mcpUnavailable;
+    }
+    // A coordinator attempt settles straight from claimed, and only with its report.
+    const coordinatorSettle = current.record.runner === "coordinator" && current.record.state === "claimed" && next.state === "settled";
+    if (coordinatorSettle && patch.reportId === undefined) return { status: "rejected" };
     // Completion is a worker's word, not ours: only an update carrying that worker's reportId may complete an attempt.
     if (next.state === "completed" && current.record.state !== "completed" && patch.reportId === undefined) return { status: "rejected" };
     if (patch.reportId !== undefined) {
-      if (next.state !== "completed" || current.record.state === "completed") return { status: "rejected" };
+      if (!coordinatorSettle && (next.state !== "completed" || current.record.state === "completed")) return { status: "rejected" };
       next.reportId = patch.reportId;
     }
     if (!validateRecord(next)) return { status: "invalid" };

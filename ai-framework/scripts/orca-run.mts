@@ -1,11 +1,11 @@
 import { runDirect } from "./runtime/cli.mts";
 import { bunIsolationOptions, NODE_FLAGS } from "./runtime/entry.mts";
-import { collectReport, dispatchScope, dispatchWithRetries } from "./orca-dispatch.mts";
+import { collectReport, dispatchScope, dispatchWithRetries, finishCoordinatorAttempt } from "./orca-dispatch.mts";
 import type { Assignment, DispatchOptions, Placement, ScopeSpec } from "./orca-dispatch.mts";
 import { report as policyReport, VENDORS } from "./orca-policy.mts";
 import { report as preflightReport } from "./orca-preflight.mts";
 import { reconcile } from "./orca-reconcile.mts";
-import { RUN_ID_PATTERN, createLedger, validAuthorizedPaths } from "./orca-ledger.mts";
+import { RUN_ID_PATTERN, createLedger, isLiveAttempt, validAuthorizedPaths, validServerIds } from "./orca-ledger.mts";
 import { freeOpencodePort } from "./opencode-service.mts";
 import { decideStart } from "./orca-start.mts";
 import type { CheckSpec, ReconcileAttempt } from "./orca-reconcile.mts";
@@ -17,18 +17,22 @@ import type { RuntimeDeps, StatLike } from "./runtime/types.mts";
  * Thin CLI over the Orca vendor libraries: argument parsing, strict input validation, ONE library call, one JSON object.
  * The multi-agent switch and every launch, path, ledger and apply guard live in the libraries and are never repeated here.
  *
+ * Commands: status | dispatch | collect | reconcile | start | coordinator-done.
+ * Usage: coordinator-done --root <dir> --attempt <key> --outcome succeeded|failed (no --input).
+ *
  * Exit codes: 0 launched / integrated / ok; 3 normal workflow or refused (switch off, ineligible, a library or input guard
  * refused); 2 usage error; 1 internal error; 4 start blocked.
  */
 
-export const COMMANDS: readonly string[] = Object.freeze(["status", "dispatch", "collect", "reconcile", "start"]);
+export const COMMANDS: readonly string[] = Object.freeze(["status", "dispatch", "collect", "reconcile", "start", "coordinator-done"]);
+const OUTCOMES: readonly string[] = Object.freeze(["succeeded", "failed"]);
 const START_PHASES: readonly string[] = Object.freeze(["shape", "shape-lite", "critique", "plan", "build", "audit", "ship", "cooldown", "fix", "resume", "switch", "checkpoint"]);
 export const MAX_INPUT_BYTES = 64 * 1024;
 export const MAX_TIMEOUT_MS = 30 * 60 * 1000;
 export const EXIT = Object.freeze({ ok: 0, internal: 1, usage: 2, refused: 3, blocked: 4 });
 
 type Json = Record<string, unknown>;
-type Command = "status" | "dispatch" | "collect" | "reconcile" | "start";
+type Command = "status" | "dispatch" | "collect" | "reconcile" | "start" | "coordinator-done";
 
 let nodeDeps: RuntimeDeps | undefined;
 const defaultDeps = (): RuntimeDeps => (nodeDeps ??= createNodeDeps());
@@ -56,7 +60,7 @@ export function checkCatalog(deps: RuntimeDeps): Readonly<Record<string, CheckSp
   });
 }
 
-interface Parsed { command: Command; root: string; input?: string; checks: string[]; probe: boolean; vendor?: string; vendors?: string[]; phase?: string; argsText?: string }
+interface Parsed { command: Command; root: string; input?: string; checks: string[]; probe: boolean; vendor?: string; vendors?: string[]; phase?: string; argsText?: string; attempt?: string; outcome?: string }
 
 function parseArgs(argv: readonly string[]): Parsed {
   const command = argv[0];
@@ -70,7 +74,7 @@ function parseArgs(argv: readonly string[]): Parsed {
     if (flag === "--probe") {
       if (probe) throw usage("duplicate-flag");
       probe = true;
-    } else if (flag === "--root" || flag === "--input" || flag === "--vendor" || flag === "--check" || flag === "--phase" || flag === "--args-text") {
+    } else if (flag === "--root" || flag === "--input" || flag === "--vendor" || flag === "--check" || flag === "--phase" || flag === "--args-text" || flag === "--attempt" || flag === "--outcome") {
       const value = argv[++index];
       if (typeof value !== "string" || (flag !== "--args-text" && (value === "" || value.startsWith("--")))) throw usage("missing-value");
       if (flag === "--check") {
@@ -92,13 +96,22 @@ function parseArgs(argv: readonly string[]): Parsed {
   const root = values.get("--root");
   if (root === undefined) throw usage("missing-root");
   const input = values.get("--input");
-  const takesInput = command !== "status" && command !== "start";
+  const takesInput = command !== "status" && command !== "start" && command !== "coordinator-done";
   if (takesInput ? input === undefined : input !== undefined) throw usage(takesInput ? "missing-input" : "input-not-allowed");
   if (probe && command !== "status") throw usage("probe-only-for-status");
   if (command !== "status" && command !== "start" && vendors.length > 0) throw usage("vendor-only-for-status");
   if (checks.length > 0 && command !== "reconcile") throw usage("check-only-for-reconcile");
   const phase = values.get("--phase");
   const argsText = values.get("--args-text");
+  const attempt = values.get("--attempt");
+  const outcome = values.get("--outcome");
+  if (command === "coordinator-done") {
+    if (attempt === undefined) throw usage("missing-attempt");
+    if (outcome === undefined || !OUTCOMES.includes(outcome)) throw usage("invalid-outcome");
+    if (phase !== undefined || argsText !== undefined) throw usage("start-only-flag");
+    return { command, root, checks, probe, attempt, outcome };
+  }
+  if (attempt !== undefined || outcome !== undefined) throw usage("coordinator-done-only-flag");
   if (command === "start") {
     if (phase === undefined) throw usage("missing-phase");
     if (!START_PHASES.includes(phase)) throw usage("invalid-phase");
@@ -238,7 +251,7 @@ const optionalBool = (value: unknown, what: string): boolean | undefined => {
 };
 
 export function dispatchInput(input: Json): { base: Omit<DispatchOptions, "attemptId" | "root" | "deps"> & { runId?: string }; attemptId: string; timeoutMs: number; maxRetries?: number } {
-  const value = exactKeys(input, ["coordinator", "scope", "attemptId", "timeoutMs"], ["vendor", "assign", "placement", "maxRetries", "runId"], "dispatch", usage("dispatch"));
+  const value = exactKeys(input, ["coordinator", "scope", "attemptId", "timeoutMs"], ["vendor", "assign", "placement", "maxRetries", "runId", "needs"], "dispatch", usage("dispatch"));
   if (value.runId !== undefined && (typeof value.runId !== "string" || !RUN_ID_PATTERN.test(value.runId))) throw usage("dispatch");
   if ((value.vendor === undefined) === (value.assign === undefined)) throw bad("dispatch");
   let assign: Assignment | undefined;
@@ -250,6 +263,7 @@ export function dispatchInput(input: Json): { base: Omit<DispatchOptions, "attem
     assign = { role: raw.role, planIndex: raw.planIndex, ...(raw.reviewOf !== undefined ? { reviewOf: text(raw.reviewOf, "assign") } : {}),
       ...(raw.skip !== undefined ? { skip: textList(raw.skip, "assign") } : {}) };
   }
+  if (value.needs !== undefined && !validServerIds(value.needs)) throw usage("dispatch");
   const scope = exactKeys(value.scope, ["id", "target", "change", "constraints", "ownership", "acceptance", "authorizedPaths"], [], "scope");
   if (!validAuthorizedPaths(scope.authorizedPaths)) throw bad("authorizedPaths");
   const spec: ScopeSpec = { id: text(scope.id, "scope"), target: text(scope.target, "scope"), change: text(scope.change, "scope"),
@@ -266,7 +280,7 @@ export function dispatchInput(input: Json): { base: Omit<DispatchOptions, "attem
     maxRetries = value.maxRetries;
   }
   return { base: { coordinator: text(value.coordinator, "coordinator"), ...(assign ? { assign } : { vendor: text(value.vendor, "vendor") }), scope: spec, deadlineMs: 0, ...(placement ? { placement } : {}),
-    ...(value.runId !== undefined ? { runId: value.runId as string } : {}) },
+    ...(value.runId !== undefined ? { runId: value.runId as string } : {}), ...(value.needs !== undefined ? { needs: [...(value.needs as string[])] } : {}) },
     attemptId: text(value.attemptId, "attemptId"), timeoutMs: timeoutOf(value.timeoutMs), ...(maxRetries !== undefined ? { maxRetries } : {}) };
 }
 
@@ -297,8 +311,8 @@ function collectInput(input: Json): { attemptKey: string; message: Json } {
 /** Maps a library outcome to the exit code. Only a launched/resumed, accepted or integrated outcome is 0. */
 export function exitCodeFor(command: Command, outcome: Json): number {
   if (command === "start") return outcome.state === "blocked" ? EXIT.blocked : EXIT.ok;
-  if (command === "dispatch") return outcome.route === "launched" || outcome.route === "resume" ? EXIT.ok : EXIT.refused;
-  if (command === "collect") return outcome.accepted === true ? EXIT.ok : EXIT.refused;
+  if (command === "dispatch") return outcome.route === "launched" || outcome.route === "resume" || outcome.route === "coordinator" ? EXIT.ok : EXIT.refused;
+  if (command === "collect" || command === "coordinator-done") return outcome.accepted === true ? EXIT.ok : EXIT.refused;
   if (command === "reconcile") return outcome.status === "integrated" ? EXIT.ok : EXIT.refused;
   return EXIT.ok;
 }
@@ -315,7 +329,6 @@ function status(root: string, parsed: Parsed, deps: RuntimeDeps): Json {
     }])) };
 }
 
-const LIVE_STATES = ["claimed", "launched", "unknown-liveness"];
 /**
  * Free OpenCode's managed server port before the first OpenCode worker: a stale `opencode serve --service` from an
  * earlier session makes a new worker fail at agent readiness. Runs only for vendor `opencode`, with the switch on,
@@ -329,7 +342,7 @@ async function prepareOpencode(root: string, coordinator: string, vendor: string
   const listed = createLedger(root, deps).list();
   if (listed.status === "refused") return undefined;
   if (listed.entries.some(({ result }) => result.status !== "ok"
-    || (result.record.vendor === "opencode" && LIVE_STATES.includes(result.record.state)))) return undefined;
+    || (result.record.vendor === "opencode" && isLiveAttempt(result.record)))) return undefined;
   const port = await freeOpencodePort(deps);
   if (port.status !== "held" && port.status !== "foreign") return undefined;
   return { route: "blocked", reason: "opencode-port-held", humanAction: "stop the program holding OpenCode's service port, then dispatch again",
@@ -340,6 +353,10 @@ async function execute(parsed: Parsed, deps: RuntimeDeps): Promise<{ output: Jso
   const root = resolveRoot(parsed.root, deps);
   if (parsed.command === "start") {
     const output = { ...decideStart({ root, phase: parsed.phase as string, vendor: parsed.vendor as string, argsText: parsed.argsText, deps }) };
+    return { output, exit: exitCodeFor(parsed.command, output) };
+  }
+  if (parsed.command === "coordinator-done") {
+    const output: Json = { ...finishCoordinatorAttempt({ root, attemptKey: parsed.attempt as string, outcome: parsed.outcome as "succeeded" | "failed", deps }) };
     return { output, exit: exitCodeFor(parsed.command, output) };
   }
   if (parsed.command === "status") {
@@ -356,7 +373,10 @@ async function execute(parsed: Parsed, deps: RuntimeDeps): Promise<{ output: Jso
     // With a pool assignment the worker is not known until the ledger is read; free OpenCode's port only when that role's pool can pick it.
     const pools = policyReport(root, base.coordinator, deps).pools;
     const pool = base.assign && isPlain(pools) ? pools[base.assign.role] : undefined;
-    const refused = await prepareOpencode(root, base.coordinator, base.vendor ?? (Array.isArray(pool) && pool.includes("opencode") ? "opencode" : ""), deps);
+    // A `needs` dispatch never touches OpenCode's port: OpenCode cannot report `connected` (D1-A), so it never qualifies for an MCP
+    // scope, and stopping `opencode serve` before the access gate would only disturb a server some other session may be using.
+    const refused = base.needs !== undefined ? undefined
+      : await prepareOpencode(root, base.coordinator, base.vendor ?? (Array.isArray(pool) && pool.includes("opencode") ? "opencode" : ""), deps);
     if (refused) return { output: refused, exit: exitCodeFor(parsed.command, refused) };
     output = { ...(maxRetries !== undefined ? await dispatchWithRetries({ ...options, baseAttemptId: attemptId, maxRetries }) : await dispatchScope({ ...options, attemptId })) };
   } else if (parsed.command === "collect") {

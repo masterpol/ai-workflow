@@ -475,6 +475,39 @@ test("process environment wins over ai_workflow_env.json for the Orca switch", a
   assert.equal((result.json as Obj).enabled, true);
 });
 
+test("dispatch needs is an optional list of 1 to 8 distinct server ids; anything else is usage dispatch before any side effect", async (t: TestContext) => {
+  assert.deepEqual(parseDispatchInput(dispatchInput({ needs: ["docs", "db_1"] })).base.needs, ["docs", "db_1"]);
+  assert.equal(Object.hasOwn(parseDispatchInput(dispatchInput()).base, "needs"), false);
+  const f = fixture(t);
+  for (const needs of [[], ["docs", "docs"], ["Bad Id"], ["-x"], [1], "docs", null, Array.from({ length: 9 }, (_, i) => `s${i}`)]) {
+    const h = dispatching(f);
+    const result = await exec(["dispatch", "--root", f.root, "--input", writeInput(f.root, dispatchInput({ needs }))], h);
+    assert.deepEqual([result.code, result.json, spawned(h)], [2, { error: "usage", reason: "dispatch" }, 0], JSON.stringify(needs));
+  }
+  assert.equal(fs.existsSync(path.join(f.root, ".project/metrics")), false);
+});
+
+test("coordinator-done settles or fails only a claimed coordinator attempt; a worker, missing or finished one is refused (exit 3)", async (t: TestContext) => {
+  const f = fixture(t);
+  const ledger = createLedger(f.root, testDeps);
+  const claim = (id: string, runner?: string): string => {
+    const attemptKey = attemptKeyOf(id);
+    assert.equal(ledger.claim({ attemptKey, taskKey: taskKeyOf(id), vendor: "claude", state: "claimed", createdAt: 1, authorizedPaths: [`${id}.mjs`], ...(runner ? { runner } : {}) } as never).outcome, "claimed");
+    return attemptKey;
+  };
+  const done = (key: string, outcome: string) => exec(["coordinator-done", "--root", f.root, "--attempt", key, "--outcome", outcome], harness(f.env));
+  const ok = await done(claim("c1", "coordinator"), "succeeded");
+  assert.deepEqual([ok.code, ok.json.accepted, ok.json.state], [0, true, "settled"]);
+  const failed = await done(claim("c2", "coordinator"), "failed");
+  assert.deepEqual([failed.code, failed.json.accepted, failed.json.state], [0, true, "failed"]);
+  const again = await done(attemptKeyOf("c1"), "failed");
+  assert.deepEqual([again.code, again.json.reason], [3, "already-finished"]);
+  const worker = await done(claim("w1"), "failed");
+  assert.deepEqual([worker.code, worker.json.reason], [3, "not-a-coordinator-attempt"]);
+  const missing = await done(attemptKeyOf("nope"), "failed");
+  assert.deepEqual([missing.code, missing.json.accepted], [3, false]);
+});
+
 // ---- usage errors ----
 
 test("usage errors exit 2 with a JSON error and run nothing", async (t: TestContext) => {
@@ -505,6 +538,15 @@ test("usage errors exit 2 with a JSON error and run nothing", async (t: TestCont
     ["unknown vendor", ["status", ...root, "--vendor", "gpt"]],
     ["--vendor on dispatch", ["dispatch", ...root, "--input", "input.json", "--vendor", "codex"]],
     ["root that does not exist", ["status", "--root", path.join(f.root, "missing")]],
+    ["coordinator-done without --attempt", ["coordinator-done", ...root, "--outcome", "failed"]],
+    ["coordinator-done without --outcome", ["coordinator-done", ...root, "--attempt", "k1"]],
+    ["coordinator-done with an unknown outcome", ["coordinator-done", ...root, "--attempt", "k1", "--outcome", "done"]],
+    ["coordinator-done with a flag as the attempt", ["coordinator-done", ...root, "--attempt", "--outcome", "failed"]],
+    ["coordinator-done duplicate --attempt", ["coordinator-done", ...root, "--attempt", "k1", "--attempt", "k2", "--outcome", "failed"]],
+    ["coordinator-done duplicate --outcome", ["coordinator-done", ...root, "--attempt", "k1", "--outcome", "failed", "--outcome", "failed"]],
+    ["coordinator-done with --input", ["coordinator-done", ...root, "--attempt", "k1", "--outcome", "failed", "--input", "input.json"]],
+    ["--attempt on status", ["status", ...root, "--attempt", "k1"]],
+    ["--outcome on dispatch", ["dispatch", ...root, "--input", "input.json", "--outcome", "failed"]],
   ];
   for (const [label, argv] of cases) {
     const h = harness(f.env, { runSync: probeSync, run: startRun });
@@ -621,7 +663,8 @@ test("input shapes are validated strictly and unknown keys are refused", async (
 
 test("exit codes follow the outcome: launched/resume/accepted/integrated are 0, everything else 3", () => {
   assert.deepEqual(["off", "ready", "worker", "bypassed", "blocked"].map((state) => exitCodeFor("start", { state })), [0, 0, 0, 0, 4]);
-  assert.deepEqual(["launched", "resume", "normal", "blocked"].map((route) => exitCodeFor("dispatch", { route })), [0, 0, 3, 3]);
+  assert.deepEqual(["launched", "resume", "coordinator", "normal", "blocked"].map((route) => exitCodeFor("dispatch", { route })), [0, 0, 0, 3, 3]);
+  assert.deepEqual([true, false, undefined].map((accepted) => exitCodeFor("coordinator-done", { accepted })), [0, 3, 3]);
   assert.deepEqual([true, false, undefined].map((accepted) => exitCodeFor("collect", { accepted })), [0, 3, 3]);
   assert.deepEqual(["integrated", "refused", "normal", "rolled-back"].map((status) => exitCodeFor("reconcile", { status })), [0, 3, 3, 3]);
   assert.equal(exitCodeFor("status", {}), 0);
@@ -651,6 +694,8 @@ test("run directly, the file prints one JSON object and exits with the mapped co
   const run = (...args: string[]) => spawnSync(process.execPath, [...flags, file, ...args], { encoding: "utf8", env, timeout: 30000, cwd: f.root, windowsHide: true, shell: false });
   const usageRun = run("bogus");
   assert.deepEqual([usageRun.status, JSON.parse(usageRun.stdout)], [2, { error: "usage", reason: "unknown-command" }]);
+  assert.ok(cli.COMMANDS.includes("coordinator-done"));
+  assert.ok(fs.readFileSync(file, "utf8").includes("coordinator-done --root"), "the header usage line names coordinator-done");
   const off = run("status", "--root", f.root);
   assert.equal(off.status, 3);
   assert.equal(JSON.parse(off.stdout).enabled, false);
@@ -741,6 +786,18 @@ test("a stale opencode serve that survives stop and signals refuses the launch w
   assert.deepEqual(result.json.opencodePort, { status: "held", remaining: [{ pid: 4242, port: 49374 }] });
   assert.ok(ran(h, "opencode"), "opencode service stop ran first");
   assert.deepEqual(h.killed, [[4242, "SIGTERM"], [4242, "SIGKILL"]]);
+  assert.equal(h.calls.run.length, 0, "no worker was launched");
+});
+
+test("a needs dispatch never inspects or stops OpenCode's service, even when opencode is named", async (t: TestContext) => {
+  const f = fixture(t);
+  writeInput(f.root, { ...opencodeInput("oc1"), needs: ["docs"] });
+  const h = opencodeHarness(f, { pid: 4242, port: 49374 });
+  const result = await exec(["dispatch", "--root", f.root, "--input", "input.json"], h);
+  assert.deepEqual([result.code, result.json.route, (result.json.mcp as Obj | undefined)?.servers], [3, "blocked", ["docs"]], JSON.stringify(result.json));
+  assert.ok(!ran(h, "lsof"), "the port was not inspected");
+  assert.ok(!ran(h, "opencode"), "opencode service stop never ran");
+  assert.deepEqual(h.killed, []);
   assert.equal(h.calls.run.length, 0, "no worker was launched");
 });
 

@@ -25,6 +25,11 @@ A scope is an **independent, completable slice** — not a task list item. Each 
 | Subagent dispatchable? | yes/no with reasoning |
 | Dispatch model (if yes) | `fast` / `standard` / `deep` — this scope's own complexity, not `/plan`'s |
 
+For each scope, ask which of them need an MCP server. A scope that does records `needs: mcp:<id>, ...` (1 to 8 ids from
+`integrations.mcp` in `ai-workflow.toon`, checked against that list before the plan is approved) in the plan's scope table.
+Orca dispatch routes only by that field, so a scope that uses a server without declaring it can be handed to a vendor that
+lacks it.
+
 If a candidate "scope" can't ship without another's commits, it's not a scope — fold them. If a scope can be split, split it.
 
 ### 2. Define machine-checkable exit criteria per scope
