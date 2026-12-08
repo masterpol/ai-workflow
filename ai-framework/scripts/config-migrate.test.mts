@@ -986,3 +986,103 @@ test("routing: the legacy workflow-doctor.json value is carried and backed up; w
   assert.match(run.out + run.err, /workflow-doctor\.json: must be/);
   assert.equal(exists(broken, CONFIG_FILE), false);
 });
+
+// ---------------------------------------------------------------------------
+// 09b-manage-mcp S1: integrations.mcp is a built-in integration the migrator
+// emits and accepts; it is never classified as an unregistered slot (X7).
+// ---------------------------------------------------------------------------
+
+const MCP_TOON = [
+  "schemaVersion: 3",
+  "runtime:",
+  "  runner: node",
+  "integrations:",
+  "  orca:",
+  '    engine: ">=1.4.224"',
+  "    enabled: false",
+  "    multiAgent: false",
+  "    maxConcurrentWorkers: 3",
+  "    maxRetriesPerTask: 1",
+  "  mcp:",
+  "    servers:",
+  "      zulu:",
+  "        transport: http",
+  "        vendors[2]: claude-code,codex",
+  "        scope: user",
+  "        source: registry:demo-server@1.2.3",
+  "      alpha:",
+  "        transport: stdio",
+  "        vendors: all",
+  "        scope: project",
+  "        source: adopted",
+  "doctor:",
+  "  modelRouting: bundle",
+  "skills:",
+  "  modes:",
+  "    caveman: full",
+].join("\n");
+
+test("emitToon round trip: integrations.mcp re-emits in canonical form and reloads equal to the model", (t) => {
+  const source = tempFixture(deps, { [CONFIG_FILE]: MCP_TOON });
+  t.after(() => deps.fs.rmSync(source, { recursive: true, force: true }));
+  const loaded = loadConfig(source, deps);
+  assert.ok(!("status" in loaded) && loaded.problems.length === 0, JSON.stringify(loaded));
+  if ("status" in loaded) return;
+  assert.ok(loaded.model.integrations.mcp, "the typed mcp section is on the model");
+  const text = emitToon(loaded.model);
+  // Canonical order and indentation like the orca block: sorted server ids, then transport, vendors, scope, source.
+  const block = text.slice(text.indexOf("  mcp:"), text.indexOf("doctor:")).trimEnd();
+  assert.deepEqual(block.split("\n"), [
+    "  mcp:",
+    "    servers:",
+    "      alpha:",
+    "        transport: stdio",
+    "        vendors: all",
+    "        scope: project",
+    "        source: adopted",
+    "      zulu:",
+    "        transport: http",
+    "        vendors[2]: claude-code,codex",
+    "        scope: user",
+    "        source: registry:demo-server@1.2.3",
+  ]);
+  const reloaded = tempFixture(deps, { [CONFIG_FILE]: text });
+  t.after(() => deps.fs.rmSync(reloaded, { recursive: true, force: true }));
+  const back = loadConfig(reloaded, deps);
+  assert.ok(!("status" in back) && back.problems.length === 0, JSON.stringify(back));
+  if ("status" in back) return;
+  assert.deepEqual(back.model.integrations.mcp, loaded.model.integrations.mcp, "round trip: mcp equal to the model");
+  assert.equal(emitToon(back.model), text, "canonical bytes are idempotent");
+});
+
+test("emitToon refuses an mcp source value outside the strict grammar", (t) => {
+  const root = tempFixture(deps, { [CONFIG_FILE]: MCP_TOON });
+  t.after(() => deps.fs.rmSync(root, { recursive: true, force: true }));
+  const loaded = loadConfig(root, deps);
+  assert.ok(!("status" in loaded));
+  if ("status" in loaded) return;
+  const model = structuredClone(loaded.model);
+  model.integrations.mcp!.servers.zulu!.source = "registry:bad name@1.0.0";
+  assert.throws(() => emitToon(model), /cannot be written as a TOON token/);
+  const clean = structuredClone(loaded.model);
+  delete clean.integrations.mcp!.servers.zulu!.source;
+  assert.match(emitToon(clean), /source: adopted/, "a well-formed source still emits");
+});
+
+test("b2 an mcp section in an existing TOON is a built-in integration, never an unregistered slot", (t) => {
+  const root = project(t);
+  migrate(root, { apply: true, force: false }, deps);
+  const withMcp = read(root, CONFIG_FILE).replace("\ndoctor:", "\n  mcp:\n    servers:\n      demo:\n        transport: stdio\n        vendors: all\ndoctor:");
+  deps.fs.writeFileSync(toonPath(root), withMcp);
+  const plain = migrate(root, { apply: true, force: false }, deps);
+  assert.equal(plain.exitCode, 1);
+  assert.match(plain.results[0].reason ?? "", /valid ai-workflow\.toon already exists and differs/, "the mcp section classifies the file as valid, just differing");
+  assert.doesNotMatch(plain.results.map((item) => item.reason ?? "").join(";"), /unregistered slot|unknown integration/, "mcp is no longer an unknown integration slot (X7)");
+  const forced = migrate(root, { apply: true, force: true }, deps);
+  assert.equal(forced.exitCode, 0, JSON.stringify(forced.results));
+  const backup = forced.results.find((item) => item.action === "backup" && item.path === CONFIG_FILE && item.status === "applied");
+  assert.equal(read(root, backup?.reason ?? ""), withMcp, "the hand-written mcp bytes survive in the backup");
+  assert.doesNotMatch(read(root, CONFIG_FILE), /mcp:/, "the migrator's own built model has no mcp section to write");
+  const loaded = loadConfig(root, deps);
+  assert.ok(!("status" in loaded) && loaded.problems.length === 0);
+});

@@ -1,6 +1,7 @@
 # Pitch: 10-mcp-aware-routing
 
-**Date**: 2026-12-07  •  **Appetite**: big-batch (part B; depends on `09a-mcp-access-check` shipping first)
+**Date**: 2026-12-07, updated 2026-12-08  •  **Appetite**: big-batch (depends on `09a-mcp-access-check`, shipped as 2.67.0, and on
+`09b-manage-mcp` track A1, which moves the server list into `ai-workflow.toon`; build after A1 ships)
 **Stack**: backend (Orca dispatch scripts), workflow docs and skills
 
 ## Problem
@@ -20,14 +21,17 @@ of going to a vendor that can do the work.
 - [issues/a-failed-stage-of-any-type-is-not-positive-proof] — applies: `unknown` access is not access.
 - [decisions/opencode-agent-id-comes-from-the-installed-agent-list] — similar shape: decide from what is
   installed and observed, not from what the policy hopes.
+- [issues/a-vendor-status-command-is-not-a-read-only-probe] (09a) — vendor status commands have side effects or report less
+  than they seem: Codex `auth_status` means stored credentials, not a connection; OpenCode's list disagrees with its config.
 
 ## Solution sketch (breadboard, NOT wireframe)
 
 **Places**
 
-1. `plan.md` scope template — new optional field `needs: mcp:<server-id>, ...` per scope.
-2. `orca-dispatch.mts` — `resolveAssignment` filters the role pool by `.project/mcp/access.json`
-   (from part A).
+1. `plan.md` scope template — new optional field `needs: mcp:<server-id>, ...` per scope. Server ids must exist in the
+   coordinator's `ai-workflow.toon` `integrations.mcp.servers` (09b A1); an unknown id stops the dispatch.
+2. `orca-dispatch.mts` — `resolveAssignment` filters the role pool by `.project/mcp/access.json` (09a), read on the
+   coordinator's checkout and passed to dispatch; workers never read the toon or `access.json` themselves.
 3. `/plan` and `/build` playbooks — `/plan` asks which scopes need an MCP; `/build` reruns
    `mcp.mts check` when access data is stale before dispatching those scopes.
 4. `orca-vendors.md`, `harnesses.md` — document the rule.
@@ -54,6 +58,17 @@ access.
 **Resolved here** (with answer):
 - No qualifying worker → coordinator if it has access, otherwise stop and ask; no silent fallback.
 - Access `unknown` or `needs-approval` → treated as no access for routing.
+- Server ids come from the coordinator's toon: `ai-workflow.toon` is Git-ignored and Orca worktrees do not get it (09b
+  critique X4), so the coordinator resolves ids and access before dispatch.
+- Refreshing one vendor is safe: since 09b A1 S2, `check --vendor <id>` replaces only that vendor's rows in `access.json`
+  (09b critique X2). The file has one `checkedAt`, the time of the last `check` run.
+
+**Open, must be decided at this pitch's shaping** (from 09a finding 7 and 09b critique X3):
+- Under the current contract only Claude Code can report `connected`. A healthy Codex server is `unknown`
+  (`vendor-reports-config-only`), OpenCode is `unknown` (its list disagrees with its config), Cursor is unverified. With
+  "`unknown` is not access", every MCP scope would route to a Claude worker or the coordinator. Options: accept that; find a
+  Codex command that really connects (none found in 09a); or add an opt-in state such as "authenticated, unverified" that
+  routing may use only with the owner's per-project consent.
 
 **Pushed to /plan as risk** (with named owner):
 - Orca workers run in other worktrees and processes: a project server in `.mcp.json` reaches a worker
@@ -67,14 +82,15 @@ access.
 
 ## No-gos (this pitch)
 
-- ✗ Installing or editing MCP configs (`09b-manage-mcp` owns that).
+- ✗ Installing or editing MCP configs or the toon's MCP list (`09b-manage-mcp` owns that).
 - ✗ Inferring MCP needs from task text; scopes declare them.
 - ✗ Changing load balancing beyond the access filter.
 
 ## Critique findings (auto-populated by /critique for big-batch + AI scopes)
 
-(Not run yet: runs before this pitch's own bet, after `09a-mcp-access-check` ships, because its inputs
-come from part A.)
+(Not run yet: runs before this pitch's own bet, after `09b-manage-mcp` track A1 ships, because its inputs come from 09a and
+A1. Inputs already known: 09b critique X3, X4, X9 in `../09b-manage-mcp/critique-reports/crosspitch.md`. Shared files with
+09b: `mcp.mts`, `integrations/mcp.md`, `shipped-files.txt`, `relations.toon`, `CHANGELOG.md`, `VERSION`.)
 
 ## Bet decision
 

@@ -12,8 +12,10 @@ ai-workflow.toon
 # Eval runs and cache are local instance data; the dataset specs stay tracked.
 .project/evals/runs/
 .project/evals/.cache/
-# Machine-local MCP access results. The registry stays tracked.
+# Machine-local MCP data: access results, and the ownership ledger and rollback journal of /manage-mcp (09b).
 .project/mcp/access.json
+.project/mcp/managed.json
+.project/mcp/journal.json
 # /state output; the README scaffold stays tracked so a fresh clone passes the doctor scaffold check.
 .project/reports/*
 !.project/reports/README.md

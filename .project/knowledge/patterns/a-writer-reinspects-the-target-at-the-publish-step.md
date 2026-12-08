@@ -48,3 +48,11 @@ fallback that looked up the destination before its other rechecks. The checklist
 project root down; compare a "version" (device, inode, size, mtime), not identity alone; record the temp file's stat right after
 writing and require that version at publish; look up the destination last, right before rename. Limit: an edit within one
 file-system time tick with the same size is invisible to stat.
+
+## Applied again: the toon `integrations.mcp` block writer (2026-12-08, 09b-manage-mcp track A1)
+
+Two audit cycles added three items to the checklist. Record the temp file's identity (device, inode) right after `open`, before
+any write: a write that fails half way otherwise leaves a temp file the writer cannot prove it made; if even that `fstat` fails,
+remove only an empty single-link regular file. Clean up only when the file under the temp name is still the one created and, once
+written, still holds what was written. Copy the destination's permission bits to the temp file, and compare the mode at the
+publish recheck as well, or a `chmod` made during the write is undone. See [[edit-one-block-of-an-owner-edited-file]].

@@ -20,39 +20,18 @@ import * as docsLinks from "./docs-links.mts";
 import { HOOK_EVENTS, HOOK_START, LEGACY_HOOK_EVENTS, hasRawHook, hooksDir } from "./graphify.mts";
 import { CONSOLIDATION_COMMAND, MAX_TEMPLATE_BYTES, legacyInventory, readProjectBytes, readProjectText } from "./consolidation-migrate.mts";
 import { isBundleSetup } from "./entry-import.mts";
-import { ACCESS_PATH, MAX_ACCESS_BYTES, expectedVendors, projectVendors, readRegistry as readMcpRegistry } from "./mcp.mts";
-import { FIX_TEMPLATES, SERVER_NAME, readGuarded } from "./mcp-vendors.mts";
-import type { ProbeReason, ProbeState } from "./mcp-vendors.mts";
+import { ACCESS_PATH, LEGACY_MIGRATE_HINT, MAX_ACCESS_BYTES, expectedVendors, isAccessCheckedAt, isAccessHomes, isMcpAccessRow, projectVendors, readRegistry as readMcpRegistry } from "./mcp.mts";
+import { readGuarded } from "./mcp-vendors.mts";
+import type { ProbeState } from "./mcp-vendors.mts";
 
 import type { RuntimeDeps } from "./runtime/types.mts";
 
 const TS_PARSE_SCRIPT = 'const m=require("module"),fs=require("fs");if(typeof m.stripTypeScriptTypes!=="function")process.exit(3);m.stripTypeScriptTypes(fs.readFileSync(process.argv[1],"utf8"));';
 const MCP_REFRESH = "run node ai-framework/scripts/mcp.mts check";
 const DAY_MS = 24 * 60 * 60 * 1000;
-const MCP_HOME_LABELS = ["CLAUDE_CONFIG_DIR", "CODEX_HOME", "XDG_CONFIG_HOME", "HOME"];
-const MCP_PROBE_REASONS: readonly ProbeReason[] = [
-  "cli-missing", "vendor-cli-missing", "probe-failed", "probe-timeout", "probe-signal",
-  "probe-output-overflow", "probe-exit", "unrecognised-output", "probe-not-listed",
-  "vendor-reports-config-only", "vendor-list-disagrees", "disabled",
-];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isMcpAccessRow(value: unknown, counts: Record<ProbeState, number>): value is { server: string; vendor: string; probe: { state: ProbeState } } {
-  if (!isRecord(value)) return false;
-  const { server, vendor, declared, probe, fix } = value;
-  if (typeof server !== "string" || !SERVER_NAME.test(server) || typeof vendor !== "string" || !SERVER_NAME.test(vendor)) return false;
-  if (declared !== null) {
-    if (!isRecord(declared)) return false;
-    if (declared.state === "declared") {
-      if (!["project", "user", "local", "both"].includes(declared.scope as string)) return false;
-    } else if ((declared.state !== "not-declared" && declared.state !== "config-unreadable") || declared.scope !== null) return false;
-  }
-  return isRecord(probe) && typeof probe.state === "string" && Object.hasOwn(counts, probe.state)
-    && (probe.reason === null || MCP_PROBE_REASONS.includes(probe.reason as ProbeReason))
-    && (fix === null || (typeof fix === "string" && Object.hasOwn(FIX_TEMPLATES, fix)));
 }
 
 /** Runs with isolated invocation state and injected host operations. */
@@ -1065,7 +1044,9 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
     const name = "MCP access";
     const registry = readMcpRegistry(root, deps);
     if (registry.status === "absent") {
-      record("info", name, "no MCP registry (.project/mcp/); no servers expected");
+      // A readable legacy registry file means 09a data is still on disk; it is never read as the list.
+      if (registry.legacy === true) record("warn", name, LEGACY_MIGRATE_HINT);
+      else record("info", name, `no MCP registry in ${CONFIG_FILE} (integrations.mcp); no servers expected`);
       return;
     }
     if (registry.status === "registry-unreadable") {
@@ -1098,19 +1079,16 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
       return;
     }
     const { checkedAt, homes, results } = data;
-    const timestamp = typeof checkedAt === "string" ? Date.parse(checkedAt) : NaN;
     const counts: Record<ProbeState, number> = {
       connected: 0, "needs-auth": 0, "needs-approval": 0, failed: 0,
       unsupported: 0, "not-declared": 0, unknown: 0,
     };
-    if (typeof checkedAt !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(checkedAt)
-      || !Number.isFinite(timestamp) || new Date(timestamp).toISOString().slice(0, 19) !== checkedAt.slice(0, 19)
-      || !isRecord(homes) || !Object.entries(homes).every(([vendor, label]) => SERVER_NAME.test(vendor)
-        && (label === null || MCP_HOME_LABELS.includes(label as string)))
-      || !Array.isArray(results) || !results.every((row) => isMcpAccessRow(row, counts))) {
+    // Shared with the `--vendor` merge in mcp.mts, so the snapshot it writes is always the one accepted here.
+    if (!isAccessCheckedAt(checkedAt) || !isAccessHomes(homes) || !Array.isArray(results) || !results.every((row) => isMcpAccessRow(row))) {
       record("warn", name, "access-invalid");
       return;
     }
+    const timestamp = Date.parse(checkedAt);
 
     const ageDays = (deps.clock.now() - timestamp) / DAY_MS;
     if (ageDays > 7) {

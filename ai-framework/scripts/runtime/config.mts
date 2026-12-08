@@ -10,7 +10,7 @@ export interface ConfigModel {
     runtime: { runner: "bun" | "node" };
     doctor: { modelRouting: string };
     skills: { modes: { caveman: "lite" | "full" | "ultra" | "wenyan-lite" | "wenyan-full" | "wenyan-ultra" | "off" } };
-    integrations: { orca: OrcaIntegration } & Record<string, Record<string, unknown>>;
+    integrations: { orca: OrcaIntegration; mcp?: McpIntegration } & Record<string, Record<string, unknown>>;
     models?: ModelsConfig;
 }
 
@@ -35,6 +35,33 @@ export interface OrcaIntegration {
     maxConcurrentWorkers: number;
     maxRetriesPerTask: number;
     coordinators?: Record<string, OrcaCoordinator>;
+}
+
+/**
+ * 09a's MCP transports (`ai-framework/scripts/mcp.mts` TRANSPORTS), duplicated here because the
+ * closed config schema never imports a script module (that would pull its CLI and probe code into
+ * every `loadConfig` caller); a test pins the two lists equal.
+ */
+export const MCP_TRANSPORTS = ["stdio", "http", "sse"] as const;
+export type McpTransport = (typeof MCP_TRANSPORTS)[number];
+
+/**
+ * One `integrations.mcp.servers.<id>` entry (pitch 09b-manage-mcp). Like 09a's registry it holds
+ * names only: no command, URL, args, env or header field exists in the schema, so none can be
+ * stored in the config file.
+ */
+export interface McpServer {
+    transport: McpTransport;
+    /** `"all"` (every vendor discovered in the project) or a non-empty list of vendor ids. */
+    vendors: "all" | string[];
+    scope?: "project" | "user" | "local";
+    /** `"adopted"` (a live vendor entry adopted by the skill) or `registry:<name>@<version>`. */
+    source?: string;
+}
+
+/** The built-in `integrations.mcp` section: at most `MAX_MCP_SERVERS` servers. */
+export interface McpIntegration {
+    servers: Record<string, McpServer>;
 }
 
 export type Problem = { code: string; text: string; line?: number; column?: number };
@@ -65,6 +92,12 @@ export const errorCodes = {
     regexpBacktracking: "REGEXP-BACKTRACKING",
     orchestrationWorkersIncomplete: "ORCHESTRATION-WORKERS-INCOMPLETE",
     validationType: "VALIDATION-TYPE",
+    mcpServerIdInvalid: "CONFIG-MCP-SERVER-ID-INVALID",
+    mcpTransportInvalid: "CONFIG-MCP-TRANSPORT-INVALID",
+    mcpVendorsInvalid: "CONFIG-MCP-VENDORS-INVALID",
+    mcpScopeInvalid: "CONFIG-MCP-SCOPE-INVALID",
+    mcpSourceInvalid: "CONFIG-MCP-SOURCE-INVALID",
+    mcpServersOverLimit: "CONFIG-MCP-SERVERS-OVER-LIMIT",
 } as const;
 
 let nodeDeps: RuntimeDeps | undefined;
@@ -80,6 +113,17 @@ const MODEL_EFFORT_VALUES = new Set(["low", "medium", "high", "xhigh"]);
 
 const ORCA_KEYS = new Set(["engine", "enabled", "multiAgent", "maxConcurrentWorkers", "maxRetriesPerTask", "coordinators"]);
 const COORDINATOR_KEYS = new Set(["workers", "roles"]);
+const MCP_KEYS = new Set(["servers"]);
+const MCP_SERVER_KEYS = new Set(["transport", "vendors", "scope", "source"]);
+const MCP_SCOPES = new Set(["project", "user", "local"]);
+/** Allow-list for `integrations.mcp` server ids; equals 09a's `SERVER_NAME` (mcp-vendors.mts) — a test pins the two grammars equal. */
+export const MCP_SERVER_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+/** Vendor ids in `integrations.mcp.servers.<id>.vendors`, mirroring 09a's vendor-id grammar. */
+const MCP_VENDOR_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/** `integrations.mcp.servers.<id>.source`: `"adopted"`, or a public-registry name and version under a strict grammar (no spaces, quotes, commas or control characters). */
+export const MCP_SOURCE = /^registry:[a-z0-9][a-z0-9._-]{0,63}@\d{1,5}\.\d{1,5}\.\d{1,5}$/;
+/** Server cap: at this limit a full-size section stays well under `MAX_CONFIG_BYTES` (pitch X6). */
+export const MAX_MCP_SERVERS = 64;
 
 const integrationValidators = new Map<string, ValidatorFn>();
 // Engine validators receive the value of `integrations.<key>.engine` (e.g. key "orca" gets the Orca engine version string).
@@ -535,6 +579,73 @@ function validateOrca(raw: Record<string, unknown>, problems: Problem[]): OrcaIn
     return orca;
 }
 
+/**
+ * Built-in validator for `integrations.mcp` (09b's MCP server list), run from `validateIntegrations`
+ * like `validateOrca`: every `loadConfig`/`inspectConfig` caller accepts the section with zero
+ * problems, with nothing registered through `registerIntegrationValidator`. The TOON parser already
+ * refuses forbidden keys on every line, so the forbidden-key re-check here is defense in depth for
+ * direct callers — also why this function is exported: that guard is unreachable through
+ * `loadConfig` and could not be tested otherwise.
+ */
+export function validateMcp(raw: Record<string, unknown>, problems: Problem[]): McpIntegration | undefined {
+    const base = "integrations.mcp";
+    for (const key of Object.keys(raw)) {
+        if (!MCP_KEYS.has(key)) problems.push(problem(errorCodes.parserUnrecognized, `unknown key "${key}" in ${base}`));
+    }
+    if (raw.servers === undefined) {
+        problems.push(problem(errorCodes.validationType, `${base}.servers is required`));
+        return undefined;
+    }
+    if (!isRecord(raw.servers)) {
+        problems.push(problem(errorCodes.validationType, `${base}.servers must be an object`));
+        return undefined;
+    }
+    const ids = Object.keys(raw.servers);
+    if (ids.length > MAX_MCP_SERVERS) {
+        problems.push(problem(errorCodes.mcpServersOverLimit, `${base}.servers lists ${ids.length} servers; at most ${MAX_MCP_SERVERS} are allowed so the file stays under the ${MAX_CONFIG_BYTES}-byte config limit`));
+    }
+    const servers: Record<string, McpServer> = {};
+    for (const [id, serverRaw] of Object.entries(raw.servers)) {
+        // A refused id is never echoed: only an id that passed the allow-list is safe to print.
+        if (FORBIDDEN_KEYS.has(id) || !MCP_SERVER_ID.test(id)) {
+            problems.push(problem(errorCodes.mcpServerIdInvalid, `${base}.servers has a server id that must match ${MCP_SERVER_ID} and must not be a forbidden key`));
+            continue;
+        }
+        const entryBase = `${base}.servers.${id}`;
+        if (!isRecord(serverRaw)) {
+            problems.push(problem(errorCodes.validationType, `${entryBase} must be an object`));
+            continue;
+        }
+        // 09a's registry schema refuses an entry with any extra key outright (no command, URL, args, env or header field exists).
+        let extraKey = false;
+        for (const key of Object.keys(serverRaw)) {
+            if (!MCP_SERVER_KEYS.has(key)) {
+                problems.push(problem(errorCodes.parserUnrecognized, `unknown key "${key}" in ${entryBase}`));
+                extraKey = true;
+            }
+        }
+        const transport = serverRaw.transport;
+        const transportOk = typeof transport === "string" && (MCP_TRANSPORTS as readonly string[]).includes(transport);
+        if (!transportOk) problems.push(problem(errorCodes.mcpTransportInvalid, `${entryBase}.transport must be one of ${MCP_TRANSPORTS.join(", ")}`));
+        const vendors = serverRaw.vendors;
+        const vendorsOk = vendors === "all"
+            || (Array.isArray(vendors) && vendors.length > 0 && vendors.every((item) => typeof item === "string" && MCP_VENDOR_ID.test(item)));
+        if (!vendorsOk) problems.push(problem(errorCodes.mcpVendorsInvalid, `${entryBase}.vendors must be "all" or a non-empty list of vendor ids matching ${MCP_VENDOR_ID}`));
+        if (extraKey || !transportOk || !vendorsOk) continue;
+        const server: McpServer = { transport: transport as McpTransport, vendors: vendors === "all" ? "all" : [...new Set(vendors as string[])] };
+        if (serverRaw.scope !== undefined) {
+            if (typeof serverRaw.scope === "string" && MCP_SCOPES.has(serverRaw.scope)) server.scope = serverRaw.scope;
+            else problems.push(problem(errorCodes.mcpScopeInvalid, `${entryBase}.scope must be one of ${[...MCP_SCOPES].join(", ")}`));
+        }
+        if (serverRaw.source !== undefined) {
+            if (serverRaw.source === "adopted" || (typeof serverRaw.source === "string" && MCP_SOURCE.test(serverRaw.source))) server.source = serverRaw.source;
+            else problems.push(problem(errorCodes.mcpSourceInvalid, `${entryBase}.source must be "adopted" or registry:<name>@<version>`));
+        }
+        servers[id] = server;
+    }
+    return { servers };
+}
+
 function validateIntegrations(raw: unknown, problems: Problem[]): ConfigModel["integrations"] | undefined {
     // No `integrations` section means no integration is configured: Orca stays off and the normal flow runs.
     if (raw === undefined) return { orca: defaultOrca() };
@@ -544,22 +655,26 @@ function validateIntegrations(raw: unknown, problems: Problem[]): ConfigModel["i
     }
     const others: Record<string, Record<string, unknown>> = {};
     let orca: OrcaIntegration | undefined;
+    let mcp: McpIntegration | undefined;
     for (const [name, entry] of Object.entries(raw)) {
         if (!isRecord(entry)) {
             problems.push(problem(errorCodes.validationType, `integrations.${name} must be an object`));
             continue;
         }
-        // The built-in `orca` validator always runs; a registered validator for the same key adds to it.
+        // The built-in `orca` and `mcp` validators always run; a registered validator for the same key adds to it.
         if (name === "orca") orca = validateOrca(entry, problems);
+        if (name === "mcp") mcp = validateMcp(entry, problems);
         const validator = integrationValidators.get(name);
         if (validator) {
             runValidator("integration", validator, name, entry, problems);
-        } else if (name !== "orca") {
+        } else if (name !== "orca" && name !== "mcp") {
             problems.push(problem(errorCodes.parserUnrecognized, `unknown integration "${name}"`));
         }
-        if (name !== "orca") others[name] = entry;
+        if (name !== "orca" && name !== "mcp") others[name] = entry;
     }
-    return { ...others, orca: orca ?? defaultOrca() };
+    const integrations: ConfigModel["integrations"] = { ...others, orca: orca ?? defaultOrca() };
+    if (mcp !== undefined) integrations.mcp = mcp;
+    return integrations;
 }
 
 function validateModels(raw: unknown, problems: Problem[]): ModelsConfig | undefined {
@@ -710,4 +825,211 @@ export function inspectConfig(root: string, deps: RuntimeDeps = defaultDeps()): 
         return refused(errorCodes.loadConfigRefused, `config has ${result.problems.length} problem(s); first: ${result.problems[0].text}`);
     }
     return result.model;
+}
+
+// ---- integrations.mcp block writer (pitch 09b-manage-mcp, track A1 S3) ----
+
+export const mcpWriteCodes = {
+    sourceInvalid: "CONFIG-MCP-WRITE-SOURCE-INVALID",
+    blockNoncanonical: "CONFIG-MCP-WRITE-BLOCK-NONCANONICAL",
+    lineEndingsMixed: "CONFIG-MCP-WRITE-LINE-ENDINGS-MIXED",
+    candidateInvalid: "CONFIG-MCP-WRITE-CANDIDATE-INVALID",
+    oversize: "CONFIG-MCP-WRITE-OVERSIZE",
+    changed: "CONFIG-MCP-WRITE-CHANGED",
+    configMissing: "CONFIG-MCP-WRITE-CONFIG-MISSING",
+    ioError: "CONFIG-MCP-WRITE-IO",
+} as const;
+
+/**
+ * The canonical TOON lines of an `integrations.mcp` section: server ids sorted, then `transport`,
+ * `vendors`, `scope`, `source` in that order. Shared by `config-migrate` and the block writer, so
+ * equal sections always produce equal bytes. Values must have passed `validateMcp`.
+ */
+export function mcpBlockLines(mcp: McpIntegration): string[] {
+    const problems: Problem[] = [];
+    const checked = validateMcp({ servers: mcp.servers } as Record<string, unknown>, problems);
+    if (!checked || problems.length) throw new Error("integrations.mcp section is invalid and cannot be written");
+    // Rendered from the validated copy, so duplicates it drops never reach the file and equal sections give equal bytes.
+    const servers = checked.servers;
+    const lines = ["  mcp:"];
+    const ids = Object.keys(servers).sort();
+    if (!ids.length) return [...lines, "    servers: {}"];
+    lines.push("    servers:");
+    for (const id of ids) {
+        const server = servers[id];
+        lines.push(`      ${id}:`, `        transport: ${server.transport}`);
+        lines.push(server.vendors === "all" ? "        vendors: all" : `        vendors[${server.vendors.length}]: ${server.vendors.join(",")}`);
+        if (server.scope !== undefined) lines.push(`        scope: ${server.scope}`);
+        if (server.source !== undefined) lines.push(`        source: ${server.source}`);
+    }
+    return lines;
+}
+
+function validateText(text: string): { model: ConfigModel; problems: Problem[] } | Refusal {
+    if (text.charCodeAt(0) === 0xFEFF) return refused(errorCodes.schemaVersionUnknown, "config starts with a byte order mark");
+    const parsed = parseToon(text);
+    if ("status" in parsed) return parsed;
+    return validateConfig(parsed.root, parsed.problems);
+}
+
+/** Key-sorted JSON, so two models compare equal regardless of key order. */
+function stableJson(value: unknown): string {
+    if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
+    if (value !== null && typeof value === "object") {
+        return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${stableJson((value as Record<string, unknown>)[key])}`).join(",")}}`;
+    }
+    return JSON.stringify(value);
+}
+
+function withoutMcp(model: ConfigModel): unknown {
+    const { mcp: _mcp, ...integrations } = model.integrations;
+    return { ...model, integrations };
+}
+
+const isBlank = (line: string): boolean => line.trim() === "" || line.trimStart().startsWith("#");
+const indentOf = (line: string): number => line.length - line.trimStart().length;
+
+/**
+ * Replaces or inserts the `integrations.mcp` block in `text` and returns the new text; every
+ * other line keeps its bytes. An existing block must be exactly the canonical rendering of what it
+ * holds (no comments or hand formatting inside it), otherwise the edit is refused rather than
+ * dropping what the owner wrote there.
+ */
+export function patchMcpBlock(text: string, mcp: McpIntegration, current: McpIntegration | undefined): { text: string } | Refusal {
+    const crlf = text.includes("\r\n");
+    if (crlf && /\r(?!\n)|(?<!\r)\n/.test(text)) return refused(mcpWriteCodes.lineEndingsMixed, "config mixes line endings");
+    const eol = crlf ? "\r\n" : "\n";
+    const endsWithEol = text.length === 0 || text.endsWith(eol);
+    const lines = text.length === 0 ? [] : text.split(eol);
+    if (endsWithEol && lines.length) lines.pop();
+    const block = mcpBlockLines(mcp);
+    const top = lines.findIndex((line) => indentOf(line) === 0 && /^integrations:\s*$/.test(line));
+    if (top === -1) {
+        const next = [...lines, "integrations:", ...block];
+        return { text: next.join(eol) + eol };
+    }
+    let end = top + 1;
+    while (end < lines.length && (isBlank(lines[end]) || indentOf(lines[end]) > 0)) end++;
+    while (end > top + 1 && isBlank(lines[end - 1])) end--;
+    const header = lines.findIndex((line, index) => index > top && index < end && indentOf(line) === 2 && /^ {2}mcp:\s*$/.test(line));
+    if (header === -1) {
+        const next = [...lines.slice(0, end), ...block, ...lines.slice(end)];
+        return { text: next.join(eol) + (endsWithEol ? eol : "") };
+    }
+    let stop = header + 1;
+    while (stop < end && (isBlank(lines[stop]) || indentOf(lines[stop]) > 2)) stop++;
+    while (stop > header + 1 && isBlank(lines[stop - 1])) stop--;
+    const existing = lines.slice(header, stop);
+    if (current === undefined || existing.join("\n") !== mcpBlockLines(current).join("\n")) {
+        return refused(mcpWriteCodes.blockNoncanonical, "the integrations.mcp block is not in canonical form; edit it by hand or remove it first");
+    }
+    const next = [...lines.slice(0, header), ...block, ...lines.slice(stop)];
+    return { text: next.join(eol) + (endsWithEol ? eol : "") };
+}
+
+const isSameVersion = (left: StatLike, right: StatLike): boolean =>
+    left.dev === right.dev && left.ino === right.ino && left.size === right.size && left.mtimeMs === right.mtimeMs;
+
+function lstatOrNull(file: string, deps: RuntimeDeps): StatLike | null {
+    try { return deps.fs.lstatSync(file); } catch (error) {
+        if (errorCode(error) === "ENOENT") return null;
+        throw error;
+    }
+}
+
+export type McpWriteResult = { status: "written" | "unchanged"; text: string } | Refusal;
+
+/**
+ * Writes `mcp` as the toon's `integrations.mcp` section. A missing toon is refused: it needs the
+ * required `runtime`, `doctor` and `skills` sections, which `config-migrate` creates. Under the config lock; the source must load with zero
+ * problems; the candidate must load with zero problems, differ from the source only in
+ * `integrations.mcp`, and stay under `MAX_CONFIG_BYTES`. The toon, its temp file and the project
+ * root are version-checked (identity, size, mtime) just before publishing; the toon keeps its
+ * permission bits. `dryRun` returns the candidate without writing.
+ */
+export function writeMcpSection(root: string, mcp: McpIntegration, deps: RuntimeDeps = defaultDeps(), options: { dryRun?: boolean } = {}): McpWriteResult {
+    const { fs, path } = deps;
+    let base: string;
+    try { base = fs.realpathSync(root); } catch { return refused(mcpWriteCodes.ioError, "project root cannot be resolved"); }
+    const target = path.join(base, CONFIG_FILE);
+    const lock = options.dryRun ? { release: (): void => {} } : oexLock(target, deps);
+    if ("refused" in lock) return lock.refused;
+    let temp: string | null = null;
+    let created: StatLike | null = null;
+    let written: StatLike | null = null;
+    try {
+        const rootStat = fs.lstatSync(base);
+        let before: StatLike | null;
+        try { before = lstatOrNull(target, deps); } catch { return refused(mcpWriteCodes.ioError, "config cannot be inspected"); }
+        let source = "";
+        let current: McpIntegration | undefined;
+        let sourceModel: ConfigModel | undefined;
+        if (before === null) return refused(mcpWriteCodes.configMissing, "ai-workflow.toon does not exist; create it with node ai-framework/scripts/config-migrate.mts --apply");
+        {
+            const location = inspectPath(base, deps);
+            if ("status" in location) return location;
+            const read = readBoundedFile(location, deps);
+            if ("status" in read) return read;
+            source = read.text;
+            const loaded = validateText(source);
+            if ("status" in loaded || loaded.problems.length) return refused(mcpWriteCodes.sourceInvalid, "ai-workflow.toon must load without problems before its MCP section is written");
+            sourceModel = loaded.model;
+            current = loaded.model.integrations.mcp;
+            before = location.stat;
+        }
+        const patched = patchMcpBlock(source, mcp, current);
+        if ("status" in patched) return patched;
+        if (new TextEncoder().encode(patched.text).length > MAX_CONFIG_BYTES) return refused(mcpWriteCodes.oversize, `config would exceed ${MAX_CONFIG_BYTES} bytes`);
+        const candidate = validateText(patched.text);
+        const wanted = validateMcp({ servers: mcp.servers } as Record<string, unknown>, []);
+        if ("status" in candidate || candidate.problems.length || stableJson(candidate.model.integrations.mcp) !== stableJson(wanted)
+            || (sourceModel !== undefined && stableJson(withoutMcp(candidate.model)) !== stableJson(withoutMcp(sourceModel)))) {
+            return refused(mcpWriteCodes.candidateInvalid, "the edited config does not load to the intended MCP section");
+        }
+        if (patched.text === source) return { status: "unchanged", text: patched.text };
+        if (options.dryRun) return { status: "written", text: patched.text };
+        temp = path.join(base, `.${CONFIG_FILE}.${deps.crypto.randomUUID().replace(/-/g, "")}.tmp`);
+        const handle = fs.openSync(temp, "wx", 0o600);
+        try {
+            // Identity first: a write that fails half way still leaves a temp file this run can prove it created and remove.
+            try { created = fs.fstatSync(handle); } catch (error) {
+                // No identity to prove: only the empty, single-link file `wx` just made is removed.
+                const now = lstatOrNull(temp, deps);
+                if (now !== null && now.isFile() && now.nlink === 1 && now.size === 0) fs.unlinkSync(temp);
+                throw error;
+            }
+            fs.fchmodSync(handle, before.mode & 0o777);
+            fs.writeFileSync(handle, patched.text);
+            written = fs.fstatSync(handle);
+            fs.fsyncSync(handle);
+        } finally { fs.closeSync(handle); }
+        const recheck = (): boolean => {
+            const rootNow = lstatOrNull(base, deps);
+            const tempNow = lstatOrNull(temp as string, deps);
+            return rootNow !== null && rootNow.isDirectory() && rootNow.dev === rootStat.dev && rootNow.ino === rootStat.ino
+                && tempNow !== null && tempNow.isFile() && isSameVersion(tempNow, written as StatLike);
+        };
+        if (!recheck()) return refused(mcpWriteCodes.changed, "the project or the temporary file changed during the write");
+        const after = lstatOrNull(target, deps);
+        // The mode is compared too: the temp copied it, so a chmod during the write would otherwise be undone.
+        if (after === null || after.isSymbolicLink() || !after.isFile() || !isSameVersion(before, after) || after.mode !== before.mode) {
+            return refused(mcpWriteCodes.changed, "ai-workflow.toon changed during the write");
+        }
+        fs.renameSync(temp, target);
+        temp = null;
+        return { status: "written", text: patched.text };
+    } catch (error) {
+        return refused(mcpWriteCodes.ioError, `config write failed: ${String(errorCode(error) ?? "error")}`);
+    } finally {
+        if (temp !== null && created !== null) {
+            try {
+                const now = lstatOrNull(temp, deps);
+                // Ours only while it is the file this run created and, once written, still holds exactly what was written.
+                const ours = now !== null && now.isFile() && now.dev === created.dev && now.ino === created.ino
+                    && (written === null || isSameVersion(now, written));
+                if (ours) fs.unlinkSync(temp);
+            } catch { /* best effort; the outcome is already decided */ }
+        }
+        lock.release();
+    }
 }

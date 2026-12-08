@@ -717,10 +717,12 @@ const mcpRegistryPath = ".project/mcp/registry.json";
 const mcpAccessPath = ".project/mcp/access.json";
 const mcpNow = "2026-01-10T12:00:00.000Z";
 const mcpRefresh = "run node ai-framework/scripts/mcp.mts check";
+const mcpMigrate = "legacy .project/mcp/registry.json is no longer read; run node ai-framework/scripts/mcp.mts migrate";
 
+/** Writes `ids` as the toon's `integrations.mcp.servers` (stdio, all vendors), like the old registry helper. */
 function registerMcp(root: string, ...ids: string[]): void {
-  const servers = ids.map((id) => ({ id, transport: "stdio", vendors: "all" }));
-  write(root, mcpRegistryPath, JSON.stringify({ schemaVersion: 1, servers }));
+  const lines = ids.flatMap((id) => [`      ${id}:`, "        transport: stdio", "        vendors: all"]);
+  write(root, "ai-workflow.toon", toonFixtureText().replace("doctor:", `  mcp:\n    servers:\n${lines.join("\n")}\ndoctor:`));
   discoverMcpVendors(root);
 }
 
@@ -745,7 +747,7 @@ async function mcpAccessCheck(root: string, capture = injected(root)): Promise<{
 
 test("doctor MCP access: absent directory or registry is informational", async (t) => {
   const root = fixture(t);
-  const expected = { name: "MCP access", status: "info", detail: "no MCP registry (.project/mcp/); no servers expected" };
+  const expected = { name: "MCP access", status: "info", detail: "no MCP registry in ai-workflow.toon (integrations.mcp); no servers expected" };
   assert.deepEqual((await mcpAccessCheck(root)).item, expected);
   fs.mkdirSync(path.dirname(path.join(root, mcpRegistryPath)), { recursive: true });
   assert.deepEqual((await mcpAccessCheck(root)).item, expected);
@@ -774,18 +776,53 @@ test("doctor MCP access: data older than seven days warns with its age", async (
   assert.equal(item?.detail, `access results are 8 days old; ${mcpRefresh}`);
 });
 
-test("doctor MCP access: unreadable registry reports only its stable code", async (t) => {
+test("doctor MCP access: an unreadable toon reports only its stable code", async (t) => {
   const root = fixture(t);
   registerMcp(root, "docs");
   const capture = injected(root);
-  const registry = path.join(fs.realpathSync(root), mcpRegistryPath);
+  const toon = path.join(fs.realpathSync(root), "ai-workflow.toon");
   const lstat = capture.deps.fs.lstatSync;
   capture.deps.fs = { ...capture.deps.fs, lstatSync: (target) => {
-    if (target === registry) throw Object.assign(new Error(`denied: ${target}`), { code: "EACCES" });
+    if (target === toon) throw Object.assign(new Error(`denied: ${target}`), { code: "EACCES" });
     return lstat(target);
   } };
   const { item } = await mcpAccessCheck(root, capture);
-  assert.deepEqual(item, { name: "MCP access", status: "warn", detail: "registry-unreadable (unreadable)" });
+  assert.deepEqual(item, { name: "MCP access", status: "warn", detail: "registry-unreadable (CONFIG-LOAD-REFUSED)" });
+});
+
+test("doctor MCP access: an invalid toon warns with its config code and never its text", async (t) => {
+  const root = fixture(t);
+  const withMcp = (serverLines: string): string => toonFixtureText().replace("doctor:", `  mcp:\n    servers:\n${serverLines}doctor:`);
+  for (const [content, code] of [
+    [`${toonFixtureText()}\nnot toon: vendor text line`, "PARSER-UNRECOGNIZED"],
+    [toonFixtureText({ schemaVersion: 2 }), "CONFIG-SCHEMA-VERSION-UNKNOWN"],
+    [withMcp("      docs:\n        transport: websocket\n        vendors: all\n"), "CONFIG-MCP-TRANSPORT-INVALID"],
+  ] as [string, string][]) {
+    write(root, "ai-workflow.toon", content);
+    assert.deepEqual((await mcpAccessCheck(root)).item, { name: "MCP access", status: "warn", detail: `registry-unreadable (${code})` }, code);
+  }
+});
+
+test("doctor MCP access: a legacy registry.json with no toon MCP section warns to migrate", async (t) => {
+  const legacy = JSON.stringify({ schemaVersion: 1, servers: [{ id: "docs", transport: "stdio", vendors: "all" }] });
+  const warn = { name: "MCP access", status: "warn", detail: mcpMigrate };
+  // No toon at all.
+  const bare = fixture(t);
+  write(bare, mcpRegistryPath, legacy);
+  assert.deepEqual((await mcpAccessCheck(bare)).item, warn);
+  // A toon without integrations.mcp.
+  const sectionless = fixture(t);
+  write(sectionless, mcpRegistryPath, legacy);
+  write(sectionless, "ai-workflow.toon", toonFixtureText());
+  assert.deepEqual((await mcpAccessCheck(sectionless)).item, warn);
+  // A toon with integrations.mcp is the list; the legacy file stops mattering (it survives migrate by design).
+  const migrated = fixture(t);
+  registerMcp(migrated, "docs");
+  write(migrated, mcpRegistryPath, JSON.stringify({ schemaVersion: 1, servers: [{ id: "old", transport: "stdio", vendors: "all" }] }));
+  storeMcpAccess(migrated, [mcpResult("docs"), mcpResult("docs", "connected", "claude-code")]);
+  const { item } = await mcpAccessCheck(migrated);
+  assert.equal(item?.status, "pass");
+  assert.equal(item?.detail, "1 servers (connected=2, needs-auth=0, needs-approval=0, failed=0, unsupported=0, not-declared=0, unknown=0)");
 });
 
 test("doctor MCP access: a missing registry server is named", async (t) => {
@@ -803,14 +840,14 @@ test("doctor MCP access: every expected server and vendor pair needs its own row
   // The shape a `check --vendor codex` leaves behind.
   storeMcpAccess(root, [mcpResult("docs")]);
   assert.deepEqual((await mcpAccessCheck(root)).item, { name: "MCP access", status: "warn", detail: `no access results for docs/claude-code; ${mcpRefresh}` });
-  write(root, mcpRegistryPath, JSON.stringify({ schemaVersion: 1, servers: [{ id: "docs", transport: "stdio", vendors: ["codex", "cursor"] }] }));
+  write(root, "ai-workflow.toon", toonFixtureText().replace("doctor:", "  mcp:\n    servers:\n      docs:\n        transport: stdio\n        vendors[2]: codex,cursor\ndoctor:"));
   assert.equal((await mcpAccessCheck(root)).item?.detail, `no access results for docs/cursor; ${mcpRefresh}`);
 });
 
 test("doctor MCP access: counts only the expected pairs, once each", async (t) => {
   const root = fixture(t);
   discoverMcpVendors(root);
-  write(root, mcpRegistryPath, JSON.stringify({ schemaVersion: 1, servers: [{ id: "docs", transport: "stdio", vendors: ["codex"] }] }));
+  write(root, "ai-workflow.toon", toonFixtureText().replace("doctor:", "  mcp:\n    servers:\n      docs:\n        transport: stdio\n        vendors[1]: codex\ndoctor:"));
   // A cached Claude row from before the registry narrowed docs to Codex, and a repeated Codex row.
   storeMcpAccess(root, [mcpResult("docs", "unknown"), mcpResult("docs", "connected", "claude-code"), mcpResult("docs", "connected")]);
   assert.equal((await mcpAccessCheck(root)).item?.detail,

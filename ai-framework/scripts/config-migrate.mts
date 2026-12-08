@@ -1,6 +1,6 @@
 import { validatePolicy } from "./orca-policy.mts";
 import { runDirect } from "./runtime/cli.mts";
-import { CONFIG_FILE, errorCodes, inspectPath, loadConfig, oexLock, readBoundedFile, wxRename } from "./runtime/config.mts";
+import { CONFIG_FILE, errorCodes, inspectPath, loadConfig, oexLock, readBoundedFile, wxRename, mcpBlockLines } from "./runtime/config.mts";
 import type { ConfigModel, OrcaCoordinator, OrcaIntegration } from "./runtime/config.mts";
 import { workflowInvocation } from "./runtime/entry.mts";
 import type { EntryMigration } from "./runtime/migrate.mts";
@@ -286,8 +286,8 @@ function scalar(value: string): string {
 
 /** Pure and deterministic: equal models always produce equal bytes (the idempotency contract). */
 export function emitToon(model: ConfigModel): string {
-  const { orca, ...others } = model.integrations;
-  if (Object.keys(others).length) throw new Error("integrations other than orca are not written by the migrator");
+  const { orca, mcp, ...others } = model.integrations;
+  if (Object.keys(others).length) throw new Error("integrations other than orca and mcp are not written by the migrator");
   const lines: string[] = [
     "schemaVersion: 3",
     "runtime:", `  runner: ${scalar(model.runtime.runner)}`,
@@ -312,6 +312,11 @@ export function emitToon(model: ConfigModel): string {
         lines.push(Array.isArray(target) ? `          ${scalar(role)}[${target.length}]: ${target.map(scalar).join(",")}` : `          ${scalar(role)}: ${scalar(target)}`);
       }
     }
+  }
+  if (mcp !== undefined) {
+    // The shared renderer validates every value; any refusal is the migrator's one token error.
+    try { lines.push(...mcpBlockLines(mcp)); }
+    catch { throw new MigrateError("a value cannot be written as a TOON token"); }
   }
   lines.push("doctor:", `  modelRouting: ${scalar(model.doctor.modelRouting)}`, "skills:", "  modes:", `    caveman: ${scalar(model.skills.modes.caveman)}`, modelsToon(model.models));
   return `${lines.join("\n")}\n`;

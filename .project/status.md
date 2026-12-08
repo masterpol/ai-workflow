@@ -6,8 +6,8 @@
 | Pitch | Hill | Phase | Appetite | Last touched |
 |-------|------|-------|----------|--------------|
 | 06-workflow-v3-rollout | shaped; amended 2026-10-21 | shape | small-batch | 2026-10-21 |
-| 09b-manage-mcp | track A1 planned; awaiting approval | plan | epic (3 tracks) | 2026-12-07 |
-| 10-mcp-aware-routing | shaped; ready for critique and bet (09a shipped) | shape | big-batch | 2026-12-07 |
+| 09b-manage-mcp | A1 shipped (2.68.0); A2 and B to plan | plan | epic (3 tracks) | 2026-12-08 |
+| 10-mcp-aware-routing | shaped; ready for critique and bet (09b A1 shipped) | shape | big-batch | 2026-12-07 |
 
 Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 by impact and dependencies):
 - **00** package-less-ship-verification: shipped 2026-11-25 (v2.57.0); other numbers unchanged.
@@ -29,6 +29,7 @@ Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 
 ## Recent ships (last 5)
 | Pitch | Shipped | Notes |
 |-------|---------|-------|
+| manage-mcp track A1 (09b) | 2026-12-08 | v2.68.0. MCP server list moves into `ai-workflow.toon` (`integrations.mcp`); readers moved; `mcp.mts migrate` edits only that block; `check --vendor` keeps other vendors' rows; writer hardened over 2 audit cycles (cycle-2 fixes not independently reviewed). See `pitches/09b-manage-mcp/SHIPPED-A1.md` and `runs/2026-12-08-09b-manage-mcp-a1.md` |
 | mcp-access-check (09a) | 2026-12-08 | v2.67.0. MCP registry, offline `list`, live per-vendor `check` into Git-ignored `access.json`, offline doctor check; writer and parsers hardened over 3 audit cycles (cycle-3 fixes not independently reviewed). See `pitches/09a-mcp-access-check/SHIPPED.md` and `runs/2026-12-08-09a-mcp-access-check.md` |
 | archify-local-library (07) | 2026-12-08 | v2.66.0. add-skill appends skill-package ignore rules in its transaction; doctor checks them; shared skill transaction hardened over 3 audit cycles (cycle-3 fixes not independently reviewed). See `pitches/07-archify-local-library/SHIPPED.md` and `runs/2026-12-08-07-archify-local-library.md` |
 | fix-installed-project-tests | 2026-11-30 | v2.65.1. Six installed-project tests fixed; Orca collect accepts an object payload (1.4.253 not reproduced). Preflight test no longer checks project-owned skills or rules. See `pitches/fix-installed-project-tests/SHIPPED.md` and `runs/2026-11-30-fix-installed-project-tests.md` |
@@ -46,5 +47,5 @@ Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 
 ## /cooldown reviewed 2026-10-21 (forced; 5 ships since; due now, no decision pre-approved; consolidation shipped)
 Forced report: `runs/cooldown-2026-10-21-forced.md` (promoted C5, C8 rules; closed C4, C9 as already codified; bundled C6, C7 as candidate pitches). Earlier: `runs/cooldown-2026-10-21.md`. Corrected the stale October 8 counter: nine completed pitches followed the preserved October 17 review. C4–C9 decided; C1–C3 and the October 17 candidates approved 2026-10-22 (C1 closed as already implemented; C2, C3 and the 10-17 bundles are candidate pitches; C6, C7 are pitch drafts). No promotions, archives, revivals or backlog bundles applied; individual approval required.
 
-## /cooldown due now (23 releases since the 2026-10-23 forced cooldown; the 08 study released no version)
+## /cooldown due now (24 releases since the 2026-10-23 forced cooldown; the 08 study released no version)
 Review first: "For /cooldown: sync and doctor on untrusted projects" in the backlog (sync, preview included, runs project code).

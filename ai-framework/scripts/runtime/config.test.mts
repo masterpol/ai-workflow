@@ -1,11 +1,15 @@
 import { describe, test } from "node:test";
 import assert from "node:assert";
-import { loadConfig, inspectConfig, errorCodes, MAX_CONFIG_BYTES, inspectPath, oexLock, wxRename, registerIntegrationValidator, registerEngineValidator, registerCoordinatorValidator } from "./config.mts";
-import { createTestDeps, memoryFs, memoryToonFs, runScript, tempFixture, toonFixtureText } from "./test-helpers.mts";
+import { loadConfig, inspectConfig, errorCodes, MAX_CONFIG_BYTES, inspectPath, oexLock, wxRename, registerIntegrationValidator, registerEngineValidator, registerCoordinatorValidator, MAX_MCP_SERVERS, MCP_SERVER_ID, MCP_TRANSPORTS, validateMcp } from "./config.mts";
+import type { Problem } from "./config.mts";
+import { createTestDeps, memoryFs, memoryToonFs, runScript, tempFixture, toonFixtureText, copyTree, spawnSync } from "./test-helpers.mts";
+import { NODE_FLAGS } from "./entry.mts";
+import { SERVER_NAME } from "../mcp-vendors.mts";
 import type { FsDeps, RuntimeDeps, StatLike } from "./types.mts";
 const testDeps = createTestDeps();
 const fs = testDeps.fs;
 const path = testDeps.path;
+const RUNTIME_FLAGS = process.versions.bun ? [] : NODE_FLAGS;
 
 /*
 mutant-7-parserPrototypePollution-nestedKey
@@ -1024,4 +1028,210 @@ test("doctor.modelRouting accepts bundle and project and rejects anything else",
     const bad = loadText(toonFixtureText().replace("modelRouting: project", "modelRouting: everything"));
     assert.ok(!("status" in bad));
     assert.ok(bad.problems.some((item) => /doctor\.modelRouting must be 'bundle' or 'project'/.test(item.text)), JSON.stringify(bad.problems));
+});
+
+// ---------------------------------------------------------------------------
+// integrations.mcp (09b-manage-mcp S1): the built-in MCP server list. The
+// validator runs inside validateIntegrations like validateOrca, so every
+// loadConfig/inspectConfig caller accepts the section with zero problems.
+// ---------------------------------------------------------------------------
+
+/** Inserts an `integrations.mcp.servers` block (mcp at 2, servers at 4, ids at 6, fields at 8) before `doctor:`. */
+function mcpToon(serverLines: string, base: string = toonFixtureText()): string {
+    return base.replace("doctor:", `  mcp:\n    servers:\n${serverLines}doctor:`);
+}
+
+const serverLines = (id: string, fields: string[]): string => [`      ${id}:`, ...fields.map((line) => `        ${line}`)].join("\n") + "\n";
+const DEMO_LINES = serverLines("demo", ["transport: stdio", "vendors: all"]);
+
+test("integrations.mcp: full, minimal and empty sections load into the typed model with zero problems", () => {
+    const full = loadAny(mcpToon([
+        serverLines("demo", ["transport: http", "vendors[2]: claude-code,codex", "scope: user", "source: registry:demo-server@1.2.3"]),
+        serverLines("search", ["transport: sse", "vendors: all", "scope: local", "source: adopted"]),
+    ].join("")));
+    assert.ok(!("status" in full));
+    assert.deepEqual(full.problems, [], JSON.stringify(full.problems));
+    assert.equal(full.model.schemaVersion, 3, "the mcp section does not bump schemaVersion");
+    assert.deepEqual(full.model.integrations.mcp, {
+        servers: {
+            demo: { transport: "http", vendors: ["claude-code", "codex"], scope: "user", source: "registry:demo-server@1.2.3" },
+            search: { transport: "sse", vendors: "all", scope: "local", source: "adopted" },
+        },
+    });
+    // A repeated vendor id normalizes like 09a's registry reader.
+    const deduped = loadAny(mcpToon(serverLines("demo", ["transport: stdio", "vendors[3]: claude-code,codex,claude-code"])));
+    assert.deepEqual(deduped.problems, []);
+    assert.deepEqual(deduped.model.integrations.mcp?.servers.demo, { transport: "stdio", vendors: ["claude-code", "codex"] });
+    // `servers: {}` is the canonical zero-server form; a single-character id is allowed.
+    const empty = loadAny(toonFixtureText().replace("doctor:", "  mcp:\n    servers: {}\ndoctor:"));
+    assert.deepEqual(empty.problems, []);
+    assert.deepEqual(empty.model.integrations.mcp, { servers: {} });
+    const one = loadAny(mcpToon(serverLines("x", ["transport: stdio", "vendors: all"])));
+    assert.deepEqual(one.problems, []);
+    assert.deepEqual(one.model.integrations.mcp?.servers.x, { transport: "stdio", vendors: "all" });
+});
+
+test("integrations.mcp: each invalid form reports its stable problem code", () => {
+    // [lines, code, message pattern, whether the refused server reaches the model]
+    const cases: Array<[string, string, RegExp, boolean]> = [
+        [serverLines("demo", ["transport: websocket", "vendors: all"]), errorCodes.mcpTransportInvalid, /transport must be one of stdio, http, sse/, false],
+        [serverLines("demo", ["vendors: all"]), errorCodes.mcpTransportInvalid, /transport must be one of stdio, http, sse/, false],
+        [serverLines("demo", ["transport: 7", "vendors: all"]), errorCodes.mcpTransportInvalid, /transport must be one of stdio, http, sse/, false],
+        [serverLines("demo", ["transport: stdio", "vendors: none"]), errorCodes.mcpVendorsInvalid, /vendors must be "all" or a non-empty list of vendor ids/, false],
+        [serverLines("demo", ["transport: stdio", "vendors[0]:"]), errorCodes.mcpVendorsInvalid, /vendors must be "all" or a non-empty list of vendor ids/, false],
+        [serverLines("demo", ["transport: stdio", "vendors[2]: claude-code,NotVendor"]), errorCodes.mcpVendorsInvalid, /vendors must be "all" or a non-empty list of vendor ids/, false],
+        [serverLines("demo", ["transport: stdio", "vendors: all", "command: npx -y demo"]), errorCodes.parserUnrecognized, /unknown key "command" in integrations\.mcp\.servers\.demo/, false],
+        [serverLines("demo", ["transport: stdio", "vendors: all", "scope: global"]), errorCodes.mcpScopeInvalid, /scope must be one of project, user, local/, true],
+        [serverLines("demo", ["transport: stdio", "vendors: all", "source: unknown"]), errorCodes.mcpSourceInvalid, /source must be "adopted" or registry:<name>@<version>/, true],
+        [serverLines("demo", ["transport: stdio", "vendors: all", "source: registry:demo@1.0"]), errorCodes.mcpSourceInvalid, /source must be "adopted" or registry:<name>@<version>/, true],
+        [`      BAD_ID:\n        transport: stdio\n        vendors: all\n`, errorCodes.mcpServerIdInvalid, /server id that must match/, false],
+        [`      ${"s".repeat(65)}:\n        transport: stdio\n        vendors: all\n`, errorCodes.mcpServerIdInvalid, /server id that must match/, false],
+    ];
+    for (const [lines, code, pattern, kept] of cases) {
+        const result = loadAny(mcpToon(lines));
+        assert.ok(!("status" in result), lines);
+        assertProblemCode(result.problems, code);
+        assert.ok(result.problems.some((item) => pattern.test(item.text)), `${lines}: ${JSON.stringify(result.problems)}`);
+        assert.equal(result.problems.length, 1, `${lines}: exactly the one problem`);
+        if (kept) {
+            // A refused optional field is dropped; the valid required fields stay on the (refused) model.
+            assert.deepEqual(result.model.integrations.mcp?.servers.demo, { transport: "stdio", vendors: "all" }, lines);
+        } else {
+            assert.equal(Object.hasOwn(result.model.integrations.mcp?.servers ?? {}, "demo"), false, `${lines}: an invalid id, required field or extra key never reaches the model`);
+        }
+    }
+    // Structural forms.
+    const structural: Array<[string, string, RegExp]> = [
+        ["", errorCodes.validationType, /integrations\.mcp\.servers is required/],
+        ["    servers: 7\n", errorCodes.validationType, /integrations\.mcp\.servers must be an object/],
+        ["    servers:\n      demo: 7\n", errorCodes.validationType, /integrations\.mcp\.servers\.demo must be an object/],
+    ];
+    for (const [lines, code, pattern] of structural) {
+        const result = loadAny(toonFixtureText().replace("doctor:", `  mcp:\n${lines}doctor:`));
+        assert.ok(!("status" in result), lines);
+        assertProblemCode(result.problems, code);
+        assert.ok(result.problems.some((item) => pattern.test(item.text)), `${lines}: ${JSON.stringify(result.problems)}`);
+    }
+    const unknownKey = loadAny(toonFixtureText().replace("doctor:", "  mcp:\n    verbose: true\n    servers: {}\ndoctor:"));
+    assertProblemCode(unknownKey.problems, errorCodes.parserUnrecognized);
+    assert.ok(unknownKey.problems.some((item) => /unknown key "verbose" in integrations\.mcp/.test(item.text)));
+});
+
+test("integrations.mcp: forbidden server ids are refused and never reach the model", () => {
+    // Through loadConfig the TOON parser refuses the key on the line itself.
+    for (const id of ["constructor", "prototype", "__proto__"]) {
+        const result = loadAny(mcpToon(`      ${id}:\n        transport: stdio\n        vendors: all\n${DEMO_LINES}`));
+        assert.ok(!("status" in result), id);
+        assertProblemCode(result.problems, errorCodes.parserPrototypePollution);
+        const servers = result.model.integrations.mcp?.servers ?? {};
+        assert.equal(Object.hasOwn(servers, id), false, `${id}: never an own key of the model's servers record`);
+        assert.deepEqual(servers.demo, { transport: "stdio", vendors: "all" });
+    }
+    // validateMcp re-checks forbidden ids for direct callers (unreachable through the parser, hence the export).
+    const raw = JSON.parse('{"servers":{"constructor":{"transport":"stdio","vendors":"all"},"prototype":{"transport":"stdio","vendors":"all"},"__proto__":{"transport":"stdio","vendors":"all"},"demo":{"transport":"stdio","vendors":"all"}}}');
+    const problems: Problem[] = [];
+    const mcp = validateMcp(raw, problems);
+    assert.equal(problems.filter((item) => item.code === errorCodes.mcpServerIdInvalid).length, 3);
+    assert.equal(problems.every((item) => !/constructor|prototype|__proto__/.test(item.text)), true, "a refused id is never echoed");
+    assert.deepEqual(mcp?.servers, { demo: { transport: "stdio", vendors: "all" } });
+});
+
+test("integrations.mcp: at most 64 servers, and a 64-server toon stays under MAX_CONFIG_BYTES", () => {
+    const block = (count: number): string => Array.from({ length: count }, (_, index) => serverLines(`srv-${String(index).padStart(2, "0")}`, [
+        "transport: stdio",
+        "vendors[2]: claude-code,codex",
+        "scope: project",
+        `source: registry:demo-server@1.0.${index % 10}`,
+    ])).join("");
+    const atLimit = loadAny(mcpToon(block(MAX_MCP_SERVERS)));
+    assert.ok(!("status" in atLimit));
+    assert.deepEqual(atLimit.problems, [], "exactly 64 servers are allowed");
+    assert.equal(Object.keys(atLimit.model.integrations.mcp?.servers ?? {}).length, MAX_MCP_SERVERS);
+    const toon = mcpToon(block(MAX_MCP_SERVERS));
+    assert.ok(Buffer.byteLength(toon) <= MAX_CONFIG_BYTES, `a 64-server toon stays under the config byte cap (X6): ${Buffer.byteLength(toon)} bytes`);
+    const over = loadAny(mcpToon(block(MAX_MCP_SERVERS + 1)));
+    assert.ok(!("status" in over));
+    assertProblemCode(over.problems, errorCodes.mcpServersOverLimit);
+    assert.match(over.problems.find((item) => item.code === errorCodes.mcpServersOverLimit)?.text ?? "", /lists 65 servers; at most 64/);
+});
+
+test("integrations.mcp leaves schemaVersion at 3 and an existing toon without mcp unchanged", () => {
+    const withMcp = loadAny(mcpToon(DEMO_LINES));
+    assert.equal(withMcp.model.schemaVersion, 3);
+    const old = refusal(loadAny(mcpToon(DEMO_LINES, toonFixtureText({ schemaVersion: 2 }))));
+    assert.equal(old.code, errorCodes.schemaVersionUnknown);
+    for (const text of [BASELINE_TOON, ROLES_BASELINE_TOON, toonFixtureText()]) {
+        const result = loadAny(text);
+        assert.ok(!("status" in result));
+        assert.deepEqual(result.problems, [], "a toon without mcp loads exactly as before");
+        assert.equal(result.model.integrations.mcp, undefined);
+        assert.equal("mcp" in result.model.integrations, false, "the mcp key is absent, not defaulted");
+    }
+});
+
+test("a registered validator for mcp adds to the built-in one and receives the raw entry", () => {
+    const seen: unknown[] = [];
+    registerIntegrationValidator("mcp", (_key, value) => { seen.push(value); return null; });
+    try {
+        const result = loadAny(mcpToon(serverLines("demo", ["transport: websocket", "vendors: all"])));
+        assert.ok(!("status" in result));
+        assertProblemCode(result.problems, errorCodes.mcpTransportInvalid);
+        assert.deepEqual((seen[0] as { servers: Record<string, unknown> }).servers.demo, { transport: "websocket", vendors: "all" }, "the registered validator sees the raw entry, not the typed model");
+        assert.deepEqual(result.model.integrations.mcp, { servers: {} }, "the invalid server still never reaches the model");
+    } finally {
+        registerIntegrationValidator("mcp", () => null);
+    }
+});
+
+test("mcp: the duplicated transport enum and server-id grammar stay pinned to 09a's modules", () => {
+    const mcpSource = fs.readFileSync(path.join(import.meta.dirname, "../mcp.mts"), "utf8");
+    const transports = /const TRANSPORTS = \[([^\]]*)\] as const;/.exec(mcpSource);
+    assert.ok(transports, "mcp.mts still declares its TRANSPORTS enum");
+    const listed = transports![1].split(",").map((item) => item.trim().replace(/^"|"$/g, "")).filter(Boolean);
+    assert.deepEqual(listed, [...MCP_TRANSPORTS], "config.mts's copy of the 09a transports must not drift");
+    assert.equal(MCP_SERVER_ID.source, SERVER_NAME.source, "the server-id allow-list equals 09a's SERVER_NAME");
+    assert.equal(MCP_SERVER_ID.flags, SERVER_NAME.flags);
+});
+
+test("R7 cross-reader: doctor, skill-defaults and config-migrate accept a toon holding integrations.mcp", (t) => {
+    const directory = fs.mkdtempSync(path.join(testDeps.os.tmpdir(), "config-mcp-reader-"));
+    t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+    const root = path.join(directory, "project");
+    const skip = new Set([".git", "node_modules", "metrics", ".DS_Store", "credentials.json", "settings.local.json", "ai-workflow.toon", "ai-workflow.toon.lock"]);
+    copyTree(testDeps, path.resolve(import.meta.dirname, "../../.."), root, (source) => !skip.has(path.basename(source)) && !path.basename(source).startsWith(".env"));
+    const section = [
+        "  mcp:",
+        "    servers:",
+        "      demo:",
+        "        transport: stdio",
+        "        vendors: all",
+        "      context:",
+        "        transport: http",
+        "        vendors[2]: claude-code,codex",
+        "        scope: project",
+        "        source: registry:demo-server@1.2.3",
+        "",
+    ].join("\n");
+    const example = fs.readFileSync(path.join(root, "ai-framework/templates/ai-workflow.example.toon"), "utf8");
+    fs.writeFileSync(path.join(root, "ai-workflow.toon"), example.replace("doctor:", `${section}doctor:`));
+    const env = { ...process.env, PATH: path.dirname(process.execPath), NO_COLOR: "1", AI_WORKFLOW_RUNNER: process.versions.bun ? "bun" : "node" };
+    const run = (script: string, args: string[]) => spawnSync(process.execPath, [...RUNTIME_FLAGS, `ai-framework/scripts/${script}`, ...args], { cwd: root, encoding: "utf8", env, timeout: 180000 });
+
+    const doctor = run("workflow-doctor.mts", ["--json"]);
+    assert.ok(doctor.stdout.trim().startsWith("{"), `workflow-doctor produced no JSON report: ${doctor.stderr.slice(0, 400)}`);
+    const report = JSON.parse(doctor.stdout) as { results: Array<{ status: string; name: string; detail: string }> };
+    assert.equal(report.results.find((item) => item.name === "Config validators")?.status, "pass", "the config check must not report the mcp slot as unregistered");
+    assert.equal(report.results.find((item) => item.name === "Workflow settings")?.status, "pass", "the settings check must not call the mcp toon invalid");
+    assert.deepEqual(report.results.filter((item) => item.status === "fail" && /mcp/i.test(`${item.name} ${item.detail}`)), [], "no failed doctor check may be about mcp");
+
+    const modes = run("skill-defaults.mts", ["resolve-mode", "--phase", "agent", "--args-text", "x", "--root", root]);
+    assert.equal(modes.status, 0, modes.stderr);
+
+    // config-migrate has no --check flag; --verify is its zero-problem check of the on-disk file.
+    const verified = run("config-migrate.mts", ["--verify", "--root", root]);
+    assert.equal(verified.status, 0, verified.stdout + verified.stderr);
+    const checked = JSON.parse(verified.stdout) as { ok: boolean; modelSha256: string; problems: string[] };
+    assert.equal(checked.ok, true);
+    assert.match(checked.modelSha256, /^[0-9a-f]{64}$/);
+    assert.deepEqual(checked.problems, [], "no mcp problem from the migrator's fresh-process read");
 });

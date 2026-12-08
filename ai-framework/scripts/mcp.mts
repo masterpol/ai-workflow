@@ -1,26 +1,49 @@
 /**
  * Read-only view of the MCP servers a project expects and which vendor configs declare them.
+ * The expected list is `integrations.mcp.servers` in the project's `ai-workflow.toon`, read
+ * through the config module so its built-in validator runs like for every other `loadConfig`
+ * caller; the 09a `.project/mcp/registry.json` is never parsed as the list again.
  * Contract: `ai-framework/integrations/mcp.md`. `list` is offline and starts no child process.
  */
 import { runDirect } from "./runtime/cli.mts";
+import { CONFIG_FILE, MAX_MCP_SERVERS, errorCodes, loadConfig, writeMcpSection } from "./runtime/config.mts";
+import type { McpServer } from "./runtime/config.mts";
 import type { RuntimeDeps, StatLike } from "./runtime/types.mts";
 import { vendorsFromConfig } from "./skill-vendors.mts";
 import { FIX_TEMPLATES, SERVER_NAME, hasMcpAdapter, homeLabel, readGuarded, readVendorConfigs, runVendorProbe, userHome } from "./mcp-vendors.mts";
-import type { ConfigCode, ConfigReading, ConfigScope, FixId, McpRoots, ProbeReason, ProbeState, RefusalCode, VendorProbeOutcome } from "./mcp-vendors.mts";
+import type { ConfigCode, ConfigReading, ConfigScope, FixId, McpRoots, ProbeReason, ProbeState, VendorProbeOutcome } from "./mcp-vendors.mts";
 
+/** The 09a registry file: never read as the server list again; readers only report its presence so `migrate` can be suggested. */
 export const REGISTRY_PATH = ".project/mcp/registry.json";
+/** Shared by `list`, `check` and the doctor whenever the toon has no MCP section but a readable legacy registry file is on disk. */
+export const LEGACY_MIGRATE_HINT = `legacy ${REGISTRY_PATH} is no longer read; run node ai-framework/scripts/mcp.mts migrate`;
+/** Guarded-read bound for MCP project data: the vendors override and the legacy registry probe. */
 const MAX_REGISTRY_BYTES = 256 * 1024;
-const MAX_SERVERS = 256;
-const MAX_VENDORS = 32;
 const VENDOR_ID = /^(?=.{1,64}$)[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const TRANSPORTS = ["stdio", "http", "sse"] as const;
 
 export type Transport = (typeof TRANSPORTS)[number];
 export interface RegistryServer { id: string; transport: Transport; vendors: string[] | "all" }
+/**
+ * A stable code for an unreadable list: always one of the config module's fixed problem or
+ * refusal codes (`CONFIG-*`, `LEXER-*`, `PARSER-*`), never a message, a path or vendor text.
+ */
+export type RegistryUnreadableCode = (typeof errorCodes)[keyof typeof errorCodes];
 export type RegistryRead =
   | { status: "ok"; servers: RegistryServer[] }
-  | { status: "absent" }
-  | { status: "registry-unreadable"; code: RefusalCode | "unparseable" | "schema" };
+  /** No toon, or a toon without `integrations.mcp`: nothing is expected. `legacy` flags a readable 09a registry file. */
+  | { status: "absent"; legacy?: true }
+  | { status: "registry-unreadable"; code: RegistryUnreadableCode };
+
+/** Every config code is a fixed uppercase token; anything else (a registered validator is third-party code) falls back to a fixed refusal. */
+const CONFIG_CODE = /^[A-Z][A-Z0-9-]{2,63}$/;
+/**
+ * One stable code for an unreadable toon, taken from the config refusal or the first problem.
+ * The value is allow-listed so no third-party problem code, message text or path can reach output.
+ */
+function stableConfigCode(code: string | undefined): RegistryUnreadableCode {
+  return typeof code === "string" && CONFIG_CODE.test(code) ? (code as RegistryUnreadableCode) : errorCodes.loadConfigRefused;
+}
 
 export type DeclaredScope = ConfigScope | "both";
 export type Declared =
@@ -33,7 +56,14 @@ export interface UnlistedServer { server: string; vendor: string; scope: Declare
 export interface UnreadableConfig { vendor: string; config: string; code: ConfigCode }
 export interface ListReport {
   schemaVersion: 1;
-  registry: { status: RegistryRead["status"]; code: string | null };
+  /**
+   * The expected-server list read (X5): `ok` — read from the toon's `integrations.mcp`;
+   * `absent` — no toon or no `integrations.mcp` section, so nothing is expected (`legacy: true`
+   * says a 09a registry file is still on disk); `registry-unreadable` — the toon was refused or
+   * invalid, and `code` is its stable config problem or refusal code. `registry-unreadable`
+   * exits 1; the other two exit 0.
+   */
+  registry: { status: RegistryRead["status"]; code: string | null; legacy: boolean };
   /** `unresolved`: vendor discovery failed, so servers expecting "all" have no rows. */
   vendors: { status: "ok" | "unresolved" | "not-checked"; ids: string[] };
   servers: RegistryServer[];
@@ -43,42 +73,35 @@ export interface ListReport {
   unreadableConfigs: UnreadableConfig[];
 }
 
-/** The schema has no command, URL, args, env or header field, so any extra key is refused. */
-function hasExactKeys(value: unknown, keys: string[]): value is Record<string, unknown> {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
-  const actual = Object.keys(value);
-  return actual.length === keys.length && keys.every((key) => actual.includes(key));
-}
-
-function parseServer(value: unknown): RegistryServer | null {
-  if (!hasExactKeys(value, ["id", "transport", "vendors"])) return null;
-  const { id, transport, vendors } = value;
-  if (typeof id !== "string" || !SERVER_NAME.test(id)) return null;
-  const kind = TRANSPORTS.find((item) => item === transport);
-  if (!kind) return null;
-  if (vendors === "all") return { id, transport: kind, vendors };
-  if (!Array.isArray(vendors) || !vendors.length || vendors.length > MAX_VENDORS) return null;
-  if (!vendors.every((item): item is string => typeof item === "string" && VENDOR_ID.test(item))) return null;
-  return { id, transport: kind, vendors: [...new Set(vendors)] };
-}
-
+/**
+ * The server-list read behind `list`, `check` and the doctor. The toon is loaded through
+ * `loadConfig`, so a present-but-invalid or refused file is `registry-unreadable` with its
+ * stable config code (X5: never the problem text). A missing toon, or one without
+ * `integrations.mcp`, is `absent` — never "every server deleted". The legacy
+ * `.project/mcp/registry.json` is probed only in the `absent` case, and only to report
+ * `legacy`; its bytes are never parsed as the list.
+ */
 export function readRegistry(project: string, deps: RuntimeDeps): RegistryRead {
-  const read = readGuarded(project, REGISTRY_PATH, MAX_REGISTRY_BYTES, deps);
-  if (read.status === "absent") return { status: "absent" };
-  if (read.status === "refused") return { status: "registry-unreadable", code: read.code };
-  let value: unknown;
-  try { value = JSON.parse(read.text); }
-  catch { return { status: "registry-unreadable", code: "unparseable" }; }
-  const invalid: RegistryRead = { status: "registry-unreadable", code: "schema" };
-  if (!hasExactKeys(value, ["schemaVersion", "servers"])) return invalid;
-  if (value.schemaVersion !== 1 || !Array.isArray(value.servers) || value.servers.length > MAX_SERVERS) return invalid;
-  const servers: RegistryServer[] = [];
-  for (const item of value.servers) {
-    const server = parseServer(item);
-    if (!server || servers.some((other) => other.id === server.id)) return invalid;
-    servers.push(server);
+  const config = loadConfig(project, deps);
+  if ("status" in config) {
+    if (config.status === "missing") return absentWithLegacy(project, deps);
+    // A config refusal always carries one of the fixed codes; the fallback only keeps the field's type honest.
+    return { status: "registry-unreadable", code: stableConfigCode(config.code) };
   }
-  return { status: "ok", servers };
+  if (config.problems.length > 0) return { status: "registry-unreadable", code: stableConfigCode(config.problems[0].code) };
+  const mcp = config.model.integrations.mcp;
+  if (mcp === undefined) return absentWithLegacy(project, deps);
+  // The config validator already pinned ids, transports and vendors; only the list shape is mapped.
+  return {
+    status: "ok",
+    servers: Object.entries(mcp.servers).map(([id, server]) => ({ id, transport: server.transport, vendors: server.vendors })),
+  };
+}
+
+/** `absent`, plus the legacy probe: a readable 09a registry file is reported, never parsed. */
+function absentWithLegacy(project: string, deps: RuntimeDeps): RegistryRead {
+  const legacy = readGuarded(project, REGISTRY_PATH, MAX_REGISTRY_BYTES, deps);
+  return legacy.status === "read" ? { status: "absent", legacy: true } : { status: "absent" };
 }
 
 /** The project's vendor ids. Offline: file reads only. */
@@ -139,7 +162,11 @@ export function buildList(roots: McpRoots, deps: RuntimeDeps): ListReport {
   const registry = readRegistry(roots.project, deps);
   const report: ListReport = {
     schemaVersion: 1,
-    registry: { status: registry.status, code: registry.status === "registry-unreadable" ? registry.code : null },
+    registry: {
+      status: registry.status,
+      code: registry.status === "registry-unreadable" ? registry.code : null,
+      legacy: registry.status === "absent" && registry.legacy === true,
+    },
     vendors: { status: "not-checked", ids: [] },
     servers: registry.status === "ok" ? registry.servers : [],
     results: [],
@@ -174,8 +201,12 @@ function describe(result: ListResult): string {
 }
 
 export function renderList(report: ListReport): string {
-  if (report.registry.status === "absent") return `No MCP registry (${REGISTRY_PATH}); no servers expected.\n`;
-  if (report.registry.status === "registry-unreadable") return `registry-unreadable (${report.registry.code}): ${REGISTRY_PATH}\n`;
+  if (report.registry.status === "absent") {
+    const lines = [`No MCP registry in ${CONFIG_FILE} (integrations.mcp); no servers expected.`];
+    if (report.registry.legacy) lines.push(LEGACY_MIGRATE_HINT);
+    return `${lines.join("\n")}\n`;
+  }
+  if (report.registry.status === "registry-unreadable") return `registry-unreadable (${report.registry.code}): ${CONFIG_FILE}\n`;
   const lines: string[] = [];
   if (report.vendors.status === "unresolved") lines.push("vendors unresolved: servers expecting all vendors are not evaluated");
   if (!report.servers.length) lines.push("The MCP registry lists no servers.");
@@ -189,6 +220,7 @@ export function renderList(report: ListReport): string {
 const USAGE = [
   "Usage: node ai-framework/scripts/mcp.mts list [--json] [--root /absolute/project]",
   "       node ai-framework/scripts/mcp.mts check [--json] [--vendor <id>] [--root /absolute/project]",
+  "       node ai-framework/scripts/mcp.mts migrate [--apply] [--json] [--root /absolute/project]",
 ].join("\n");
 
 export const ACCESS_PATH = ".project/mcp/access.json";
@@ -208,10 +240,65 @@ export interface AccessResult {
 
 export interface AccessFileData {
   schemaVersion: 1;
+  /** The time of the oldest check run whose rows the file holds: a `--vendor` merge keeps the older time when it keeps older rows. */
   checkedAt: string;
   /** Label of the home each vendor's user config was read from (variable name or `HOME`); never a path value. */
   homes: Record<string, string | null>;
   results: AccessResult[];
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Probe states and reasons an access.json row may carry; shared with the doctor, which validates the same file. */
+const ACCESS_PROBE_STATES = new Set<string>([
+  "connected", "needs-auth", "needs-approval", "failed", "unsupported", "not-declared", "unknown",
+] satisfies ProbeState[]);
+const ACCESS_PROBE_REASONS = new Set<string>([
+  "cli-missing", "vendor-cli-missing", "probe-failed", "probe-timeout", "probe-signal",
+  "probe-output-overflow", "probe-exit", "unrecognised-output", "probe-not-listed",
+  "vendor-reports-config-only", "vendor-list-disagrees", "disabled",
+] satisfies ProbeReason[]);
+/** Labels allowed in an access.json `homes` entry: the variable each vendor's home came from, never a path value. */
+const ACCESS_HOME_LABELS: readonly string[] = ["CLAUDE_CONFIG_DIR", "CODEX_HOME", "XDG_CONFIG_HOME", "HOME"];
+
+/** No field outside the schema: a kept row is written back as is, so an extra field would be stored again. */
+const hasOnlyKeys = (value: Record<string, unknown>, keys: string[]): boolean => Object.keys(value).every((key) => keys.includes(key));
+
+/** One access.json row, exactly as the doctor validates it; shared so a written snapshot is always readable. */
+export function isMcpAccessRow(value: unknown): value is AccessResult {
+  if (!isRecord(value) || !hasOnlyKeys(value, ["server", "vendor", "declared", "probe", "fix"])) return false;
+  const { server, vendor, declared, probe, fix } = value;
+  if (typeof server !== "string" || !SERVER_NAME.test(server) || typeof vendor !== "string" || !SERVER_NAME.test(vendor)) return false;
+  if (declared !== null) {
+    if (!isRecord(declared) || !hasOnlyKeys(declared, ["state", "scope"])) return false;
+    if (declared.state === "declared") {
+      if (!["project", "user", "local", "both"].includes(declared.scope as string)) return false;
+    } else if ((declared.state !== "not-declared" && declared.state !== "config-unreadable") || declared.scope !== null) return false;
+  }
+  return isRecord(probe) && hasOnlyKeys(probe, ["state", "reason"]) && typeof probe.state === "string" && ACCESS_PROBE_STATES.has(probe.state)
+    && (probe.reason === null || (typeof probe.reason === "string" && ACCESS_PROBE_REASONS.has(probe.reason)))
+    && (fix === null || (typeof fix === "string" && Object.hasOwn(FIX_TEMPLATES, fix)));
+}
+
+/** `checkedAt` exactly as the doctor validates it: an ISO instant that round-trips through `Date`. */
+export function isAccessCheckedAt(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(value)) return false;
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 19) === value.slice(0, 19);
+}
+
+/** `homes` exactly as the doctor validates it: vendor keys under the server-name grammar, labels null or one of the fixed variables. */
+export function isAccessHomes(value: unknown): value is Record<string, string | null> {
+  return isRecord(value) && Object.entries(value).every(([vendor, label]) =>
+    SERVER_NAME.test(vendor) && (label === null || (typeof label === "string" && ACCESS_HOME_LABELS.includes(label))));
+}
+
+/** The whole access.json snapshot the doctor accepts; the `--vendor` merge trusts a previous file only when this passes. */
+export function isMcpAccessData(value: unknown): value is AccessFileData {
+  return isRecord(value) && value.schemaVersion === 1 && isAccessCheckedAt(value.checkedAt)
+    && isAccessHomes(value.homes) && Array.isArray(value.results) && value.results.every((row) => isMcpAccessRow(row));
 }
 
 export interface CheckReport {
@@ -439,6 +526,37 @@ function removeOwnTemp(temp: string, created: StatLike, pinned: PinnedDirectory[
   } catch { /* best effort; the write outcome is already decided */ }
 }
 
+/**
+ * The `access.json` snapshot a check run writes. Without `--vendor` the file is fully replaced.
+ * With `--vendor <id>` the previous snapshot is read through the same guarded reader and
+ * validated with the doctor's rules: an unreadable or invalid previous file means only this
+ * run's rows are written. Otherwise every previous row for other vendors is kept with its home
+ * label, the checked vendor's rows are replaced by this run's rows — so its rows for servers no
+ * longer in the list are dropped — and `checkedAt` is this run's time, the time of the last
+ * check run, even though the other vendors' rows may be older.
+ */
+export function mergedAccessData(project: string, report: CheckReport, vendor: string | undefined, deps: RuntimeDeps): AccessFileData {
+  const fresh: AccessFileData = { schemaVersion: 1, checkedAt: report.checkedAt, homes: report.homes, results: report.results };
+  if (vendor === undefined) return fresh;
+  const previous = readGuarded(project, ACCESS_PATH, MAX_ACCESS_BYTES, deps);
+  if (previous.status !== "read") return fresh;
+  let value: unknown;
+  try { value = JSON.parse(previous.text); }
+  catch { return fresh; }
+  if (!isMcpAccessData(value)) return fresh;
+  const homes: Record<string, string | null> = {};
+  for (const [id, label] of Object.entries(value.homes)) if (id !== vendor) homes[id] = label;
+  const kept = value.results.filter((row) => row.vendor !== vendor);
+  // The file has one time; when older rows are kept it stays the older one, so refreshing one vendor never hides stale rows.
+  const checkedAt = kept.length > 0 && Date.parse(value.checkedAt) < Date.parse(report.checkedAt) ? value.checkedAt : report.checkedAt;
+  return {
+    schemaVersion: 1,
+    checkedAt,
+    homes: { ...homes, ...report.homes },
+    results: [...kept, ...report.results],
+  };
+}
+
 function describeAccessDeclared(declared: AccessResult["declared"]): string {
   if (declared === null) return "unsupported";
   if (declared.state !== "declared") return declared.state;
@@ -447,8 +565,11 @@ function describeAccessDeclared(declared: AccessResult["declared"]): string {
 
 export function renderCheck(report: CheckReportPrinted): string {
   const lines: string[] = [];
-  if (report.registry.status === "absent") lines.push(`No MCP registry (${REGISTRY_PATH}); nothing to check.`);
-  if (report.registry.status === "registry-unreadable") lines.push(`registry-unreadable (${report.registry.code}): ${REGISTRY_PATH}`);
+  if (report.registry.status === "absent") {
+    lines.push(`No MCP registry in ${CONFIG_FILE} (integrations.mcp); nothing to check.`);
+    if (report.registry.legacy) lines.push(LEGACY_MIGRATE_HINT);
+  }
+  if (report.registry.status === "registry-unreadable") lines.push(`registry-unreadable (${report.registry.code}): ${CONFIG_FILE}`);
   if (report.vendors.status === "unresolved") lines.push("vendors unresolved: servers expecting all vendors are not evaluated");
   for (const result of report.results) {
     const probe = result.probe.reason === null ? result.probe.state : `${result.probe.state} (${result.probe.reason})`;
@@ -463,15 +584,129 @@ export function renderCheck(report: CheckReportPrinted): string {
   return `${lines.join("\n")}\n`;
 }
 
+// ---- migrate: the 09a registry.json moves into the toon's integrations.mcp (pitch 09b A1 S3) ----
+
+export type MigrateStatus = "nothing" | "preview" | "migrated" | "unchanged" | "conflict" | "refused";
+export interface MigrateReport {
+  schemaVersion: 1;
+  status: MigrateStatus;
+  /** Servers the migration adds to the toon (previewed or written). */
+  added: string[];
+  /** Servers already in the toon with the same transport and vendors. */
+  present: string[];
+  /** Servers in both with different fields: the migration stops and writes nothing. */
+  conflicts: string[];
+  /** A fixed code when `refused`; never message text or a path. */
+  code: string | null;
+}
+
+const FORBIDDEN_IDS = new Set(["__proto__", "constructor", "prototype"]);
+
+/** 09a's registry schema (`integrations/mcp.md`, "Registry"): strict, every field required, nothing else allowed. */
+export function parseLegacyRegistry(text: string): { ok: true; servers: RegistryServer[] } | { ok: false } {
+  let value: unknown;
+  try { value = JSON.parse(text); } catch { return { ok: false }; }
+  const isObject = (item: unknown): item is Record<string, unknown> => typeof item === "object" && item !== null && !Array.isArray(item);
+  if (!isObject(value) || value.schemaVersion !== 1 || !Array.isArray(value.servers) || value.servers.length > 256
+    || Object.keys(value).some((key) => key !== "schemaVersion" && key !== "servers")) return { ok: false };
+  const servers: RegistryServer[] = [];
+  const seen = new Set<string>();
+  for (const entry of value.servers) {
+    if (!isObject(entry) || Object.keys(entry).some((key) => !["id", "transport", "vendors"].includes(key))) return { ok: false };
+    const { id, transport, vendors } = entry;
+    // `constructor` and `prototype` pass the name grammar but can never be toon keys, so the file is invalid, not a later write error.
+    if (typeof id !== "string" || !SERVER_NAME.test(id) || FORBIDDEN_IDS.has(id) || seen.has(id)) return { ok: false };
+    if (typeof transport !== "string" || !(TRANSPORTS as readonly string[]).includes(transport)) return { ok: false };
+    const vendorsOk = vendors === "all" || (Array.isArray(vendors) && vendors.length > 0 && vendors.length <= 32
+      && vendors.every((item) => typeof item === "string" && VENDOR_ID.test(item)));
+    if (!vendorsOk) return { ok: false };
+    seen.add(id);
+    servers.push({ id, transport: transport as Transport, vendors: vendors === "all" ? "all" : [...new Set(vendors as string[])] });
+  }
+  return { ok: true, servers };
+}
+
+const sameVendors = (left: "all" | string[], right: "all" | string[]): boolean =>
+  left === "all" || right === "all" ? left === right : JSON.stringify([...left].sort()) === JSON.stringify([...right].sort());
+
+/**
+ * Moves the 09a registry into `integrations.mcp` of the toon. Preview unless `apply`. Only adds:
+ * a server already in the toon with the same fields is left alone, one with different fields is a
+ * conflict and nothing is written. A missing toon is refused (`toon-missing`). Migrated servers carry no `scope` or `source`, so they gain no
+ * removal authority (pitch 09b, K20). `registry.json` is never modified or deleted. Rerunning after
+ * an interruption reaches the same result.
+ */
+export function buildMigration(project: string, deps: RuntimeDeps, apply: boolean): MigrateReport {
+  const report = (status: MigrateStatus, fields: Partial<MigrateReport> = {}): MigrateReport =>
+    ({ schemaVersion: 1, status, added: [], present: [], conflicts: [], code: null, ...fields });
+  const legacy = readGuarded(project, REGISTRY_PATH, MAX_REGISTRY_BYTES, deps);
+  if (legacy.status === "absent") return report("nothing");
+  if (legacy.status === "refused") return report("refused", { code: "registry-unreadable" });
+  const parsed = parseLegacyRegistry(legacy.text);
+  if (!parsed.ok) return report("refused", { code: "registry-invalid" });
+  const config = loadConfig(project, deps);
+  // The toon must exist: `config-migrate --apply` creates it with its required sections.
+  if ("status" in config) return report("refused", { code: config.status === "missing" ? "toon-missing" : stableConfigCode(config.code) });
+  if (config.problems.length) return report("refused", { code: stableConfigCode(config.problems[0].code) });
+  const current: Record<string, McpServer> = config.model.integrations.mcp?.servers ?? {};
+  const added: string[] = [];
+  const present: string[] = [];
+  const conflicts: string[] = [];
+  const merged: Record<string, McpServer> = { ...current };
+  for (const server of parsed.servers) {
+    const existing = Object.hasOwn(current, server.id) ? current[server.id] : undefined;
+    if (existing === undefined) {
+      added.push(server.id);
+      merged[server.id] = { transport: server.transport, vendors: server.vendors };
+    } else if (existing.transport === server.transport && sameVendors(existing.vendors, server.vendors)) {
+      present.push(server.id);
+    } else {
+      conflicts.push(server.id);
+    }
+  }
+  const lists = { added: added.sort(), present: present.sort(), conflicts: conflicts.sort() };
+  if (conflicts.length) return report("conflict", lists);
+  if (Object.keys(merged).length > MAX_MCP_SERVERS) return report("refused", { ...lists, code: errorCodes.mcpServersOverLimit });
+  if (!added.length && config.model.integrations.mcp !== undefined) return report("unchanged", lists);
+  const write = writeMcpSection(project, { servers: merged }, deps, { dryRun: !apply });
+  if (write.status === "refused") return report("refused", { ...lists, code: stableConfigCode(write.code) });
+  if (!apply) return report("preview", lists);
+  return report(write.status === "unchanged" ? "unchanged" : "migrated", lists);
+}
+
+export function renderMigration(report: MigrateReport): string {
+  const lines: string[] = [];
+  const list = (items: string[]): string => (items.length ? items.join(", ") : "none");
+  switch (report.status) {
+    case "nothing": lines.push(`No ${REGISTRY_PATH}; nothing to migrate.`); break;
+    case "refused":
+      if (report.code === "toon-missing") lines.push(`migrate refused (toon-missing): create ${CONFIG_FILE} first with node ai-framework/scripts/config-migrate.mts --apply`);
+      else if (report.code === "OEX-LOCK-BUSY") lines.push(`migrate refused (OEX-LOCK-BUSY): another config write holds ${CONFIG_FILE}.lock; if no write is running, remove that lock file and retry`);
+      else lines.push(`migrate refused (${report.code})`);
+      break;
+    case "conflict": lines.push(`migrate stopped: ${list(report.conflicts)} already in ${CONFIG_FILE} with different fields; nothing written.`); break;
+    case "unchanged": lines.push(`${CONFIG_FILE} already lists every server in ${REGISTRY_PATH}; nothing written.`); break;
+    case "preview": lines.push(`Would add to ${CONFIG_FILE} integrations.mcp: ${list(report.added)}. Run again with --apply to write.`); break;
+    case "migrated": lines.push(`Added to ${CONFIG_FILE} integrations.mcp: ${list(report.added)}.`); break;
+  }
+  if (report.present.length) lines.push(`Already present: ${list(report.present)}.`);
+  if (report.status === "migrated" || report.status === "unchanged") {
+    lines.push(`${REGISTRY_PATH} is no longer read; keep it for teammates on older versions or delete it.`);
+  }
+  return `${lines.join("\n")}\n`;
+}
+
 /** CLI entry. `argv` excludes the script path. Exit 1 on a usage error, an unreadable registry or a refused access write. */
 export function main(argv: string[], deps: RuntimeDeps): number {
   const [action, ...rest] = argv;
   let root = deps.proc.cwd();
   let isJson = false;
   let vendor: string | undefined;
-  let isValid = action === "list" || action === "check";
+  let isApply = false;
+  let isValid = action === "list" || action === "check" || action === "migrate";
   for (let index = 0; index < rest.length; index++) {
     if (rest[index] === "--json") isJson = true;
+    else if (action === "migrate" && rest[index] === "--apply") isApply = true;
     else if (rest[index] === "--root" && rest[index + 1]) root = rest[++index];
     else if (action === "check" && rest[index] === "--vendor" && rest[index + 1]) vendor = rest[++index];
     else isValid = false;
@@ -483,6 +718,11 @@ export function main(argv: string[], deps: RuntimeDeps): number {
   }
   try {
     const project = deps.fs.realpathSync(deps.path.resolve(root));
+    if (action === "migrate") {
+      const report = buildMigration(project, deps, isApply);
+      deps.io.stdout.write(isJson ? `${JSON.stringify(report, null, 2)}\n` : renderMigration(report));
+      return report.status === "refused" || report.status === "conflict" ? 1 : 0;
+    }
     if (action === "list") {
       const report = buildList({ project, home: userHome(deps) }, deps);
       deps.io.stdout.write(isJson ? `${JSON.stringify(report, null, 2)}\n` : renderList(report));
@@ -497,7 +737,7 @@ export function main(argv: string[], deps: RuntimeDeps): number {
       deps.io.stdout.write(isJson ? `${JSON.stringify(printed, null, 2)}\n` : renderCheck(printed));
       return 1;
     }
-    const access: AccessFileData = { schemaVersion: 1, checkedAt: report.checkedAt, homes: report.homes, results: report.results };
+    const access = mergedAccessData(project, report, vendor, deps);
     const write = writeAccessJson(project, `${JSON.stringify(access, null, 2)}\n`, deps);
     const printed: CheckReportPrinted = {
       ...report,

@@ -906,3 +906,11 @@ Reports: `.project/pitches/07-archify-local-library/audit-reports/`.
 - (cycle 2) Untested: OSC and 8-bit CSI branches of `TERMINAL_CONTROL`, the 64-entry PATH cap, over-long discovered vendor ids.
 - (cycle 3) `writeAccessJson` could return the published device and inode; no caller needs it yet.
 - (cycle 3) The cycle-3 fixes (temp and destination version checks, root pin, TOML value validation) were not independently reviewed.
+
+## MCP ids that read as TOON literals are refused late
+
+Found 2026-12-08 in the `09b-manage-mcp` track A1 audit, cycle 1 (security-reviewer nit, deferred). Vendor ids such as `null`,
+`true` and `123` pass `parseLegacyRegistry` and `validateMcp`, but `mcpBlockLines` writes them as bare TOON scalars that read
+back as another type. The writer's candidate check refuses the write (`CONFIG-MCP-WRITE-CANDIDATE-INVALID`), so nothing is
+corrupted, but the code does not name the cause. Candidate fix: refuse literal-looking ids in the shared grammar, or quote them
+when rendering. Record: `pitches/09b-manage-mcp/audit-a1.md`.

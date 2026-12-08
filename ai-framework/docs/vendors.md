@@ -47,10 +47,11 @@ changing any skill or agent to confirm all four vendors would actually work.
 ## MCP servers: which vendor can reach what
 
 Each vendor keeps its own MCP configuration, so a server can work for one vendor and be missing for another. A project lists the
-servers it expects in `.project/mcp/registry.json` (tracked; names only). `node ai-framework/scripts/mcp.mts list` shows, offline,
+servers it expects under `integrations.mcp` in `ai-workflow.toon` (Git-ignored, per machine; names only);
+`mcp.mts migrate` moves a 09a `.project/mcp/registry.json` there. `node ai-framework/scripts/mcp.mts list` shows, offline,
 which vendor configs declare each server. `node ai-framework/scripts/mcp.mts check` asks each installed vendor CLI for its own
 status and saves one state per server and vendor (`connected`, `needs-auth`, `failed`, `unknown`, …) in `.project/mcp/access.json`
-(Git-ignored, machine-local). The doctor's `MCP access` check reads only those two files: it warns when results are missing, older
+(Git-ignored, machine-local). The doctor's `MCP access` check reads only the toon and `access.json`: it warns when results are missing, older
 than 7 days or miss a server, and never runs a vendor command. Contract and per-vendor probe rules: `integrations/mcp.md`.
 
 ---

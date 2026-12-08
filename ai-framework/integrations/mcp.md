@@ -1,4 +1,4 @@
-# MCP servers: registry and access contract
+# MCP servers: server list and access contract
 
 A project records which MCP servers it expects, and the workflow answers which vendor can reach
 which server. Scripts: `ai-framework/scripts/mcp.mts` (commands) and
@@ -7,19 +7,20 @@ which server. Scripts: `ai-framework/scripts/mcp.mts` (commands) and
 ```sh
 node ai-framework/scripts/mcp.mts list [--json] [--root /absolute/project]
 node ai-framework/scripts/mcp.mts check [--json] [--vendor <id>] [--root /absolute/project]
+node ai-framework/scripts/mcp.mts migrate [--apply] [--json] [--root /absolute/project]
 ```
 
 `list` is offline and read-only: no network, no child process, no writes. `check` probes each
-vendor that has registry rows and writes `.project/mcp/access.json`. Agents run `list --json` or
+vendor that has rows in the server list and writes `.project/mcp/access.json`. Agents run `list --json` or
 `check --json`; they do not open the data files or vendor configs themselves.
 
-Both commands exit 0 normally, or 1 on a usage error, an unreadable registry, or (for `check`) a
-refused `access.json` write. A vendor whose probe cannot run or says nothing usable is `unknown`
+`list` and `check` exit 0 normally, or 1 on a usage error, an unreadable server list, or (for
+`check`) a refused `access.json` write. `migrate` exits 1 when it is refused or stops on a conflict. A vendor whose probe cannot run or says nothing usable is `unknown`
 and never fails the check.
 
 ## Names only
 
-- The registry holds no commands, URLs, arguments, environment values or headers.
+- The server list holds no commands, URLs, arguments, environment values or headers.
 - From a vendor config, only the key names of the MCP server map are taken. No other value is
   copied into text output, `--json` output or `access.json`.
 - From vendor CLI output, only allow-listed server names and mapped states are taken. Every other
@@ -36,30 +37,53 @@ The vendor MCP configs (`.mcp.json`, `.codex/config.toml`, `opencode.json`, `.cu
 their user-level equivalents) belong to the project or the user. The bundle never ships them, sync
 never owns them, and these commands never write them.
 
-## Registry: `.project/mcp/registry.json`
+## Server list: `integrations.mcp` in `ai-workflow.toon`
 
-Git-tracked and edited by hand. At most 256 KiB and 256 servers.
+Elsewhere in this contract, "registry" means this server list (the `--json` field keeps the name `registry`).
 
-```json
-{
-  "schemaVersion": 1,
-  "servers": [
-    { "id": "docs", "transport": "http", "vendors": ["claude-code", "codex"] },
-    { "id": "search", "transport": "stdio", "vendors": "all" }
-  ]
-}
+Since 09b track A1 the expected servers live in the project's `ai-workflow.toon` (Git-ignored, so the list is per machine):
+
+```
+integrations:
+  mcp:
+    servers:
+      docs:
+        transport: http
+        vendors[2]: claude-code,codex
+      search:
+        transport: stdio
+        vendors: all
 ```
 
 | Field | Value |
 |---|---|
-| `schemaVersion` | `1` |
-| `servers[].id` | unique, matches `^[a-z0-9][a-z0-9_-]{0,63}$` |
-| `servers[].transport` | `stdio`, `http` or `sse` |
-| `servers[].vendors` | non-empty list of vendor ids, or `"all"` (every vendor discovered in the project) |
+| server id | matches `^[a-z0-9][a-z0-9_-]{0,63}$`; not `constructor`, `prototype` or `__proto__`; at most 64 servers |
+| `transport` | `stdio`, `http` or `sse` |
+| `vendors` | `all` (every vendor discovered in the project) or a non-empty list of vendor ids |
+| `scope` (optional) | `project`, `user` or `local` |
+| `source` (optional) | `adopted`, or `registry:<name>@<x.y.z>` (Track B will widen this for public-registry names) |
 
-All fields are required and no other field is allowed. A registry that exists but cannot be read,
-parsed or validated is `registry-unreadable`. It is never treated as absent, and nothing recreates
-or rewrites it.
+No other field exists, so no command, URL, argument, environment value or header can be stored. The section is validated by
+`runtime/config.mts` itself, so every reader of the toon (doctor, Orca, `skill-defaults`, `config-migrate`) accepts it.
+
+`registry.status` in `list --json` and `check --json`: `ok` (read from the toon); `absent` (no toon, or no `integrations.mcp`;
+`legacy: true` when a 09a `.project/mcp/registry.json` is still on disk); `registry-unreadable` (the toon was refused or has
+problems; `code` is the config's fixed problem or refusal code, never its text). An absent or unreadable list is never "every
+server deleted".
+
+### `migrate` from the 09a registry
+
+`.project/mcp/registry.json` (09a's tracked list) is no longer read as the list; the doctor warns while it is the only list.
+`migrate` previews by default; `--apply` adds its servers to `integrations.mcp`:
+
+- only adds; a server already in the toon with the same fields is `present`, one with different fields is a `conflict` and
+  nothing is written;
+- edits only the `integrations.mcp` block: every other byte of the toon (comments, line endings, final newline) is kept; an
+  existing block that is not in canonical form (a comment or hand formatting inside it) is refused, not rewritten;
+- under the config lock, with the toon, its temporary file and the project root version-checked just before the rename; a toon
+  changed during the run is refused (`CONFIG-MCP-WRITE-CHANGED`);
+- a missing toon is refused (`toon-missing`): create it with `node ai-framework/scripts/config-migrate.mts --apply`;
+- `registry.json` is never modified or deleted; migrated servers carry no `scope` or `source` and gain no removal authority.
 
 ## Vendors and config locations
 
@@ -124,9 +148,10 @@ refused or unparseable config is `config-unreadable` with one of these codes: `s
 
 ## `check`: probes
 
-`check` reuses `list` to read the registry and configs, runs one status command per vendor that has
-registry rows (filtered by `--vendor`), maps each row to a probe state, and writes
-`access.json`. It never runs the doctor, and it is never run automatically: probing has side
+`check` reuses `list` to read the server list and configs, runs one status command per vendor that has
+rows (filtered by `--vendor`), maps each row to a probe state, and writes
+`access.json`. With `--vendor <id>` only that vendor's rows are replaced: rows of other vendors are
+kept from a valid previous file (an unreadable or invalid one means only the new rows are written). It never runs the doctor, and it is never run automatically: probing has side
 effects.
 
 Claude's own status command may update its user config and start servers you already approved.
@@ -222,7 +247,7 @@ vendors discovered in the project). Rows for servers no longer in the registry a
 | Field | Value |
 |---|---|
 | `schemaVersion` | `1`; a reader refuses any other value |
-| `checkedAt` | ISO 8601 UTC time of the check |
+| `checkedAt` | ISO 8601 UTC time of the oldest check run whose rows the file holds (a `--vendor` run that keeps older rows keeps the older time, so the 7-day warning still sees them) |
 | `homes` | per vendor with rows: the label of the home its user config was read from — `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `XDG_CONFIG_HOME` or `HOME` — or `null` (no usable home, or a vendor without an adapter). Orca sessions use their own vendor homes, so a result is only meaningful together with this label; the path value itself is never written. |
 | `results[].server`, `results[].vendor` | allow-listed ids |
 | `results[].declared.state` | `declared`, `not-declared`, `config-unreadable`; `null` for a vendor with no MCP adapter |
