@@ -42,3 +42,6 @@ graphify-out/*
 
 # Local Orca policy copy, not part of the bundle (the example stays tracked)
 ai-framework/integrations/orca-vendors.json
+
+# Scratch reports from /critique and /audit reviewers; the kept copies live in each pitch folder.
+critique-out/
