@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { TestContext } from "node:test";
 
-import { MAX_CONFIG_BYTES, MCP_CONFIG_LOCATIONS, FIX_TEMPLATES, homeLabel, parseClaudeList, parseCodexList, probeEnvironment, readGuarded, readVendorConfigs, resolveProbeExecutable, runVendorProbe, scanJsonNames, scanJsonProjectNames, scanOpenCodeNames, scanTomlNames, userHome } from "./mcp-vendors.mts";
-import type { ConfigReading } from "./mcp-vendors.mts";
+import { MAX_CONFIG_BYTES, MCP_CONFIG_LOCATIONS, FIX_TEMPLATES, homeLabel, parseClaudeList, parseCodexList, probeEnvironment, readGuarded, readVendorConfigs, readVendorEntries, resolveProbeExecutable, runVendorProbe, scanJsonNames, scanJsonProjectNames, scanOpenCodeNames, scanTomlEntries, scanTomlNames, userHome } from "./mcp-vendors.mts";
+import type { ConfigReading, EntryReading } from "./mcp-vendors.mts";
 import { createTestDeps, execFileSync, tempFixture } from "./runtime/test-helpers.mts";
 import type { SpawnOptions } from "./runtime/types.mts";
 
@@ -563,4 +563,232 @@ test("without an absolute home the user scope is unreadable, not empty", (t) => 
   const user = readVendorConfigs("cursor", { project: dirs.project, home: null }, deps).find((item) => item.scope === "user");
   assert.ok(user);
   assertUnreadable(user, "no-home");
+});
+
+// ---- entry fingerprints ----
+const SECRET = "SECRET-TOKEN-VALUE";
+
+function entries(vendor: string, dirs: { project: string; home: string | null }, scope = "project", where = deps): EntryReading {
+  const reading = readVendorEntries(vendor, dirs, where).find((item) => item.scope === scope);
+  assert.ok(reading);
+  return reading;
+}
+
+function hashes(reading: EntryReading): Record<string, string> {
+  assert.equal(reading.status, "read");
+  return reading.status === "read" ? Object.fromEntries(reading.entries) : {};
+}
+
+const codeOf = (reading: EntryReading) => reading.status === "config-unreadable" ? reading.code : reading.status;
+const claudeEntry = (entry: unknown) => JSON.stringify({ mcpServers: { docs: entry, other: {} } });
+const BASE_ENTRY = { command: "npx", args: ["-y", "docs"], env: { KEY: "a" }, url: "https://a.example", headers: { Authorization: "a" } };
+
+test("JSON entry hashes ignore key order at every depth and change with any value", (t) => {
+  const dirs = fixture(t, { "project/.mcp.json": claudeEntry(BASE_ENTRY) });
+  const base = hashes(entries("claude-code", dirs));
+  assert.match(base.docs, /^[0-9a-f]{64}$/);
+  const reordered = { headers: { Authorization: "a" }, url: "https://a.example", env: { KEY: "a" }, args: ["-y", "docs"], command: "npx" };
+  fs.writeFileSync(path.join(dirs.project, ".mcp.json"), claudeEntry(reordered));
+  assert.deepEqual(hashes(entries("claude-code", dirs)), base);
+  const changes: Record<string, unknown>[] = [
+    { command: "node" }, { args: ["-y", "docs2"] }, { args: ["docs", "-y"] }, { env: { KEY: "b" } }, { url: "https://b.example" }, { headers: { Authorization: "b" } },
+  ];
+  for (const change of changes) {
+    fs.writeFileSync(path.join(dirs.project, ".mcp.json"), claudeEntry({ ...BASE_ENTRY, ...change }));
+    const changed = hashes(entries("claude-code", dirs));
+    assert.notEqual(changed.docs, base.docs, JSON.stringify(Object.keys(change)));
+    assert.equal(changed.other, base.other);
+  }
+});
+
+test("names from readVendorEntries equal the names readVendorConfigs reports, hostile names included", (t) => {
+  const hostile = { docs: {}, "bad\u001b[31m": {}, Upper: {} };
+  const dirs = fixture(t, {
+    "project/.mcp.json": JSON.stringify({ mcpServers: hostile }),
+    "project/opencode.json": JSON.stringify({ mcp: { servers: hostile, flat: {} } }),
+    "project/.codex/config.toml": '[mcp_servers.docs]\ncommand = "x"\n[mcp_servers.Upper]\n[mcp_servers.docs.env]\nK = "v"\n',
+  });
+  fs.writeFileSync(path.join(dirs.home, ".claude.json"), JSON.stringify({ mcpServers: { g: {} }, projects: { [dirs.project]: { mcpServers: hostile } } }));
+  for (const vendor of ["claude-code", "opencode", "codex", "cursor"]) {
+    const configs = readVendorConfigs(vendor, dirs, deps);
+    const fingerprints = readVendorEntries(vendor, dirs, deps);
+    assert.equal(fingerprints.length, configs.length, vendor);
+    configs.forEach((config, index) => {
+      const entry = fingerprints[index];
+      assert.equal(entry.scope, config.scope);
+      assert.equal(entry.config, config.config);
+      assert.equal(entry.status, config.status, `${vendor} ${config.config}`);
+      if (config.status === "read" && entry.status === "read") {
+        assert.deepEqual([...entry.entries.keys()].sort(), config.names, `${vendor} ${config.config}`);
+        assert.equal(entry.invalid, config.invalid);
+      }
+    });
+  }
+});
+
+test("Claude local scope fingerprints only projects.<realpath>.mcpServers and reports the project key", (t) => {
+  const dirs = fixture(t);
+  const write = (entry: unknown) => fs.writeFileSync(path.join(dirs.home, ".claude.json"), JSON.stringify({
+    mcpServers: { shared: { command: "user" } },
+    projects: { [dirs.project]: { mcpServers: { docs: entry } }, "/elsewhere": { mcpServers: { stranger: { command: SECRET } } } },
+  }));
+  write({ command: "a" });
+  const first = entries("claude-code", dirs, "local");
+  assert.equal(first.config, "local:~/.claude.json");
+  assert.equal(first.projectKey, dirs.project);
+  assert.deepEqual(Object.keys(hashes(first)), ["docs"]);
+  write({ command: "b" });
+  assert.notEqual(hashes(entries("claude-code", dirs, "local")).docs, hashes(first).docs);
+  // The user scope of the same file never sees the project entry, and carries no project key.
+  const user = entries("claude-code", dirs, "user");
+  assert.deepEqual(Object.keys(hashes(user)), ["shared"]);
+  assert.equal(user.projectKey, undefined);
+  fs.writeFileSync(path.join(dirs.home, ".claude.json"), JSON.stringify({ projects: { [dirs.project]: { mcpServers: [] } } }));
+  assert.deepEqual(entries("claude-code", dirs, "local"), { scope: "local", config: "local:~/.claude.json", home: dirs.home, status: "config-unreadable", code: "unsupported-form" });
+});
+
+test("OpenCode nested mcp.servers wins over the flat map, which is read only without servers", (t) => {
+  const dirs = fixture(t, { "project/opencode.json": JSON.stringify({ mcp: { servers: { nested: { type: "local" } }, flat: { type: "remote" } } }) });
+  assert.deepEqual(Object.keys(hashes(entries("opencode", dirs))), ["nested"]);
+  fs.writeFileSync(path.join(dirs.project, "opencode.json"), JSON.stringify({ mcp: { flat: { type: "remote" } } }));
+  assert.deepEqual(Object.keys(hashes(entries("opencode", dirs))), ["flat"]);
+  fs.writeFileSync(path.join(dirs.project, "opencode.json"), JSON.stringify({ mcp: { servers: SECRET } }));
+  assert.equal(codeOf(entries("opencode", dirs)), "unsupported-form");
+  fs.writeFileSync(path.join(dirs.project, "opencode.json"), JSON.stringify({ mcp: [] }));
+  assert.equal(codeOf(entries("opencode", dirs)), "unsupported-form");
+});
+
+test("an entry nested deeper than the stack is unsupported-form, not a crash", (t) => {
+  const depth = 200_000;
+  const dirs = fixture(t, { "project/.mcp.json": `{"mcpServers":{"docs":{"x":${"[".repeat(depth)}${"]".repeat(depth)}}}}` });
+  assert.equal(codeOf(entries("claude-code", dirs)), "unsupported-form");
+});
+
+const TOML_BASE = [
+  "[mcp_servers.docs]", 'command = "npx"', 'args = ["-y", "docs"]',
+  "[mcp_servers.docs.env]", 'KEY = "a"',
+  "[mcp_servers.other]", 'command = "x"',
+].join("\n");
+
+function tomlHashes(text: string): Record<string, string> {
+  const scan = scanTomlEntries(text, deps);
+  assert.equal(scan.ok, true, text);
+  return scan.ok ? Object.fromEntries(scan.entries) : {};
+}
+
+test("a Codex server and its sub-tables hash as one entry that ignores comments and whitespace", (t) => {
+  const base = tomlHashes(TOML_BASE);
+  assert.deepEqual(Object.keys(base), ["docs", "other"]);
+  const spaced = [
+    "# leading comment", "", "[ mcp_servers . docs ]   # trailing", '  command   =   "npx"  ', "", "# note",
+    '  args =   ["-y", "docs"]   ', "[mcp_servers.docs.env]", "", 'KEY = "a"',
+    "[mcp_servers.other]", 'command = "x"', "",
+  ].join("\r\n");
+  assert.deepEqual(tomlHashes(spaced), base);
+  // A multi-line array keeps its lines: indentation and comment lines inside it drop out, its content does not.
+  const array = (inner: string) => `[mcp_servers.docs]\nargs = [\n${inner}\n]\n`;
+  assert.deepEqual(tomlHashes(array('"-y",\n"docs"')), tomlHashes(array('    "-y",\n  # note\n\n\t"docs"  ')));
+  assert.notEqual(tomlHashes(array('"-y",\n"docs"')).docs, tomlHashes(array('"-y",\n"docs2"')).docs);
+  // Each value change, in the table or in a sub-table, changes that server's hash and only that server's.
+  for (const [from, to] of [['"npx"', '"node"'], ['KEY = "a"', 'KEY = "b"'], ['"docs"]', '"docs2"]']] as const) {
+    const changed = tomlHashes(TOML_BASE.replace(from, to));
+    assert.notEqual(changed.docs, base.docs, from);
+    assert.equal(changed.other, base.other, from);
+  }
+  assert.notEqual(tomlHashes(`${TOML_BASE}\n[mcp_servers.docs.headers]\nX = "1"`).docs, base.docs);
+  // The vendor reader reports the Codex project file under its own label.
+  const dirs = fixture(t, { "project/.codex/config.toml": TOML_BASE });
+  const reading = entries("codex", dirs);
+  assert.equal(reading.config, "project:.codex/config.toml");
+  assert.deepEqual(hashes(reading), base);
+});
+
+test("a multi-line TOML string in a server table is unsupported-form, but one elsewhere is fine", (t) => {
+  assert.deepEqual(scanTomlEntries('[mcp_servers.docs]\nnote = """\nline\n"""\n', deps), { ok: false, code: "unsupported-form" });
+  assert.deepEqual(scanTomlEntries("[mcp_servers.docs.env]\nnote = '''\nline\n'''\n", deps), { ok: false, code: "unsupported-form" });
+  assert.deepEqual(Object.keys(tomlHashes('note = """\nline\n"""\n[mcp_servers.docs]\ncommand = "x"\n')), ["docs"]);
+  assert.deepEqual(Object.keys(tomlHashes('[mcp_servers.docs]\ncommand = """x"""\n')), ["docs"]);
+  // The names pass refusals carry over unchanged.
+  assert.deepEqual(scanTomlEntries('mcp_servers = { docs = { command = "x" } }', deps), { ok: false, code: "unsupported-form" });
+  assert.deepEqual(scanTomlEntries("[mcp_servers.docs", deps), { ok: false, code: "unparseable" });
+  const dirs = fixture(t, { "project/.codex/config.toml": '[mcp_servers.docs]\nnote = """\nx\n"""\n' });
+  assert.equal(codeOf(entries("codex", dirs)), "unsupported-form");
+});
+
+test("entry readers pass through every refusal readVendorConfigs gives", (t) => {
+  const dirs = fixture(t, { "project/real.json": SERVERS, "outside/mcp.json": SERVERS });
+  fs.symlinkSync(path.join(dirs.project, "real.json"), path.join(dirs.project, ".mcp.json"));
+  assert.deepEqual(entries("claude-code", dirs), { scope: "project", config: "project:.mcp.json", home: null, status: "config-unreadable", code: "symlink" });
+  fs.rmSync(path.join(dirs.project, ".mcp.json"));
+  fs.writeFileSync(path.join(dirs.project, ".mcp.json"), " ".repeat(MAX_CONFIG_BYTES + 1));
+  assert.equal(codeOf(entries("claude-code", dirs)), "oversize");
+  fs.writeFileSync(path.join(dirs.project, ".mcp.json"), "{ nope");
+  assert.equal(codeOf(entries("claude-code", dirs)), "unparseable");
+  fs.writeFileSync(path.join(dirs.project, ".mcp.json"), new Uint8Array([0xff, 0xfe]));
+  assert.equal(codeOf(entries("claude-code", dirs)), "encoding");
+  fs.symlinkSync(dirs.outside, path.join(dirs.project, ".cursor"));
+  assert.equal(codeOf(entries("cursor", dirs)), "outside-root");
+  assert.equal(entries("codex", dirs).status, "absent");
+  assert.equal(codeOf(entries("cursor", { project: dirs.project, home: null }, "user")), "no-home");
+  assert.equal(codeOf(entries("codex", dirs, "user", createTestDeps({ CODEX_HOME: "relative" }))), "bad-override");
+  assert.deepEqual(readVendorEntries("unknown-vendor", dirs, deps), []);
+});
+
+test("entry readers return names, labels, scope and hashes only; no value reaches the result", (t) => {
+  const dirs = fixture(t, {
+    "project/.mcp.json": claudeEntry({ command: SECRET, env: { KEY: SECRET }, headers: { Authorization: SECRET }, url: `https://${SECRET}.example` }),
+    "project/.codex/config.toml": `[mcp_servers.docs]\ncommand = "${SECRET}"\n[mcp_servers.docs.env]\nKEY = "${SECRET}"\n`,
+    "project/opencode.json": JSON.stringify({ mcp: { servers: { docs: { command: [SECRET] } } } }),
+  });
+  fs.writeFileSync(path.join(dirs.home, ".claude.json"), JSON.stringify({ projects: { [dirs.project]: { mcpServers: { docs: { command: SECRET } } } } }));
+  for (const vendor of ["claude-code", "codex", "opencode"]) {
+    const readings = readVendorEntries(vendor, dirs, deps);
+    const text = JSON.stringify(readings, (_key, value) => value instanceof Map ? Object.fromEntries(value) : value);
+    assert.ok(text.includes("docs"), vendor);
+    assert.ok(!text.includes(SECRET), vendor);
+    for (const reading of readings) {
+      const fields = new Set(["scope", "config", "home", "projectKey", "status", "entries", "invalid", "code"]);
+      assert.ok(Object.keys(reading).every((key) => fields.has(key)), vendor);
+      if (reading.status === "read") for (const hash of reading.entries.values()) assert.match(hash, /^[0-9a-f]{64}$/);
+    }
+  }
+});
+
+test("each entry reading names the directory it was resolved under: the relocation, else HOME, null for project scope", (t) => {
+  const dirs = fixture(t);
+  const homeOf = (vendor: string, scope: string, where = deps) => entries(vendor, dirs, scope, where).home;
+  assert.equal(homeOf("claude-code", "project"), null);
+  assert.equal(homeOf("claude-code", "user"), dirs.home);
+  assert.equal(homeOf("claude-code", "local"), dirs.home);
+  assert.equal(homeOf("codex", "user"), dirs.home);
+  const relocated = createTestDeps({ HOME: dirs.home, CODEX_HOME: dirs.outside, CLAUDE_CONFIG_DIR: dirs.outside });
+  assert.equal(homeOf("codex", "user", relocated), dirs.outside);
+  assert.equal(homeOf("claude-code", "local", relocated), dirs.outside);
+  // Without a usable directory there is no home, and the location is unreadable.
+  assert.equal(entries("cursor", { project: dirs.project, home: null }, "user").home, null);
+});
+
+test("an absent server map is an empty read, and a missing project root makes local scope unreadable", (t) => {
+  const dirs = fixture(t, { "project/.mcp.json": "{}", "project/opencode.json": "{}", "project/.codex/config.toml": 'model = "x"\n' });
+  fs.writeFileSync(path.join(dirs.home, ".claude.json"), "{}");
+  for (const [vendor, scope] of [["claude-code", "project"], ["claude-code", "user"], ["claude-code", "local"], ["opencode", "project"], ["codex", "project"]] as const) {
+    assert.deepEqual(hashes(entries(vendor, dirs, scope)), {}, `${vendor} ${scope}`);
+  }
+  fs.writeFileSync(path.join(dirs.home, ".claude.json"), JSON.stringify({ projects: { [dirs.project]: {} } }));
+  assert.deepEqual(hashes(entries("claude-code", dirs, "local")), {});
+  const missing = { project: path.join(dirs.project, "missing"), home: dirs.home };
+  assert.equal(codeOf(entries("claude-code", missing, "local")), "unreadable");
+  // Only local scope needs the project's real path.
+  assert.equal(entries("claude-code", missing, "user").status, "read");
+});
+
+test("a later non-server table never leaks into a server's fingerprint", () => {
+  const text = (other: string) => `[mcp_servers.docs]\ncommand = "x"\n[other]\nkey = "${other}"\n`;
+  assert.deepEqual(tomlHashes(text("a")), tomlHashes(text("b")));
+});
+
+test("a bare [mcp_servers] header is not an entry: only the named tables under it are fingerprinted", () => {
+  const withHeader = tomlHashes(`[mcp_servers]\n${TOML_BASE}`);
+  assert.deepEqual(Object.keys(withHeader).sort(), ["docs", "other"]);
+  assert.deepEqual(withHeader, tomlHashes(TOML_BASE));
 });

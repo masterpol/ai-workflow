@@ -8,6 +8,7 @@ which server. Scripts: `ai-framework/scripts/mcp.mts` (commands) and
 node ai-framework/scripts/mcp.mts list [--json] [--root /absolute/project]
 node ai-framework/scripts/mcp.mts check [--json] [--vendor <id>] [--root /absolute/project]
 node ai-framework/scripts/mcp.mts migrate [--apply] [--json] [--root /absolute/project]
+node ai-framework/scripts/mcp.mts sync [--json] [--root /absolute/project]
 ```
 
 `list` is offline and read-only: no network, no child process, no writes. `check` probes each
@@ -15,7 +16,8 @@ vendor that has rows in the server list and writes `.project/mcp/access.json`. A
 `check --json`; they do not open the data files or vendor configs themselves.
 
 `list` and `check` exit 0 normally, or 1 on a usage error, an unreadable server list, or (for
-`check`) a refused `access.json` write. `migrate` exits 1 when it is refused or stops on a conflict. A vendor whose probe cannot run or says nothing usable is `unknown`
+`check`) a refused `access.json` write. `sync` exits 0 when nothing needs action, 1 when its plan has action rows, and 2
+on a refusal, a usage error or a failure. `migrate` exits 1 when it is refused or stops on a conflict. A vendor whose probe cannot run or says nothing usable is `unknown`
 and never fails the check.
 
 ## Names only
@@ -34,8 +36,8 @@ and never fails the check.
 ## Vendor MCP configs are project instance data
 
 The vendor MCP configs (`.mcp.json`, `.codex/config.toml`, `opencode.json`, `.cursor/mcp.json` and
-their user-level equivalents) belong to the project or the user. The bundle never ships them, sync
-never owns them, and these commands never write them.
+their user-level equivalents) belong to the project or the user. The bundle never ships them, bundle sync
+never owns them, and these commands never write them (`mcp.mts sync` previews only; removal arrives with 09b track A2b).
 
 ## Server list: `integrations.mcp` in `ai-workflow.toon`
 
@@ -268,6 +270,66 @@ not name the server), `vendor-reports-config-only` (codex has no connection stat
 servers a vendor reports outside the registry and readable configs, as a count per vendor, names
 never kept) and `access` (`written`, `refused` with a code, or `skipped` when the registry was
 unreadable).
+
+## `sync`: preview of adopt and remove (09b track A2a)
+
+`sync` is read-only in this version: it writes nothing (no toon, ledger, vendor config or temp file) and starts no child
+process. It compares three inputs and prints one row per target (`server`, `vendor`, `scope`, `config` label):
+
+- the server list in `ai-workflow.toon`, which must be present, valid and have `integrations.mcp`; otherwise `sync` refuses with
+  `toon-missing`, `toon-invalid` (plus the config problem code), `no-mcp-section` or `vendors-unresolved` (vendor discovery
+  failed, so `all` and adopt scanning are unknown), prints a fixed fix line and no rows;
+- each vendor's config entries, read through the same guarded readers as `list`, fingerprinted per entry (below);
+- the ownership ledger `.project/mcp/managed.json` (below).
+
+| Group | Meaning |
+|---|---|
+| `adopt` | a vendor config has a server the toon does not list for that vendor |
+| `own` | the toon lists it and the vendor has it, but the ledger does not own that exact target |
+| `remove` | the ledger owns the target and the toon no longer lists the server for that vendor |
+| `missing` | the toon lists the server for the vendor and no location of that vendor has it (an owned entry that disappeared is reported here too, with its recorded target) |
+| `changed` | the ledger owns the target but the live fingerprint differs from the recorded one |
+| `blocked` | some input for that vendor is unreadable (a config location, or the ledger, which blocks every vendor): that vendor gets only blocked rows, never adopt or remove |
+| `skipped-other-home` | a ledger record made under another home (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `XDG_CONFIG_HOME` or `HOME` differ, or another project path for Claude local scope): never `remove` |
+| `unchanged` | owned, present, same fingerprint, still listed |
+
+Project-scope rows have `shared: true`: their files (`.mcp.json`, `.codex/config.toml`, `opencode.json`, `.cursor/mcp.json`)
+are tracked in Git and shared with everyone on the project. The plan ends with `digest` (`sha256:` and 16 hex), computed over the
+toon list, the rows, the fingerprints and ledger hashes they rest on, and the home each location resolved under (never printed):
+the same inputs give the same digest, and a plan previewed under one home does not match under another. Track A2b adds
+`sync --apply --plan <digest>`, which refuses when the recomputed plan differs.
+
+`sync --json` prints `{ schemaVersion: 1, status: "planned" | "refused", refusal: { code, configCode } | null, digest, rows,
+invalidNameCount, unsupportedVendors }`, each row `{ group, server, vendor, scope, config, shared, code }`. Fingerprints, homes
+and project paths are never printed.
+
+### Entry fingerprints
+
+A fingerprint is the SHA-256 of one server entry: a JSON entry with its object keys sorted recursively; a Codex entry as the
+normalized `[mcp_servers.<id>]` table with its subtables (blank lines, full-line comments and indentation dropped). Any value
+change, a secret included, changes it; it is stored only in the Git-ignored ledger and never printed. A Codex table holding a
+multi-line string, or an entry too deep to canonicalize, makes that location `unsupported-form`. A reflowed value or an edited
+trailing comment also changes a Codex fingerprint: that reads as `changed`, never as unchanged.
+
+### Ownership ledger: `.project/mcp/managed.json`
+
+Machine-local and Git-ignored. It records what the skill owns, one record per target, and never a config value:
+
+| Field | Value |
+|---|---|
+| `server`, `vendor` | allow-listed ids |
+| `scope`, `config` | `project`, `user` or `local`, and the config label the vendor readers report for that scope |
+| `home` | the directory the user or local config was resolved under; `null` for project scope |
+| `projectKey` | Claude local scope only: the project realpath the entry sits under |
+| `hash` | the entry fingerprint when it was adopted (64 hex) |
+| `adoptedAt` | ISO 8601 UTC |
+
+`{ "schemaVersion": 1, "records": [...] }`, one compact record per line, at most 1,280 records and 256 KiB. Absent means nothing
+is owned; any unreadable or invalid file blocks every vendor, never "nothing is owned". A ledger with group or other permission
+bits is refused as `not-private` (also blocking every vendor): the writer keeps it 0600 and a Git checkout never does, so a ledger
+committed to a repository cannot claim the user's own entries (the check is skipped on Windows). The writer (used from A2b) takes the
+toon's lock, refuses to replace a file that is not a valid ledger (`foreign`), publishes through a same-directory temp file and
+keeps the file at mode 0600. `access.json` and `managed.json` share that writer (`writeMcpDataFile`); `access.json` stays 0644.
 
 ## Fix table
 

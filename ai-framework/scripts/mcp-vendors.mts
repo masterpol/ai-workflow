@@ -422,7 +422,11 @@ function scanLocation(location: ConfigLocation, text: string, projectKey: string
   return scanJsonNames(text, location.key);
 }
 
-function readConfig(location: ConfigLocation, target: ResolvedLocation, roots: McpRoots, deps: RuntimeDeps): ConfigOutcome {
+/** The one place a location is resolved to guarded file text; names and fingerprints both start here. */
+function loadLocation(location: ConfigLocation, target: ResolvedLocation, roots: McpRoots, deps: RuntimeDeps):
+  | { status: "loaded"; text: string; projectKey: string }
+  | { status: "absent" }
+  | { status: "config-unreadable"; code: ConfigCode } {
   // Without a directory we cannot know what the scope holds.
   if (target.root === null) return { status: "config-unreadable", code: target.code };
   const read = readGuarded(target.root, target.file, MAX_CONFIG_BYTES, deps);
@@ -434,7 +438,13 @@ function readConfig(location: ConfigLocation, target: ResolvedLocation, roots: M
     try { projectKey = deps.fs.realpathSync(roots.project); }
     catch { return { status: "config-unreadable", code: "unreadable" }; }
   }
-  const scan = scanLocation(location, read.text, projectKey, deps);
+  return { status: "loaded", text: read.text, projectKey };
+}
+
+function readConfig(location: ConfigLocation, target: ResolvedLocation, roots: McpRoots, deps: RuntimeDeps): ConfigOutcome {
+  const loaded = loadLocation(location, target, roots, deps);
+  if (loaded.status !== "loaded") return loaded;
+  const scan = scanLocation(location, loaded.text, loaded.projectKey, deps);
   return scan.ok ? { status: "read", names: scan.names, invalid: scan.invalid } : { status: "config-unreadable", code: scan.code };
 }
 
@@ -444,6 +454,130 @@ export function readVendorConfigs(vendor: string, roots: McpRoots, deps: Runtime
   return MCP_CONFIG_LOCATIONS[vendor].map((location) => {
     const target = resolveLocation(location, roots, deps);
     return { scope: location.scope, config: target.label, ...readConfig(location, target, roots, deps) };
+  });
+}
+
+/*
+ * Entry fingerprints (`sync`). Per server name, a SHA-256 of its canonical entry, so a later removal
+ * can prove it is deleting the entry that was adopted. The hash is the only thing derived from a
+ * value; it is never printed, and no other byte of an entry leaves these readers.
+ */
+
+export type EntryScan =
+  | { ok: true; entries: Map<string, string>; invalid: number }
+  | { ok: false; code: "unparseable" | "unsupported-form" };
+
+
+/** Recursively sorted object keys, so key order never changes the fingerprint. */
+function sortKeys(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sortKeys);
+  if (!isRecord(value)) return value;
+  return Object.fromEntries(Object.keys(value).sort().map((key) => [key, sortKeys(value[key])]));
+}
+
+/** Hashes the entries of a server map under the same name allow-list as `allowed`; a rejected name is counted, never kept. */
+function hashMap(map: Record<string, unknown>, deps: RuntimeDeps): EntryScan {
+  const entries = new Map<string, string>();
+  let invalid = 0;
+  try {
+    for (const name of Object.keys(map).sort()) {
+      if (SERVER_NAME.test(name)) entries.set(name, deps.crypto.sha256Hex(JSON.stringify(sortKeys(map[name]))));
+      else invalid++;
+    }
+  } catch { return { ok: false, code: "unsupported-form" }; } // an entry nested deeper than the stack is not fingerprinted
+  return { ok: true, entries, invalid };
+}
+
+/** Picks the server map the way `scanJsonNames`, `scanOpenCodeNames` and `scanJsonProjectNames` do, then hashes each entry. */
+export function scanJsonEntries(text: string, location: ConfigLocation, projectKey: string, deps: RuntimeDeps): EntryScan {
+  let value: unknown;
+  try { value = JSON.parse(text); }
+  catch { return { ok: false, code: "unparseable" }; }
+  if (!isRecord(value)) return { ok: false, code: "unparseable" };
+  let map: unknown = value;
+  const path = location.projectScoped ? ["projects", projectKey, "mcpServers"] : [location.key];
+  for (const [depth, key] of path.entries()) {
+    if (!Object.hasOwn(map as Record<string, unknown>, key)) return hashMap({}, deps);
+    map = (map as Record<string, unknown>)[key];
+    // Every level but the server map itself must be an object, exactly as the name scanners require.
+    if (!isRecord(map)) return { ok: false, code: "unsupported-form" };
+    if (depth === path.length - 1 && location.nestedServers && Object.hasOwn(map, "servers")) {
+      map = map.servers;
+      if (!isRecord(map)) return { ok: false, code: "unsupported-form" };
+    }
+  }
+  return hashMap(map as Record<string, unknown>, deps);
+}
+
+/**
+ * Codex: the normalized text of each `[mcp_servers.<id>]` table and its sub-tables, hashed as one
+ * entry. Blank lines, full-line comments, indentation and trailing whitespace drop out; a header is
+ * rebuilt from its parts. The names pass (`scanTomlNames`) runs first, so its refusals are the same;
+ * a multi-line string inside a server table cannot be bounded and is `unsupported-form`.
+ */
+export function scanTomlEntries(text: string, deps: RuntimeDeps): EntryScan {
+  const named = scanTomlNames(text);
+  if (!named.ok) return named;
+  const state: TomlState = { quote: null, depth: 0, open: [] };
+  const lines = new Map<string, string[]>();
+  let current: string[] | null = null;
+  for (const line of text.split("\n")) {
+    const isStatement = !state.quote && state.depth === 0;
+    const trimmed = line.trim();
+    if (isStatement && trimmed.startsWith("[")) {
+      const arrayTable = trimmed.startsWith("[[");
+      const key = readTomlKey(trimmed.slice(arrayTable ? 2 : 1))!;
+      const parts = key.parts.map(tomlKeyPart);
+      current = null;
+      if (parts[0] === "mcp_servers" && parts.length > 1) {
+        const name = parts[1] as string;
+        current = lines.get(name) ?? [];
+        lines.set(name, current);
+        current.push(`${arrayTable ? "[[" : "["}${JSON.stringify(parts)}`);
+      }
+    } else if (current && trimmed && !trimmed.startsWith("#")) {
+      const statement = isStatement ? readTomlKey(line) : null;
+      current.push(statement ? `${statement.parts.join(".")}=${statement.rest.slice(1).trim()}` : trimmed);
+    }
+    advance(line, state);
+    if (current && state.quote) return { ok: false, code: "unsupported-form" };
+  }
+  const entries = new Map<string, string>();
+  for (const name of [...lines.keys()].sort()) if (SERVER_NAME.test(name)) entries.set(name, deps.crypto.sha256Hex(lines.get(name)!.join("\n")));
+  return { ok: true, entries, invalid: named.invalid };
+}
+
+export type EntryOutcome =
+  | { status: "read"; entries: Map<string, string>; invalid: number }
+  | { status: "absent" }
+  | { status: "config-unreadable"; code: ConfigCode };
+
+export type EntryReading = EntryOutcome & {
+  scope: ConfigScope;
+  /** The same constant label `readVendorConfigs` gives the location. */
+  config: string;
+  /** Claude Code local scope only: the real project path the entries were read under. */
+  projectKey?: string;
+  /**
+   * The absolute directory a user or local location was resolved under (the relocation variable's
+   * value, else the user home), exactly as given, not resolved through links; `null` for project
+   * scope and when no usable directory is known. The ledger records it so a run under another home
+   * never touches the target. Never printed.
+   */
+  home: string | null;
+};
+
+/** Reads and fingerprints every known config of one vendor through the same guarded path as `readVendorConfigs`. */
+export function readVendorEntries(vendor: string, roots: McpRoots, deps: RuntimeDeps): EntryReading[] {
+  if (!hasMcpAdapter(vendor)) return [];
+  return MCP_CONFIG_LOCATIONS[vendor].map((location) => {
+    const target = resolveLocation(location, roots, deps);
+    const base = { scope: location.scope, config: target.label, home: location.scope === "project" ? null : target.root };
+    const loaded = loadLocation(location, target, roots, deps);
+    if (loaded.status !== "loaded") return { ...base, ...loaded };
+    const scan = location.format === "toml" ? scanTomlEntries(loaded.text, deps) : scanJsonEntries(loaded.text, location, loaded.projectKey, deps);
+    if (!scan.ok) return { ...base, status: "config-unreadable" as const, code: scan.code };
+    return { ...base, ...(location.projectScoped ? { projectKey: loaded.projectKey } : {}), status: "read" as const, entries: scan.entries, invalid: scan.invalid };
   });
 }
 

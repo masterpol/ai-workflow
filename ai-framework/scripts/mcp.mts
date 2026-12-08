@@ -10,6 +10,7 @@ import { CONFIG_FILE, MAX_MCP_SERVERS, errorCodes, loadConfig, writeMcpSection }
 import type { McpServer } from "./runtime/config.mts";
 import type { RuntimeDeps, StatLike } from "./runtime/types.mts";
 import { vendorsFromConfig } from "./skill-vendors.mts";
+import { buildSyncPlan, renderSyncPlan, syncExitCode } from "./mcp-sync.mts";
 import { FIX_TEMPLATES, SERVER_NAME, hasMcpAdapter, homeLabel, readGuarded, readVendorConfigs, runVendorProbe, userHome } from "./mcp-vendors.mts";
 import type { ConfigCode, ConfigReading, ConfigScope, FixId, McpRoots, ProbeReason, ProbeState, VendorProbeOutcome } from "./mcp-vendors.mts";
 
@@ -41,7 +42,7 @@ const CONFIG_CODE = /^[A-Z][A-Z0-9-]{2,63}$/;
  * One stable code for an unreadable toon, taken from the config refusal or the first problem.
  * The value is allow-listed so no third-party problem code, message text or path can reach output.
  */
-function stableConfigCode(code: string | undefined): RegistryUnreadableCode {
+export function stableConfigCode(code: string | undefined): RegistryUnreadableCode {
   return typeof code === "string" && CONFIG_CODE.test(code) ? (code as RegistryUnreadableCode) : errorCodes.loadConfigRefused;
 }
 
@@ -221,6 +222,7 @@ const USAGE = [
   "Usage: node ai-framework/scripts/mcp.mts list [--json] [--root /absolute/project]",
   "       node ai-framework/scripts/mcp.mts check [--json] [--vendor <id>] [--root /absolute/project]",
   "       node ai-framework/scripts/mcp.mts migrate [--apply] [--json] [--root /absolute/project]",
+  "       node ai-framework/scripts/mcp.mts sync [--json] [--root /absolute/project]",
 ].join("\n");
 
 export const ACCESS_PATH = ".project/mcp/access.json";
@@ -392,10 +394,23 @@ export function buildCheck(roots: McpRoots, deps: RuntimeDeps, options: CheckOpt
 
 export type AccessRefusal = "symlink" | "no-directory" | "not-regular-file" | "oversize" | "changed" | "write-failed";
 export type AccessWrite = { status: "written" } | { status: "refused"; code: AccessRefusal };
+/** The only files `writeMcpDataFile` may write, all under `.project/mcp/`. */
+export const MCP_DATA_FILES = ["access.json", "managed.json"] as const;
+export type McpDataFile = (typeof MCP_DATA_FILES)[number];
+/** `foreign`: an existing file the caller's `isOwned` does not accept; `bad-name`: a name outside `MCP_DATA_FILES`. */
+export type McpDataRefusal = AccessRefusal | "foreign" | "bad-name";
+export type McpDataWrite = { status: "written" } | { status: "refused"; code: McpDataRefusal };
+export interface McpDataOptions {
+  /** Permission bits. A private mode (no group or other bits) is set exactly and checked after publishing; a shared one follows the umask. */
+  mode: number;
+  maxBytes: number;
+  /** When given, an existing destination is replaced only if its current text passes. */
+  isOwned?: (text: string) => boolean;
+}
 
 const LINK_UNSUPPORTED = new Set<unknown>(["EPERM", "ENOTSUP", "EOPNOTSUPP", "ENOSYS", "EXDEV"]);
 const codeOf = (error: unknown): unknown => (error as { code?: unknown } | null)?.code;
-const refuse = (code: AccessRefusal): AccessWrite => ({ status: "refused", code });
+const refuse = (code: McpDataRefusal): McpDataWrite => ({ status: "refused", code });
 const isSameFile = (left: StatLike, right: StatLike): boolean => left.dev === right.dev && left.ino === right.ino;
 /** Same file and, as far as stat can tell, same content: an in-place edit changes size or mtime. */
 const isSameVersion = (left: StatLike, right: StatLike): boolean => isSameFile(left, right)
@@ -446,10 +461,10 @@ const areUnchanged = (pinned: PinnedDirectory[], deps: RuntimeDeps): boolean => 
   return current !== null && isSameFile(current, stat);
 });
 
-/** The temp file must still be the one this call wrote: same file, size and mtime as right after the write. */
+/** The temp file must still be the one this call wrote: same file, size, mtime and permission bits as right after the write. */
 function isOwnTemp(temp: string, written: StatLike, deps: RuntimeDeps): boolean {
   const current = lstatIfPresent(temp, deps);
-  return current !== null && current.isFile() && isSameVersion(current, written);
+  return current !== null && current.isFile() && isSameVersion(current, written) && (current.mode & 0o7777) === (written.mode & 0o7777);
 }
 
 /**
@@ -457,7 +472,7 @@ function isOwnTemp(temp: string, written: StatLike, deps: RuntimeDeps): boolean 
  * overwritten. Where the file system has no hard links, the destination and the temp file are
  * checked once more just before the rename.
  */
-function publish(temp: string, destination: string, isNew: boolean, recheck: () => boolean, deps: RuntimeDeps): AccessWrite {
+function publish(temp: string, destination: string, isNew: boolean, recheck: () => boolean, deps: RuntimeDeps): McpDataWrite {
   if (isNew) {
     try {
       deps.fs.linkSync(temp, destination);
@@ -473,30 +488,45 @@ function publish(temp: string, destination: string, isNew: boolean, recheck: () 
   return { status: "written" };
 }
 
-/**
- * Writes `access.json` through a temp file opened `wx` in the same directory, so a failed write
- * leaves the previous file byte-identical. Symlinked or non-directory ancestors and a non-regular
- * destination are refused, all of them are inspected again just before publishing, and only a temp
- * file this call created is removed.
- */
+/** Writes `access.json` through `writeMcpDataFile`: mode 0644 under the umask, the shared byte bound, no ownership check. */
 export function writeAccessJson(project: string, text: string, deps: RuntimeDeps): AccessWrite {
+  return writeMcpDataFile(project, "access.json", text, deps, { mode: 0o644, maxBytes: MAX_ACCESS_BYTES }) as AccessWrite;
+}
+
+/**
+ * Writes `.project/mcp/<name>` through a temp file opened `wx` in the same directory, so a failed
+ * write leaves the previous file byte-identical. Symlinked or non-directory ancestors and a
+ * non-regular destination are refused, all of them are inspected again just before publishing,
+ * and only a temp file this call created is removed. With `isOwned`, an existing destination whose
+ * text does not pass is refused as `foreign` and never replaced.
+ */
+export function writeMcpDataFile(project: string, name: McpDataFile, text: string, deps: RuntimeDeps, options: McpDataOptions): McpDataWrite {
   const { fs, path } = deps;
-  if (new TextEncoder().encode(text).length > MAX_ACCESS_BYTES) return refuse("oversize");
+  if (!(MCP_DATA_FILES as readonly string[]).includes(name)) return refuse("bad-name");
+  if (new TextEncoder().encode(text).length > options.maxBytes) return refuse("oversize");
   let pinned: PinnedDirectory[] | AccessRefusal;
   try { pinned = pinDirectories(fs.realpathSync(project), deps); }
   catch { return refuse("no-directory"); }
   if (typeof pinned === "string") return refuse(pinned);
   const { directory } = pinned[pinned.length - 1];
-  const destination = path.join(directory, "access.json");
-  const temp = path.join(directory, `.access.json.${deps.crypto.randomUUID()}.tmp`);
+  const destination = path.join(directory, name);
+  const temp = path.join(directory, `.${name}.${deps.crypto.randomUUID()}.tmp`);
+  const isPrivate = (options.mode & 0o077) === 0;
   let created: StatLike | undefined;
   let written: StatLike | undefined;
   try {
     const before = inspectDestination(destination, deps);
     if ("code" in before) return refuse(before.code);
-    const handle = fs.openSync(temp, "wx", 0o644);
+    // Read after `before`: an edit made after the ownership check changes the version compared at publish.
+    if (before.stat && options.isOwned) {
+      const current = readGuarded(pinned[0].directory, `.project/mcp/${name}`, options.maxBytes, deps);
+      // Anything not read and accepted, including a file gone since `before`, is not proven owned.
+      if (current.status !== "read" || !options.isOwned(current.text)) return refuse("foreign");
+    }
+    const handle = fs.openSync(temp, "wx", options.mode);
     try {
       created = fs.fstatSync(handle);
+      if (isPrivate) fs.fchmodSync(handle, options.mode);
       fs.writeFileSync(handle, text);
       written = fs.fstatSync(handle);
       fs.fsyncSync(handle);
@@ -509,7 +539,11 @@ export function writeAccessJson(project: string, text: string, deps: RuntimeDeps
     if ("code" in after) return refuse(after.code);
     const isSame = before.stat && after.stat ? isSameVersion(before.stat, after.stat) : before.stat === after.stat;
     if (!isSame) return refuse("changed");
-    return publish(temp, destination, before.stat === null, recheck, deps);
+    const published = publish(temp, destination, before.stat === null, recheck, deps);
+    if (published.status !== "written" || !isPrivate) return published;
+    // A private file must be on disk as this call wrote it, with exactly the private mode.
+    const final = lstatIfPresent(destination, deps);
+    return final !== null && isSameFile(final, written as StatLike) && (final.mode & 0o7777) === options.mode ? published : refuse("changed");
   } catch {
     return refuse("write-failed");
   } finally {
@@ -696,14 +730,17 @@ export function renderMigration(report: MigrateReport): string {
   return `${lines.join("\n")}\n`;
 }
 
-/** CLI entry. `argv` excludes the script path. Exit 1 on a usage error, an unreadable registry or a refused access write. */
+/**
+ * CLI entry. `argv` excludes the script path. Exit 1 on a usage error, an unreadable registry or a refused access write.
+ * `sync` (preview only) exits 0 with nothing to do, 1 with rows to act on and 2 when refused, on a usage error or a failure.
+ */
 export function main(argv: string[], deps: RuntimeDeps): number {
   const [action, ...rest] = argv;
   let root = deps.proc.cwd();
   let isJson = false;
   let vendor: string | undefined;
   let isApply = false;
-  let isValid = action === "list" || action === "check" || action === "migrate";
+  let isValid = action === "list" || action === "check" || action === "migrate" || action === "sync";
   for (let index = 0; index < rest.length; index++) {
     if (rest[index] === "--json") isJson = true;
     else if (action === "migrate" && rest[index] === "--apply") isApply = true;
@@ -714,7 +751,7 @@ export function main(argv: string[], deps: RuntimeDeps): number {
   if (vendor !== undefined && !VENDOR_ID.test(vendor)) isValid = false;
   if (!isValid) {
     deps.io.stderr.write(`${USAGE}\n`);
-    return 1;
+    return action === "sync" ? 2 : 1;
   }
   try {
     const project = deps.fs.realpathSync(deps.path.resolve(root));
@@ -722,6 +759,11 @@ export function main(argv: string[], deps: RuntimeDeps): number {
       const report = buildMigration(project, deps, isApply);
       deps.io.stdout.write(isJson ? `${JSON.stringify(report, null, 2)}\n` : renderMigration(report));
       return report.status === "refused" || report.status === "conflict" ? 1 : 0;
+    }
+    if (action === "sync") {
+      const plan = buildSyncPlan({ project, home: userHome(deps) }, deps);
+      deps.io.stdout.write(isJson ? `${JSON.stringify(plan, null, 2)}\n` : renderSyncPlan(plan));
+      return syncExitCode(plan);
     }
     if (action === "list") {
       const report = buildList({ project, home: userHome(deps) }, deps);
@@ -752,7 +794,7 @@ export function main(argv: string[], deps: RuntimeDeps): number {
   } catch (error) {
     const code = (error as { code?: unknown } | null)?.code;
     deps.io.stderr.write(`mcp: ${action} failed (${typeof code === "string" && /^[A-Z]{1,32}$/.test(code) ? code : "error"})\n`);
-    return 1;
+    return action === "sync" ? 2 : 1;
   }
 }
 

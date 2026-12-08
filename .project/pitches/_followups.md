@@ -914,3 +914,24 @@ Found 2026-12-08 in the `09b-manage-mcp` track A1 audit, cycle 1 (security-revie
 back as another type. The writer's candidate check refuses the write (`CONFIG-MCP-WRITE-CANDIDATE-INVALID`), so nothing is
 corrupted, but the code does not name the cause. Candidate fix: refuse literal-looking ids in the shared grammar, or quote them
 when rendering. Record: `pitches/09b-manage-mcp/audit-a1.md`.
+
+## Recovery refuses a journal written at another project path
+
+Found 2026-12-08 during the batch `/pitch-compress` run (owner approved this entry). A `commit-ledger` run in a cloud session
+was interrupted after it published the ledger but before it could delete `.project/compaction/transaction.json` (the mount
+blocked the unlink). The journal records its roots as absolute paths (`/sessions/.../mnt/ai-workflow-portable`), so
+`pitch-archive.mts recover --apply` on the owner's Mac refused it ("Invalid recovery journal or changed transaction roots"),
+even though the file on disk matched the journal's `after` state byte for byte. The journal was moved by hand to
+`.project/compaction/_stuck-journal-2026-12-08/` to unblock the run. Candidate fix (in `skill-registry.mts` `recoverJournal`, shared with
+`add-skill`): store roots relative to the project, or accept a changed root when it is the same project and every operation's
+current file matches its `before` or `after` snapshot, and say which root was remapped. Test: a journal written under one root,
+recovered under another.
+
+## From the 09b-manage-mcp track A2a audit (2026-12-08)
+
+- `unsupportedVendors` has its own digest term that no test isolates (it is derived from the toon and discovery, already in the
+  digest); a vendor discovered in the project without an adapter would show it. Low.
+- Ledger owner (uid) check at read needs a runtime uid accessor (`ProcDeps` has none); the 0600 mode check covers committed ledgers.
+- Survivors that are defensive or race-only: `writeMcpDataFile` size check and post-publish identity check, `isOwned` read status;
+  `mcp-sync.mts` realpath fallback and the shared-note quiet-row filter are untested. Nested-array key order in JSON fingerprints
+  fails safe as `changed`.

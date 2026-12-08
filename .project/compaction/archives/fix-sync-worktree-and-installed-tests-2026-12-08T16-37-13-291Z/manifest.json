@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "slug": "fix-sync-worktree-and-installed-tests",
+  "sourceRoot": ".project/pitches/fix-sync-worktree-and-installed-tests",
+  "archivedAt": "2026-12-08T16:37:13.292Z",
+  "files": {
+    "SHIPPED.md": {
+      "hash": "a5c13e2abf1d3b526390f4a02f24c1e367d5bf6907552874275f2001a8248be7",
+      "mode": 420
+    },
+    "audit-reports/code.md": {
+      "hash": "6e51524a320fbfa5462b6c619dc6d132f0a5410d89594c477aa1f9ecada748a8",
+      "mode": 420
+    },
+    "audit-reports/security.md": {
+      "hash": "b79f4be4bb913e95513eb16cb9da485e07dd95de4f3ddc48636201c3a6044a39",
+      "mode": 420
+    },
+    "audit-reports/tests.md": {
+      "hash": "ac61035fdae39989f50fdee135c3354c2223a59aacc977dab84f6237f7dc6441",
+      "mode": 420
+    },
+    "audit.md": {
+      "hash": "da3df0864c0b9a8bd9919cc6932affec7c886d3753f105d24db0bb8eae560aa3",
+      "mode": 420
+    },
+    "build/brief.md": {
+      "hash": "8dabdf8ec26cd69e63826a4906658123f5f3e06e1fef23ee69b2812c8e16c79a",
+      "mode": 420
+    },
+    "deviations.md": {
+      "hash": "c8aba6d6790a84695d6ea53c4d99ba98635233e98f901b4e760665ef3a09abec",
+      "mode": 420
+    },
+    "log.md": {
+      "hash": "561347dd96eed35df513cec1d8bebbdafd3e36501cf2eed123888a0b95c5b9c1",
+      "mode": 420
+    }
+  }
+}

@@ -1,0 +1,172 @@
+{
+  "schemaVersion": 2,
+  "slug": "07-archify-local-library",
+  "sections": [
+    {
+      "source": "SHIPPED.md#summary",
+      "class": "behavior",
+      "disposition": "extracted",
+      "destination": ".project/knowledge/decisions/add-skill-git-ignores-installed-skill-packages.md",
+      "helps": "What 2.66.0 makes add-skill and the doctor do about package ignore rules.",
+      "bodyHash": "sha256:b8740abca6871b83aedfbf7f07cc35cf2c94d575588f5f14b4a3a385df285139"
+    },
+    {
+      "source": "SHIPPED.md#reconciliation",
+      "class": "decision",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/add-skill-git-ignores-installed-skill-packages.md",
+      "helps": "Planned versus shipped, including --expect-gitignore and the transaction hardening.",
+      "bodyHash": "sha256:53dd568e34320edb26abfcddd207a945ed33c3e35eb2f073d80d02a2a6db2dbd"
+    },
+    {
+      "source": "SHIPPED.md#evidence",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/runs/2026-12-08-07-archify-local-library.md",
+      "helps": "Final verify counts in the ship-time log.",
+      "bodyHash": "sha256:2830cc1eb57bcb07621bc4c7fd0f633ec11097c50dfa20ebd0f29f510cb85822"
+    },
+    {
+      "source": "SHIPPED.md#limits",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/add-skill-git-ignores-installed-skill-packages.md",
+      "helps": "Unreviewed cycle-3 fixes, committed files, old installs, transaction residuals.",
+      "bodyHash": "sha256:03d3dfa9cb179de50fe60a9a2ea03d56b5f3a44b32e53a50f1f4d08eb4b35a41"
+    },
+    {
+      "source": "SHIPPED.md#followups",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/add-skill-git-ignores-installed-skill-packages.md",
+      "helps": "Names the followups section that holds open work.",
+      "bodyHash": "sha256:6e18c7520f99753a062be64ce759627ed9b8c213d27145293c91f7749a715243"
+    },
+    {
+      "source": "pitch.md#no-gos",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/add-skill-git-ignores-installed-skill-packages.md",
+      "helps": "Boundaries kept: package path, append-only, no vendored copy, bundle-sync unchanged.",
+      "bodyHash": "sha256:151ac17834c3ee169129597b88e198755751317dfe0a4e2e6b64a74bf5293601"
+    },
+    {
+      "source": "pitch.md#rabbit-holes",
+      "class": "decision",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/add-skill-git-ignores-installed-skill-packages.md",
+      "helps": "Per-skill wrapper rules, no repo-wide cleanup, bundle-sync untouched.",
+      "bodyHash": "sha256:34c257c4b038ad6d47f2b452b008af6a0d7814f6f1662d0596d6786dd90e343a"
+    },
+    {
+      "source": "audit-cycle-2.md",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/patterns/a-writer-reinspects-the-target-at-the-publish-step.md",
+      "helps": "Transaction publish-step rechecks and cleanup ownership from cycle 2.",
+      "bodyHash": "sha256:07cea51a3cf447d5a54f1fca521bfc6c0126f3a589354514ea38dd1842e46f95"
+    },
+    {
+      "source": "audit-cycle-3.md",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/add-skill-git-ignores-installed-skill-packages.md",
+      "helps": "Cycle-3 deferred and residual transaction findings and where the open list lives.",
+      "bodyHash": "sha256:0e12ba6b8d647ccd9bb9e0538812ab1253ca6b99c9ebc261a39b1b8026a73f51"
+    },
+    {
+      "source": "deviations.md#plan",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/add-skill-git-ignores-installed-skill-packages.md",
+      "helps": "File count over the small-batch cap.",
+      "bodyHash": "sha256:3d48f766b1ccda600da14a866f5298701218a9d456be4e469c53077cf0fc5a70"
+    },
+    {
+      "source": "deviations.md#s1-2026-12-08-orca-worker-ctx81c3ad26c296-run-run1622bd8e4e50",
+      "class": "decision",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/add-skill-git-ignores-installed-skill-packages.md",
+      "helps": "Why --expect-gitignore exists and how ignore lines are matched.",
+      "bodyHash": "sha256:8c1259f50bdf3ad572b84c6159585ee5fe752449567b0f4383e77878771d8a1d"
+    },
+    {
+      "source": "deviations.md#s3-2026-12-08-coordinator-written-while-s2-ran",
+      "class": "decision",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/add-skill-git-ignores-installed-skill-packages.md",
+      "helps": "The playbook and its Cursor copy pass the preview hash.",
+      "bodyHash": "sha256:3a4dc62acd73b614c4f0811f2d846c292844da6d44d9f0112ad7ee6f0795eede"
+    },
+    {
+      "source": "deviations.md#s2-2026-12-08-orca-worker-ctxbf027c2abbde",
+      "class": "decision",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/add-skill-git-ignores-installed-skill-packages.md",
+      "helps": "Doctor fix text needs --scope; linked .gitignore fails; global-only passes.",
+      "bodyHash": "sha256:3595823923ab60d8b8aa8998bf604546b5c31e41293294310129b00c41b618c2"
+    },
+    {
+      "source": "deviations.md#s3-whole-suite-run-2026-12-08",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/add-skill-git-ignores-installed-skill-packages.md",
+      "helps": "Old-installed skills fail the new check until add-skill update runs.",
+      "bodyHash": "sha256:ff8529845e9dfe0ac0e621f6583a7d3e47b64653fb646ff336348c15441cedee"
+    }
+  ],
+  "otherFiles": [
+    {
+      "path": "SHIPPED.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/add-skill-git-ignores-installed-skill-packages.md",
+      "helps": "Release summary and limits.",
+      "hash": "sha256:5769109ccc8af730790dab008493d329b54d9f04d4588b24c0ec65a345ee3ff9"
+    },
+    {
+      "path": "deviations.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/add-skill-git-ignores-installed-skill-packages.md",
+      "helps": "Scope choices and file-count deviation.",
+      "hash": "sha256:d6acaa17315ecb2dfbdd1222d4e9837e2e303c0fa215a87ff4b44705b1acc4e8"
+    },
+    {
+      "path": "pitch.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/add-skill-git-ignores-installed-skill-packages.md",
+      "helps": "Problem, breadboard, no-gos and rabbit holes.",
+      "hash": "sha256:8af9ecd678be3d256e1e67bda16a3e3e6fa98f325c2caac19eecc072881ed7ca"
+    },
+    {
+      "path": "plan.md",
+      "disposition": "omitted",
+      "reason": "superseded",
+      "hash": "sha256:6d2adb80655f85d9ca6ceb88430e00f98a583e7c0fb09781775afbcb9aee937f"
+    },
+    {
+      "path": "hill.md",
+      "disposition": "merged",
+      "destination": ".project/runs/2026-12-08-07-archify-local-library.md",
+      "helps": "Final hill positions in the ship-time log.",
+      "hash": "sha256:74357afd0aaf0312cbdb2157b701dbfbd4404307db631f98a4689b197573639c"
+    },
+    {
+      "path": "audit.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/add-skill-git-ignores-installed-skill-packages.md",
+      "helps": "Cycle-1 deferred shared-code findings and where the open list lives.",
+      "hash": "sha256:f69b59efafb22838a0b754bae3cd0fbbadf98ec9e1a1ddfb17a3d6dde1f3dd4c"
+    },
+    {
+      "path": "audit-reports/",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:620c1311f78bb139340b97cf4c5436b37dce8addde34459761e036474ee24b63",
+      "count": 9
+    }
+  ],
+  "coverage": 1,
+  "gaps": [],
+  "acceptedGaps": [],
+  "committedAt": "2026-12-08T16:36:49.097Z"
+}

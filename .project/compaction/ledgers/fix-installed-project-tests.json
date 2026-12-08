@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 2,
+  "slug": "fix-installed-project-tests",
+  "sections": [
+    {
+      "source": "SHIPPED.md#summary",
+      "class": "behavior",
+      "disposition": "extracted",
+      "destination": ".project/knowledge/decisions/the-2-65-1-fix-tests-installed-projects-by-the-shipped-list.md",
+      "helps": "What 2.65.1 fixed for installed projects and Orca payloads.",
+      "bodyHash": "sha256:671a0cd26c3c9179553ed2e317663165c9b12b6b15e11d9a0e2a52be88f89828"
+    },
+    {
+      "source": "SHIPPED.md#reconciliation",
+      "class": "decision",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-2-65-1-fix-tests-installed-projects-by-the-shipped-list.md",
+      "helps": "Planned versus shipped, including the copier replaced by the shipped list.",
+      "bodyHash": "sha256:419bbcd8422eb88032a36d3539e6942c1dc5d8d086abaeda6eeb3cf1394b11fe"
+    },
+    {
+      "source": "SHIPPED.md#evidence",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/runs/2026-11-30-fix-installed-project-tests.md",
+      "helps": "Final verifier and installed-copy counts in the ship-time log.",
+      "bodyHash": "sha256:a34591e138432742497217cc6378ceb8b371f51a666ddea7f17f830d51739dc5"
+    },
+    {
+      "source": "SHIPPED.md#limits",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-2-65-1-fix-tests-installed-projects-by-the-shipped-list.md",
+      "helps": "Orca version, temporary-copy check, Windows, extra audit round.",
+      "bodyHash": "sha256:2c79a26c69951213eb947609a6214ba5fe52801e3f2b1ed2039f5e1378ef72e5"
+    },
+    {
+      "source": "SHIPPED.md#followups",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-2-65-1-fix-tests-installed-projects-by-the-shipped-list.md",
+      "helps": "Names the followups section that holds open work.",
+      "bodyHash": "sha256:a67ea27cf50813c1d0dff230ccc46113d27fb00f2605279d75fc1e779413f0e8"
+    },
+    {
+      "source": "audit-cycle-1.md",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-2-65-1-fix-tests-installed-projects-by-the-shipped-list.md",
+      "helps": "Local routing could hide a bundle route fault; the copier was born here.",
+      "bodyHash": "sha256:ed0ff3fe493a54009328d62053e70f628cdb3475f630a9e88b47ba332f568111"
+    },
+    {
+      "source": "audit-cycle-2.md",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/patterns/an-install-fixture-copies-the-shipped-list-not-the-host-tree.md",
+      "helps": "Why review kept finding copier holes and the copier was removed.",
+      "bodyHash": "sha256:9416604968a052a290649e82a29fa71eb721dbe16e28e5011a519f4bf2f81f92"
+    },
+    {
+      "source": "audit-cycle-3.md",
+      "class": "decision",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-2-65-1-fix-tests-installed-projects-by-the-shipped-list.md",
+      "helps": "S6 rated should-fix and deferred, with the reasoning.",
+      "bodyHash": "sha256:7696c2fe96af1e4f0f1b5faa407335e9cb5fa1afd9f306df7286252f48123ce8"
+    },
+    {
+      "source": "log.md#triage",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/runs/2026-11-30-fix-installed-project-tests.md",
+      "helps": "Triage of the six failures, preserved verbatim.",
+      "bodyHash": "sha256:6566f608f534e5496be509a3e09a987fb30f825af6d1f1602fdfbe8c26ec3280"
+    },
+    {
+      "source": "log.md#orca-report-format",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/runs/2026-11-30-fix-installed-project-tests.md",
+      "helps": "Orca report format notes, preserved verbatim.",
+      "bodyHash": "sha256:82f0a817be303b4fd167a307a029c989b0f50b414daecdffa664d5bb80c098fc"
+    },
+    {
+      "source": "log.md#build-2026-11-30-orca-run-rund52f9c2f1886-one-codex-worker-released",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/runs/2026-11-30-fix-installed-project-tests.md",
+      "helps": "Build gate and coordinator evidence, preserved verbatim.",
+      "bodyHash": "sha256:2a7f0c5e7a7cccfa0404719a30cfdd0ad8a7047c7684682768d929412c355650"
+    },
+    {
+      "source": "log.md#audit-details-audit-cycle-1md-to-audit-cycle-3md",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/runs/2026-11-30-fix-installed-project-tests.md",
+      "helps": "Audit summary and final verifier, preserved verbatim.",
+      "bodyHash": "sha256:238f61648b0d45a517d7b9218f1694e956a0dfff94d642571f06a03c8d5a88b0"
+    }
+  ],
+  "otherFiles": [
+    {
+      "path": "SHIPPED.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-2-65-1-fix-tests-installed-projects-by-the-shipped-list.md",
+      "helps": "Release summary and limits.",
+      "hash": "sha256:320815b2336dea846f48f30e5bdd38e422ea65dea3c3c553e4541e40abc464aa"
+    },
+    {
+      "path": "log.md",
+      "disposition": "merged",
+      "destination": ".project/runs/2026-11-30-fix-installed-project-tests.md",
+      "helps": "Full log, preserved in the ship-time record.",
+      "hash": "sha256:c0a4684a67285fba432bf96d33e1f791e008a3b332cb5e6df129d91b96be8a86"
+    },
+    {
+      "path": "deviations.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-2-65-1-fix-tests-installed-projects-by-the-shipped-list.md",
+      "helps": "Extra audit round, design change, S6 rating, other deferrals.",
+      "hash": "sha256:2478ea7e93ca06812270f3789219c0b19c7bb54f77a04ba1b0adc635e69acdf1"
+    },
+    {
+      "path": "audit-reports/",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:62c0d1435476b1546981755ea478d3bb1f1f25973ad279bee2d67c69d2408bce",
+      "count": 9
+    },
+    {
+      "path": "build/",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:d919d7863910b5a6173e8b999e357647ac4402b2dcc3a2c54938c7e5437dbe16",
+      "count": 3
+    }
+  ],
+  "coverage": 1,
+  "gaps": [],
+  "acceptedGaps": [],
+  "committedAt": "2026-12-08T16:35:05.766Z"
+}

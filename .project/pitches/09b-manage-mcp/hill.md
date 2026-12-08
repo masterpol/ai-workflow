@@ -7,3 +7,13 @@
 | S2 | done | 2026-12-08 | owner confirmed; readers on the toon, --vendor merge keeps older checkedAt |
 | S3 | done | 2026-12-08 | owner confirmed; migrate + toon block writer |
 | S4 | done | 2026-12-08 | ignore rules (managed.json, journal.json); contract and vendors doc; 2.68.0; whole suite 2531/2533 (2 skipped, 0 fail, runtime tests included); validators and doctor exit 0 |
+
+# Hill: 09b-manage-mcp — Track A2a (plan: plan-a2.md)
+
+| Scope | Position | Last moved | Notes |
+|-------|----------|------------|-------|
+| S1 | done | 2026-12-08 | readVendorEntries; 297/297 (vendors, mcp, doctor) rerun by coordinator; 17 mutants fail; owner confirmed |
+| S2 | done | 2026-12-08 | managed.json + writeMcpDataFile; 314/314 rerun by coordinator; 30 mutants killed; owner confirmed |
+| S3 | done | 2026-12-08 | sync preview; 329/329 rerun by coordinator; 29 mutants killed; 617 lines (over 500: S4 moves to A2b per plan); owner confirmed |
+| S4 | moved to A2b | 2026-12-08 | S3 passed 500 lines (plan rule) |
+| S5 | done | 2026-12-08 | mcp.md sync and ledger contract; 2.69.0; whole suite 2593/2595 (2 skipped, 0 fail); doctor ready (1 pre-existing test-boundary warn in bundle-sync.test), setup-validator, graphify --check, relations, changelog exit 0 |

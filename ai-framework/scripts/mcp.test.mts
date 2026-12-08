@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { TestContext } from "node:test";
 
-import { MAX_ACCESS_BYTES, main, mergedAccessData, parseLegacyRegistry, projectVendors, readRegistry, writeAccessJson } from "./mcp.mts";
+import { MAX_ACCESS_BYTES, main, mergedAccessData, parseLegacyRegistry, projectVendors, readRegistry, writeAccessJson, writeMcpDataFile } from "./mcp.mts";
+import type { McpDataFile } from "./mcp.mts";
 import type { AccessFileData, CheckReportPrinted, ListReport, MigrateReport } from "./mcp.mts";
 import { MAX_CONFIG_BYTES, loadConfig, mcpBlockLines, patchMcpBlock, registerIntegrationValidator, writeMcpSection } from "./runtime/config.mts";
 import { emitToon } from "./config-migrate.mts";
@@ -1166,6 +1167,68 @@ test("a project root moved and linked back during the write is refused", (t) => 
   });
   assert.deepEqual(writeAccessJson(project, "{}\n", deps), refusedAs("changed"));
   assert.equal(fs.readFileSync(path.join(moved, ".project/mcp/access.json")), "previous");
+});
+
+// ---- the generalized data-file writer ----
+
+const PRIVATE = { mode: 0o600, maxBytes: 1024 };
+
+test("the data-file writer accepts only its fixed file names", (t) => {
+  const { project } = writerProject(t);
+  for (const name of ["registry.json", "../access.json", "managed.json.tmp"]) {
+    assert.deepEqual(writeMcpDataFile(project, name as McpDataFile, "{}\n", base, PRIVATE), refusedAs("bad-name"), name);
+  }
+  assert.deepEqual(fs.readdirSync(project), []);
+  assert.deepEqual(writeMcpDataFile(project, "managed.json", "{}\n", base, PRIVATE), { status: "written" });
+});
+
+test("an existing file the owner check rejects is never replaced", (t) => {
+  const { project } = writerProject(t, { "project/.project/mcp/managed.json": "foreign" });
+  const directory = path.join(project, ".project/mcp");
+  const seen: string[] = [];
+  const isOwned = (text: string): boolean => { seen.push(text); return text === "mine"; };
+  assert.deepEqual(writeMcpDataFile(project, "managed.json", "new", base, { ...PRIVATE, isOwned }), refusedAs("foreign"));
+  assert.deepEqual(seen, ["foreign"]);
+  assert.equal(fs.readFileSync(path.join(directory, "managed.json")), "foreign");
+  assert.deepEqual(fs.readdirSync(directory), ["managed.json"]);
+  // A file too large to read under the bound is not proven owned either.
+  fs.writeFileSync(path.join(directory, "managed.json"), "mine".padEnd(2048, " "));
+  assert.deepEqual(writeMcpDataFile(project, "managed.json", "new", base, { ...PRIVATE, isOwned }), refusedAs("foreign"));
+  fs.writeFileSync(path.join(directory, "managed.json"), "mine");
+  assert.deepEqual(writeMcpDataFile(project, "managed.json", "new", base, { ...PRIVATE, isOwned }), { status: "written" });
+  assert.equal(fs.readFileSync(path.join(directory, "managed.json")), "new");
+});
+
+test("an owned destination edited after the owner check is refused at publish", (t) => {
+  const { project } = writerProject(t, { "project/.project/mcp/managed.json": "mine" });
+  const file = path.join(project, ".project/mcp/managed.json");
+  const deps = duringWrite(() => fs.writeFileSync(file, "someone else's"));
+  assert.deepEqual(writeMcpDataFile(project, "managed.json", "new", deps, { ...PRIVATE, isOwned: (text) => text === "mine" }), refusedAs("changed"));
+  assert.equal(fs.readFileSync(file), "someone else's");
+});
+
+test("a private file is published with exactly its mode, even when open narrows it", (t) => {
+  const { project } = writerProject(t);
+  const narrowed = withFs({ openSync: (file, flags, mode) => base.fs.openSync(file, flags, typeof mode === "number" ? mode & 0o400 : mode) });
+  assert.deepEqual(writeMcpDataFile(project, "managed.json", "{}\n", narrowed, PRIVATE), { status: "written" });
+  assert.equal(fs.statSync(path.join(project, ".project/mcp/managed.json")).mode & 0o777, 0o600);
+});
+
+test("a temp file whose mode changes during the write is never published", (t) => {
+  const { project } = writerProject(t, { "project/.project/mcp/managed.json": "previous" });
+  const directory = path.join(project, ".project/mcp");
+  const deps = duringWrite(() => {
+    fs.chmodSync(path.join(directory, fs.readdirSync(directory).find((name) => name.endsWith(".tmp")) as string), 0o644);
+  });
+  assert.deepEqual(writeMcpDataFile(project, "managed.json", "{}\n", deps, PRIVATE), refusedAs("changed"));
+  assert.equal(fs.readFileSync(path.join(directory, "managed.json")), "previous");
+  assert.deepEqual(fs.readdirSync(directory), ["managed.json"]);
+});
+
+test("a private file loosened right after publishing is reported, not written", (t) => {
+  const { project } = writerProject(t);
+  const deps = withFs({ linkSync: (from, to) => { base.fs.linkSync(from, to); fs.chmodSync(to, 0o644); } });
+  assert.deepEqual(writeMcpDataFile(project, "managed.json", "{}\n", deps, PRIVATE), refusedAs("changed"));
 });
 
 // ---- toon bounds, vendor override guard, errors and the Claude warning ----

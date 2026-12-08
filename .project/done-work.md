@@ -190,3 +190,33 @@ the project's own skill-sync script, and can still write outside through a hard-
 [[sync-tools-refuse-symlinks-in-source-and-destination]], [[guard-tests-can-fail-for-the-wrong-reason]],
 [[a-planted-canary-makes-a-reviewer-finding-checkable]] and [[a-leftover-opencode-service-stalls-the-workflow-doctor]].
 Open work is in `pitches/_followups.md`.
+
+## fix-sync-worktree-and-installed-tests — shipped 2026-12-08
+
+Shipped as 2.65.0 (2026-11-30). Three bugs reported from project upgrades: `bundle-sync` in a Git worktree (`.git` is a file), kickoff contract tests
+in a project without the bundle's `SETUP.md`, and two `project-state` tests that fail as root. Six other installed-copy failures were left for 2.65.1.
+See [[the-2-65-0-fix-covers-three-reported-bugs-only]] and [[dot-git-is-a-file-in-a-linked-worktree]]. Open work is in `pitches/_followups.md`.
+
+## fix-installed-project-tests — shipped 2026-12-08
+
+Shipped as 2.65.1 (2026-11-30). Six workflow tests that failed in installed projects now pass, and Orca's `collectReport` accepts a plain-object
+payload. The planned copier of project relations and rules into the preflight fixture was replaced after two audit cycles: the fixture copies only
+files in the shipped list. See [[the-2-65-1-fix-tests-installed-projects-by-the-shipped-list]] and
+[[an-install-fixture-copies-the-shipped-list-not-the-host-tree]]. Open work is in `pitches/_followups.md`.
+
+## 07-archify-local-library — shipped 2026-12-08
+
+Shipped as 2.66.0 (2026-12-08). Project-scope `add-skill` writes append the missing `.gitignore` rules for `.project/skills/packages/` and each
+installed skill's wrapper folders in the same transaction, with `--expect-gitignore` guarding edits between preview and apply; the doctor fails
+when a rule is missing. The audit also hardened the shared skill transaction every `add-skill` write uses. See
+[[add-skill-git-ignores-installed-skill-packages]], [[a-literal-gitignore-check-must-follow-gits-line-rules]],
+[[a-writer-reinspects-the-target-at-the-publish-step]] and [[zsh-does-not-split-a-command-held-in-a-variable]]. Open work is in
+`pitches/_followups.md`.
+
+## 09a-mcp-access-check — shipped 2026-12-08
+
+Shipped as 2.67.0 (2026-12-08), the read-only first part of the MCP work. A project lists its expected MCP servers; `mcp.mts list` shows offline
+which vendor configs declare them, `mcp.mts check` asks each vendor CLI and saves one state per server and vendor in a Git-ignored
+`access.json`, and the doctor's offline check warns when results are missing or stale. Doubtful answers are `unknown` and never grant access;
+`claude mcp list` is kept with a warning. See [[the-mcp-access-check-reads-vendors-and-never-grants-on-doubt]] and
+[[a-vendor-status-command-is-not-a-read-only-probe]]. Open work is in `pitches/_followups.md`; 09b and 10 carry the rest.

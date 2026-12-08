@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "slug": "07-archify-local-library",
+  "sourceRoot": ".project/pitches/07-archify-local-library",
+  "archivedAt": "2026-12-08T16:37:14.109Z",
+  "files": {
+    "SHIPPED.md": {
+      "hash": "b9ed242faae3c292d2ace2bd57e7b6654f62eb8982ff7e884d76ccad2ccc3e8f",
+      "mode": 420
+    },
+    "audit-cycle-2.md": {
+      "hash": "8f2dbde647a3ee6dad19fb26fea0d6aa77d9c06b9f281884b8f60443db310eaf",
+      "mode": 420
+    },
+    "audit-cycle-3.md": {
+      "hash": "7bde6d112ca58b1bcfbf71390f3204eef08e2b0cec1f4f0266f022e87766c47f",
+      "mode": 420
+    },
+    "audit-reports/code.md": {
+      "hash": "607f5cde2aade7426ec509ae1e7927dc94a3f9dcdcf239b6819578f3f65266b7",
+      "mode": 420
+    },
+    "audit-reports/cycle-2/code.md": {
+      "hash": "739de72cc45780024f740b8ea884f60e622c8889af063e2dd56647ef92895b89",
+      "mode": 420
+    },
+    "audit-reports/cycle-2/security.md": {
+      "hash": "c4057f510b1069c47b31e1f8eddfef42080c82e9dc186e99cece67f8d0d8ed9b",
+      "mode": 420
+    },
+    "audit-reports/cycle-2/tests.md": {
+      "hash": "35b5a8d7ed8ea4dce7758e085e02ae2b06702c3d3caffb8954e842bf9ee344c9",
+      "mode": 420
+    },
+    "audit-reports/cycle-3/code.md": {
+      "hash": "1dd1cb80c09c3abf15efc51e450450b11b5d4d4425205f36e076ef615db4f33e",
+      "mode": 420
+    },
+    "audit-reports/cycle-3/security.md": {
+      "hash": "8355566baf4a78b1e7687cebf2f1b3dcdd00b9e3e19906f66897b8cdf5779212",
+      "mode": 420
+    },
+    "audit-reports/cycle-3/tests.md": {
+      "hash": "4d855cac0e4611c9c5e98d765be70ce67ed5b615d40ea562df0d956e2870cc7e",
+      "mode": 420
+    },
+    "audit-reports/security.md": {
+      "hash": "d72fc6068674301f65c365046a3c9f00e07c6173e7a6754217a4d5a4d87820c4",
+      "mode": 420
+    },
+    "audit-reports/tests.md": {
+      "hash": "2fd856492de881591a08552c32b78903a31bf28a73350b2d7a8d4d3875c02e71",
+      "mode": 420
+    },
+    "audit.md": {
+      "hash": "4b4cc4baf25433f6f79496f2def2ad8b531fbc8783ad0dda0910a3b13d216901",
+      "mode": 420
+    },
+    "deviations.md": {
+      "hash": "abebd6f686cf0da3d9924b56804acbe6d583161fda1d039def1e0ebed7d800ea",
+      "mode": 420
+    },
+    "hill.md": {
+      "hash": "0bebf8fea8f0b3289090a5e56aec081413cf43a4362d2bbe7e16ca0d45135ff9",
+      "mode": 420
+    },
+    "pitch.md": {
+      "hash": "684bf2c0355c73246b8d40709fc93be3cad36dac67f765fbe998aef070616305",
+      "mode": 420
+    },
+    "plan.md": {
+      "hash": "c64d3912befccdc85c0a2aa911cf9090eefde36911306a21b900efea447d7b90",
+      "mode": 420
+    }
+  }
+}

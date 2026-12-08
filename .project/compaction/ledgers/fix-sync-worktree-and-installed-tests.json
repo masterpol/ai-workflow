@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 2,
+  "slug": "fix-sync-worktree-and-installed-tests",
+  "sections": [
+    {
+      "source": "SHIPPED.md#summary",
+      "class": "behavior",
+      "disposition": "extracted",
+      "destination": ".project/knowledge/decisions/the-2-65-0-fix-covers-three-reported-bugs-only.md",
+      "helps": "What 2.65.0 fixed and why it was a minor release.",
+      "bodyHash": "sha256:7b098f835d0d08d51aa7abe64bfdd73222c6350bf9ff65fa93bb7ad69b04c9db"
+    },
+    {
+      "source": "SHIPPED.md#reconciliation",
+      "class": "decision",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-2-65-0-fix-covers-three-reported-bugs-only.md",
+      "helps": "Each planned fix shipped as planned.",
+      "bodyHash": "sha256:5a57daabfa9d8ef74380d768b7c41e630006c71a037399580d6fbab71cf106ba"
+    },
+    {
+      "source": "SHIPPED.md#evidence",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/runs/2026-11-30-fix-sync-worktree-and-installed-tests.md",
+      "helps": "Root run, worktree test and verifier counts in the ship-time log.",
+      "bodyHash": "sha256:a0782b1d3b2009edfec53a026e260e99b77cd1649cfbdd28239e7acd3794a1c5"
+    },
+    {
+      "source": "SHIPPED.md#limits",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-2-65-0-fix-covers-three-reported-bugs-only.md",
+      "helps": "Approximate install, no worktree hook reminder, deferred findings.",
+      "bodyHash": "sha256:962ad09111c5ec639b251d6b703528078b740f30c41ed346e65e742557d61fda"
+    },
+    {
+      "source": "SHIPPED.md#followups",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-2-65-0-fix-covers-three-reported-bugs-only.md",
+      "helps": "Names the followups section that holds open work.",
+      "bodyHash": "sha256:56405e7ade6cbf1eb4b16a77d33f943532d7b0bf21672ae80dfaf213b48f2f9f"
+    },
+    {
+      "source": "log.md#triage",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/dot-git-is-a-file-in-a-linked-worktree.md",
+      "helps": "Root causes of the worktree, SETUP.md and root-test failures.",
+      "bodyHash": "sha256:9e0e67831ea18bc748f1938361eea5e75b1a6ff8cdabe0101b9ab991c5e989d9"
+    },
+    {
+      "source": "log.md#seen-during-triage-not-reported",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-2-65-0-fix-covers-three-reported-bugs-only.md",
+      "helps": "The six unreported installed-copy failures left for 2.65.1.",
+      "bodyHash": "sha256:d1f4bca2e9665484462119ce7e30d1e2ae9444d1099f41253b9da4c3fdc8992c"
+    },
+    {
+      "source": "log.md#build-2026-11-30-orca-run-run4a2a36bc5503-one-codex-worker-released",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/runs/2026-11-30-fix-sync-worktree-and-installed-tests.md",
+      "helps": "Build gate, boundaries and coordinator evidence, preserved verbatim.",
+      "bodyHash": "sha256:8e18275a35be7a21994685a40443e8fdc3daaf7dcc49b8096e760947d325f6e8"
+    }
+  ],
+  "otherFiles": [
+    {
+      "path": "SHIPPED.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-2-65-0-fix-covers-three-reported-bugs-only.md",
+      "helps": "Release summary and limits.",
+      "hash": "sha256:3162374538e51d469ee0453bb4bb311fc2a98f07cfebc82c21a2adbd33d958d2"
+    },
+    {
+      "path": "log.md",
+      "disposition": "merged",
+      "destination": ".project/runs/2026-11-30-fix-sync-worktree-and-installed-tests.md",
+      "helps": "Full log, preserved in the ship-time record.",
+      "hash": "sha256:f3d8a598d38bf78632028544842bfb74e2ae61e95800683339cf0ae8001dc6d6"
+    },
+    {
+      "path": "deviations.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-2-65-0-fix-covers-three-reported-bugs-only.md",
+      "helps": "The two deferred audit should-fix findings.",
+      "hash": "sha256:576237e59d7f5d02936f68126d41204ae7105cb236be342d4a2d78f1de2fe18f"
+    },
+    {
+      "path": "audit.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-2-65-0-fix-covers-three-reported-bugs-only.md",
+      "helps": "Audit outcome, deferred findings and the replaced OpenCode reviewer.",
+      "hash": "sha256:b232deb565c34c5d9df1f5119740f06d78961704e367714f7c4f925d68ee5d79"
+    },
+    {
+      "path": "audit-reports/",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:5aff868a4daeb125598248fb84470bb18cc08266076fa6dfc54a8b486c1deda9",
+      "count": 3
+    },
+    {
+      "path": "build/",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:513c3c91af23691a27d338163baeeebe332814ab18979a1f0247e9841d2c226a",
+      "count": 1
+    }
+  ],
+  "coverage": 1,
+  "gaps": [],
+  "acceptedGaps": [],
+  "committedAt": "2026-12-08T16:31:06.136Z"
+}

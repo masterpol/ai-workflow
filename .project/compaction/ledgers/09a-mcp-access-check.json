@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 2,
+  "slug": "09a-mcp-access-check",
+  "sections": [
+    {
+      "source": "SHIPPED.md#summary",
+      "class": "behavior",
+      "disposition": "extracted",
+      "destination": ".project/knowledge/decisions/the-mcp-access-check-reads-vendors-and-never-grants-on-doubt.md",
+      "helps": "What list, check, access.json and the doctor check do in 2.67.0.",
+      "bodyHash": "sha256:777b522caf41722b841023563775824ef35b0119ce631d9fc16c11aacbb65841"
+    },
+    {
+      "source": "SHIPPED.md#reconciliation",
+      "class": "decision",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-mcp-access-check-reads-vendors-and-never-grants-on-doubt.md",
+      "helps": "Planned versus shipped, partial no-gos and audit hardening.",
+      "bodyHash": "sha256:ae4bda4951b8647b1c02c8a0058b5086e8c124caeb608cd31b4406341bcb969c"
+    },
+    {
+      "source": "SHIPPED.md#evidence",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/runs/2026-12-08-09a-mcp-access-check.md",
+      "helps": "Final verify counts in the ship-time log.",
+      "bodyHash": "sha256:6b7bdff9e8139347f78b4a5370a9c75f65608d8a6dd79f26567aec1e99a8aec2"
+    },
+    {
+      "source": "SHIPPED.md#limits",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-mcp-access-check-reads-vendors-and-never-grants-on-doubt.md",
+      "helps": "Vendor states that stay unknown, unreviewed cycle 3, writer limits.",
+      "bodyHash": "sha256:9b953726391a47639b50faa36e57412549e4f5d2e5d2d325790c7e6ed95f679b"
+    },
+    {
+      "source": "SHIPPED.md#followups",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-mcp-access-check-reads-vendors-and-never-grants-on-doubt.md",
+      "helps": "Names the followups section and what 09b and 10 inherit.",
+      "bodyHash": "sha256:f7b4cc79b6256baa916dd8fc5378ecfd9652e445466eff1be2177f1c0f318dfc"
+    },
+    {
+      "source": "pitch.md#no-gos",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-mcp-access-check-reads-vendors-and-never-grants-on-doubt.md",
+      "helps": "No network, no new skill, no .env, offline doctor; two no-gos partial.",
+      "bodyHash": "sha256:2926b3da69a0ef562e78782857aa8f59ac003fb08c00a03dc53846fedf6d8c6a"
+    },
+    {
+      "source": "pitch.md#rabbit-holes",
+      "class": "decision",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-mcp-access-check-reads-vendors-and-never-grants-on-doubt.md",
+      "helps": "Offline doctor, names only, unreadable is its own outcome, PATH rules.",
+      "bodyHash": "sha256:17f3d3a057f19cdd9a60389ffa1863d9e3d775264c50b6857ba4fb9b62a770da"
+    },
+    {
+      "source": "audit-cycle-2.md",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/patterns/a-writer-reinspects-the-target-at-the-publish-step.md",
+      "helps": "access.json writer rechecks: temp, fallback, in-place edits.",
+      "bodyHash": "sha256:e7f27ac5ddeedca8e65c8c3c582231419a2cfe9daf95af038d1f3262ed45adaf"
+    },
+    {
+      "source": "audit-cycle-3.md",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-mcp-access-check-reads-vendors-and-never-grants-on-doubt.md",
+      "helps": "Writer version checks, root pin, TOML values; unreviewed cycle-3 fixes.",
+      "bodyHash": "sha256:48ec830b2f5b15246096239cb9e7687f04bef05ee467ccd558bc0b297e272734"
+    },
+    {
+      "source": "deviations.md#2026-12-07-s1-probe-spike",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/a-vendor-status-command-is-not-a-read-only-probe.md",
+      "helps": "What each vendor status command really does.",
+      "bodyHash": "sha256:fa2de48bb354a9aaa45efef597cc14501a2dc9bfb5c53626ca1cb5abb968e151"
+    },
+    {
+      "source": "deviations.md#2026-12-07-s2-orca-worker-claude-attempt-mcp09a-s2-1",
+      "class": "decision",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-mcp-access-check-reads-vendors-and-never-grants-on-doubt.md",
+      "helps": "Unreadable configs, name allow-list, extra-field refusal.",
+      "bodyHash": "sha256:3ec96dae187dd23e194ef323c0e3d8205275ca009bbd5b60165a41655b9f5efc"
+    },
+    {
+      "source": "deviations.md#2026-12-07-owner-decisions-after-s1-and-s2",
+      "class": "decision",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-mcp-access-check-reads-vendors-and-never-grants-on-doubt.md",
+      "helps": "Probe every vendor with contained side effects; user configs read.",
+      "bodyHash": "sha256:d52a37061d2a00ac3aac91e3cf7cd2f3be67735652535d081a48054244cd584b"
+    },
+    {
+      "source": "deviations.md#2026-12-07-s3-orca-worker-opencode-attempt-mcp09a-s3-1",
+      "class": "decision",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-mcp-access-check-reads-vendors-and-never-grants-on-doubt.md",
+      "helps": "Removed speed-based forgery guard, real fix commands, vendor homes.",
+      "bodyHash": "sha256:9858b422c2def5f56f5c426553920cd3cee31460be2853f425068b1da18becfe"
+    },
+    {
+      "source": "deviations.md#s4-2026-12-08-orca-worker-ctx2c5b5183e239-run-runae3f573e894f",
+      "class": "behavior",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-mcp-access-check-reads-vendors-and-never-grants-on-doubt.md",
+      "helps": "Doctor validates every access.json row; empty registry passes.",
+      "bodyHash": "sha256:de69b5d7a7cf446b6070190115b92f31340f5b40ddc27a5b34f19cbf6ad7cd86"
+    },
+    {
+      "source": "deviations.md#s5-2026-12-08-coordinator",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-mcp-access-check-reads-vendors-and-never-grants-on-doubt.md",
+      "helps": "Docs went to vendors.md; workflow-doctor doc does not exist.",
+      "bodyHash": "sha256:07b285ce699bccb93b13bf69f656b3fe0b3ad85056fbeb6cbd597efe99aab220"
+    }
+  ],
+  "otherFiles": [
+    {
+      "path": "SHIPPED.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-mcp-access-check-reads-vendors-and-never-grants-on-doubt.md",
+      "helps": "Release summary and limits.",
+      "hash": "sha256:0fa3440aee127cd9afe114f6ad5468352c4c1d8c00a5564a0e882fe11f3ace57"
+    },
+    {
+      "path": "deviations.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-mcp-access-check-reads-vendors-and-never-grants-on-doubt.md",
+      "helps": "Spike result, owner decisions and scope choices.",
+      "hash": "sha256:9fc35546aa09e33424ce3c1f886b0df06318a106bc75a7823a5ac981531a3182"
+    },
+    {
+      "path": "pitch.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-mcp-access-check-reads-vendors-and-never-grants-on-doubt.md",
+      "helps": "Problem, no-gos, rabbit holes and critique disposition.",
+      "hash": "sha256:1bee19a43f5578b29377a023a2cf049932ee14661d062a61e21e67143b306d03"
+    },
+    {
+      "path": "pitch-v1-before-split.md",
+      "disposition": "omitted",
+      "reason": "superseded",
+      "hash": "sha256:9db1ba133ce5c3a61b5978d0c8034bf988c301e85c54787eb95a11c7756e5860"
+    },
+    {
+      "path": "plan.md",
+      "disposition": "omitted",
+      "reason": "superseded",
+      "hash": "sha256:55642d79782fa1c4cf900e5160579070c352f65efdb98657fca0c1f0b7b10493"
+    },
+    {
+      "path": "hill.md",
+      "disposition": "merged",
+      "destination": ".project/runs/2026-12-08-09a-mcp-access-check.md",
+      "helps": "Final hill positions in the ship-time log.",
+      "hash": "sha256:7cecb38e131541eb5d6c56809cf7ee5ce1844a702d5415b83ac568feacf12683"
+    },
+    {
+      "path": "audit.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-mcp-access-check-reads-vendors-and-never-grants-on-doubt.md",
+      "helps": "Cycle-1 hardening and the claude mcp list owner decision.",
+      "hash": "sha256:0779d4919eff5c2fd940efc37f433ad596b0d2ecce209b1f50875015850f3f7a"
+    },
+    {
+      "path": "spike/",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-mcp-access-check-reads-vendors-and-never-grants-on-doubt.md",
+      "helps": "Probe spike findings 1-7 and what 09b and 10 inherit.",
+      "hash": "sha256:baaa204bbd62ef575dd3c2be73790a1cfdfac8eb768a23ee0b0cf93c8e227884",
+      "count": 1
+    },
+    {
+      "path": "critique-reports/",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:4f3e539eb11d4b6fe4c5a74b1c5e340669d59cd6609f32d60e47f7d364417892",
+      "count": 4
+    },
+    {
+      "path": "audit-reports/",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:0e137dade104766e54986cd5de0e84ca82c0328c7d8f3588b13acbf84f3cc3e3",
+      "count": 9
+    }
+  ],
+  "coverage": 1,
+  "gaps": [],
+  "acceptedGaps": [],
+  "committedAt": "2026-12-08T16:36:49.326Z"
+}

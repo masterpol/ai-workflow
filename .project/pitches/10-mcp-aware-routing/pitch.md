@@ -88,12 +88,26 @@ access.
 
 ## Critique findings (auto-populated by /critique for big-batch + AI scopes)
 
-(Not run yet: runs before this pitch's own bet, after `09b-manage-mcp` track A1 ships, because its inputs come from 09a and
-A1. Inputs already known: 09b critique X3, X4, X9 in `../09b-manage-mcp/critique-reports/crosspitch.md`. Shared files with
-09b: `mcp.mts`, `integrations/mcp.md`, `shipped-files.txt`, `relations.toon`, `CHANGELOG.md`, `VERSION`.)
+Run 2026-12-08 with native subagents (`orca=normal`); reports in `critique-reports/`. Dispositions are the owner's, at the bet.
+
+| ID | Perspective | Severity | Type | Finding | Disposition |
+|----|-------------|----------|------|---------|-------------|
+| S1 | skeptic | high | rabbit hole | Access rows come from the coordinator's checkout and home; Claude local scope is keyed by project realpath and untracked `.mcp.json` is absent from worktrees | Acknowledged at bet: carried to /plan as a risk |
+| S2 | skeptic | high | rabbit hole | `resolveAssignment` rotation, resume, ledger reason vocabulary, per-server exclusion and empty-pool coordinator fallback are unspecified | Acknowledged at bet: carried to /plan as a risk |
+| S3 | skeptic | medium | rabbit hole | 09b sync/remove can leave `access.json` rows for servers no longer in the toon; staleness is by time only | Acknowledged at bet: carried to /plan as a risk |
+| H1 | historian | high | missed knowledge | `retry-only-on-positive-proof-of-a-clean-failure`: `mcp-unavailable` may free a task only with positive proof | Acknowledged at bet: carried to /plan as a risk |
+| H2 | historian | high | missed knowledge | `a-load-balancer-that-never-charges-a-failed-launch-picks-it-forever` | Acknowledged at bet: carried to /plan as a risk |
+| H3 | historian | high | missed knowledge | `orca-workers-differ-from-the-coordinator-environment`: workers may reuse the coordinator checkout, against the pitch's premise; probe in the worker env | Acknowledged at bet: carried to /plan as a risk |
+| H4 | historian | high | missed knowledge | `the-mcp-access-check-reads-vendors-and-never-grants-on-doubt`: probe in the worker's environment | Acknowledged at bet: carried to /plan as a risk |
+| H5–H8 | historian | medium | missed knowledge | least-load composition, recheck under claim lock, unproven ownership after refused launch, slot cap on rotation | Acknowledged at bet: carried to /plan as a risk |
+| A1 | appetite | medium | scope | 16 files projected (cap 15), about 800 lines; fold the access read into `orca-dispatch.mts` to fit | Acknowledged at bet: carried to /plan as a risk |
+| X1, X2 | cross-pitch | high | sequencing | `mcp.mts` and the build gate: pitch says after A1, `plan-a2.md` says after A2a or A2b | Acknowledged at bet: carried to /plan as a risk |
+| X3–X8 | cross-pitch | medium | sequencing | `writeMcpSection` split, `access.json` schema freeze, `mcp.md`, release files, relations and shipped list, 06 syncs | Acknowledged at bet: carried to /plan as a risk |
 
 ## Bet decision
 
-☐ **Bet** (→ /plan)  
-☐ Re-shape — named gap: {…}  
-☐ Pass — moved to `.project/pitches/_parked/10-mcp-aware-routing/`; reason: {…}
+- [x] **Bet** (2026-12-08): owner chose Bet over the recommended Re-shape. Every critique finding is acknowledged and carried to
+  `/plan` as a risk with an owner: S1/H3/H4 (worker environment and worktree fact) and S2/H1/H2/H7/H8 (retry, rotation and
+  ownership) need a decision or spike in `/plan` before any dispatch code; S3, H5, H6 fold into exit criteria; A1 is answered by
+  putting the access read in `orca-dispatch.mts`. Sequencing (X1, X2, X6): `/plan` and build start after 09b ships its remaining
+  tracks (the owner asked for 09b first, then 10). The open "only Claude can report `connected`" question is decided in `/plan`.
