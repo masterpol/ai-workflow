@@ -12,6 +12,7 @@ import { validateRuntimeImports } from "./runtime/validate.mts";
  */
 
 import * as skillVendors from "./skill-vendors.mts";
+import { context, readRegistry, snapshot } from "./skill-registry.mts";
 import * as skillDefaults from "./skill-defaults.mts";
 import * as orcaPolicy from "./orca-policy.mts";
 import { SNAPSHOT_PATH, checkUsedAgainstSnapshot, readSnapshotFile } from "./orca-contract.mts";
@@ -19,10 +20,40 @@ import * as docsLinks from "./docs-links.mts";
 import { HOOK_EVENTS, HOOK_START, LEGACY_HOOK_EVENTS, hasRawHook, hooksDir } from "./graphify.mts";
 import { CONSOLIDATION_COMMAND, MAX_TEMPLATE_BYTES, legacyInventory, readProjectBytes, readProjectText } from "./consolidation-migrate.mts";
 import { isBundleSetup } from "./entry-import.mts";
+import { ACCESS_PATH, MAX_ACCESS_BYTES, expectedVendors, projectVendors, readRegistry as readMcpRegistry } from "./mcp.mts";
+import { FIX_TEMPLATES, SERVER_NAME, readGuarded } from "./mcp-vendors.mts";
+import type { ProbeReason, ProbeState } from "./mcp-vendors.mts";
 
 import type { RuntimeDeps } from "./runtime/types.mts";
 
 const TS_PARSE_SCRIPT = 'const m=require("module"),fs=require("fs");if(typeof m.stripTypeScriptTypes!=="function")process.exit(3);m.stripTypeScriptTypes(fs.readFileSync(process.argv[1],"utf8"));';
+const MCP_REFRESH = "run node ai-framework/scripts/mcp.mts check";
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MCP_HOME_LABELS = ["CLAUDE_CONFIG_DIR", "CODEX_HOME", "XDG_CONFIG_HOME", "HOME"];
+const MCP_PROBE_REASONS: readonly ProbeReason[] = [
+  "cli-missing", "vendor-cli-missing", "probe-failed", "probe-timeout", "probe-signal",
+  "probe-output-overflow", "probe-exit", "unrecognised-output", "probe-not-listed",
+  "vendor-reports-config-only", "vendor-list-disagrees", "disabled",
+];
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isMcpAccessRow(value: unknown, counts: Record<ProbeState, number>): value is { server: string; vendor: string; probe: { state: ProbeState } } {
+  if (!isRecord(value)) return false;
+  const { server, vendor, declared, probe, fix } = value;
+  if (typeof server !== "string" || !SERVER_NAME.test(server) || typeof vendor !== "string" || !SERVER_NAME.test(vendor)) return false;
+  if (declared !== null) {
+    if (!isRecord(declared)) return false;
+    if (declared.state === "declared") {
+      if (!["project", "user", "local", "both"].includes(declared.scope as string)) return false;
+    } else if ((declared.state !== "not-declared" && declared.state !== "config-unreadable") || declared.scope !== null) return false;
+  }
+  return isRecord(probe) && typeof probe.state === "string" && Object.hasOwn(counts, probe.state)
+    && (probe.reason === null || MCP_PROBE_REASONS.includes(probe.reason as ProbeReason))
+    && (fix === null || (typeof fix === "string" && Object.hasOwn(FIX_TEMPLATES, fix)));
+}
 
 /** Runs with isolated invocation state and injected host operations. */
 export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
@@ -992,6 +1023,122 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
     }
   }
 
+  // Installed skill packages and their wrappers are upstream content that must not be committed.
+  function checkSkillGitignore(): void {
+    const name = ".gitignore (skill packages)";
+    let ctx: ReturnType<typeof context>;
+    let rules: string[];
+    try {
+      ctx = context(root, "project", undefined, deps);
+      const entries = Object.values(readRegistry(ctx, deps).registry.skills).filter((entry) => entry.scope === "project");
+      if (!entries.length) {
+        record("pass", name, "no installed project skills");
+        return;
+      }
+      try { rules = skillVendors.skillIgnoreRules(entries); }
+      catch {
+        record("fail", name, "a recorded wrapper directory contains Git pattern characters, so no literal ignore rule can cover it; fix .project/skills/vendors.json");
+        return;
+      }
+    } catch {
+      // The external-skill report already fails on this registry; its error text is not repeated here.
+      record("info", name, "skill-package rules were not checked because the registry could not be read");
+      return;
+    }
+    let ignoreText: string;
+    try {
+      const stored = snapshot(ctx, ".gitignore", "target", deps);
+      ignoreText = stored ? Buffer.from(stored.data, "base64").toString() : "";
+    } catch {
+      record("fail", name, ".gitignore could not be read safely; it must be a regular file, not a symbolic link");
+      return;
+    }
+    const missing = skillVendors.missingSkillIgnoreRules(ignoreText, rules);
+    if (missing.length) {
+      record("fail", name, `missing ignore rule(s): ${missing.join(", ")}; run \`node ai-framework/scripts/add-skill.mts update <id> --scope project --apply\` or add the lines by hand; already-tracked files also need \`git rm -r --cached <path>\``);
+    } else {
+      record("pass", name, "a literal ignore rule covers every installed skill package and wrapper directory (negation lines are not interpreted)");
+    }
+  }
+
+  function checkMcpAccess(): void {
+    const name = "MCP access";
+    const registry = readMcpRegistry(root, deps);
+    if (registry.status === "absent") {
+      record("info", name, "no MCP registry (.project/mcp/); no servers expected");
+      return;
+    }
+    if (registry.status === "registry-unreadable") {
+      record("warn", name, `registry-unreadable (${registry.code})`);
+      return;
+    }
+    if (!registry.servers.length) {
+      record("pass", name, "0 servers");
+      return;
+    }
+
+    const access = readGuarded(root, ACCESS_PATH, MAX_ACCESS_BYTES, deps);
+    if (access.status === "absent") {
+      record("warn", name, `no access results; ${MCP_REFRESH}`);
+      return;
+    }
+    if (access.status === "refused") {
+      record("warn", name, "access-unreadable");
+      return;
+    }
+
+    let data: unknown;
+    try { data = JSON.parse(access.text); }
+    catch {
+      record("warn", name, "access-invalid");
+      return;
+    }
+    if (!isRecord(data) || data.schemaVersion !== 1) {
+      record("warn", name, "access-schema");
+      return;
+    }
+    const { checkedAt, homes, results } = data;
+    const timestamp = typeof checkedAt === "string" ? Date.parse(checkedAt) : NaN;
+    const counts: Record<ProbeState, number> = {
+      connected: 0, "needs-auth": 0, "needs-approval": 0, failed: 0,
+      unsupported: 0, "not-declared": 0, unknown: 0,
+    };
+    if (typeof checkedAt !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(checkedAt)
+      || !Number.isFinite(timestamp) || new Date(timestamp).toISOString().slice(0, 19) !== checkedAt.slice(0, 19)
+      || !isRecord(homes) || !Object.entries(homes).every(([vendor, label]) => SERVER_NAME.test(vendor)
+        && (label === null || MCP_HOME_LABELS.includes(label as string)))
+      || !Array.isArray(results) || !results.every((row) => isMcpAccessRow(row, counts))) {
+      record("warn", name, "access-invalid");
+      return;
+    }
+
+    const ageDays = (deps.clock.now() - timestamp) / DAY_MS;
+    if (ageDays > 7) {
+      record("warn", name, `access results are ${Math.floor(ageDays)} days old; ${MCP_REFRESH}`);
+      return;
+    }
+    const vendors = projectVendors(root, deps);
+    const reported = new Set(results.map((row) => `${row.server}/${row.vendor}`));
+    const missing = registry.servers.flatMap((server) => expectedVendors(server, vendors)
+      .map((vendor) => `${server.id}/${vendor}`).filter((pair) => !reported.has(pair)));
+    if (missing.length) {
+      record("warn", name, `no access results for ${missing.join(", ")}; ${MCP_REFRESH}`);
+      return;
+    }
+    if (vendors.status === "unresolved" && registry.servers.some((server) => server.vendors === "all")) {
+      record("warn", name, "vendors unresolved; servers expecting all vendors cannot be checked");
+      return;
+    }
+    // Count each expected server and vendor pair once; rows for pairs no longer expected are ignored.
+    const expected = new Set(registry.servers.flatMap((server) => expectedVendors(server, vendors).map((vendor) => `${server.id}/${vendor}`)));
+    for (const row of results) {
+      const pair = `${row.server}/${row.vendor}`;
+      if (expected.delete(pair)) counts[row.probe.state]++;
+    }
+    const summary = Object.entries(counts).map(([state, count]) => `${state}=${count}`).join(", ");
+    record("pass", name, `${registry.servers.length} servers (${summary})`);
+  }
+
   async function checkAgent(name) {
     const claude = `.claude/agents/${name}.md`;
     if (!(await requireFile(claude))) return;
@@ -1177,6 +1324,8 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
       checkClaudeCaptureWiring(),
       checkToonMandatory(),
       checkGitignore(),
+      checkSkillGitignore(),
+      checkMcpAccess(),
     ]);
     await checkProjectScaffold();
     await checkConsolidation();

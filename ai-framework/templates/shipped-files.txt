@@ -222,6 +222,7 @@ ai-framework/hooks/scripts/workflow-capture.test.mts
 ai-framework/hooks/scripts/workflow-notice.mts
 ai-framework/hooks/scripts/workflow-notice.test.mts
 ai-framework/integrations/harnesses.md
+ai-framework/integrations/mcp.md
 ai-framework/integrations/orca-vendors.example.json
 ai-framework/integrations/orca-vendors.md
 ai-framework/integrations/skill-defaults.json
@@ -291,6 +292,10 @@ ai-framework/scripts/ledger-schema.mts
 ai-framework/scripts/ledger-schema.test.mts
 ai-framework/scripts/legacy-upgrade.mts
 ai-framework/scripts/legacy-upgrade.test.mts
+ai-framework/scripts/mcp-vendors.mts
+ai-framework/scripts/mcp-vendors.test.mts
+ai-framework/scripts/mcp.mts
+ai-framework/scripts/mcp.test.mts
 ai-framework/scripts/opencode-service.mts
 ai-framework/scripts/opencode-service.test.mts
 ai-framework/scripts/orca-agent-id.test.mts

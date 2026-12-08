@@ -5,6 +5,7 @@ import { createNodeDeps } from "./runtime/node.mts";
 import { createTestDeps, spawnSync, urlPath } from "./runtime/test-helpers.mts";
 import { runWorkflow } from "./runtime/entry.mts";
 import { main } from "./workflow-doctor.mts";
+import { MAX_ACCESS_BYTES } from "./mcp.mts";
 import { hookBlock } from "./graphify.mts";
 import { toonFixtureText } from "./runtime/test-helpers.mts";
 
@@ -692,6 +693,299 @@ test("doctor flags a .gitignore that misses eval runs or cache", async (t) => {
   assert.equal(item?.status, "fail");
   assert.match(item?.detail ?? "", /\.project\/evals\/runs\//);
   assert.match(item?.detail ?? "", /\.project\/evals\/\.cache\//);
+});
+
+const packagesRule = ".project/skills/packages/";
+const wrapperRules = [".agents/skills/demo/", ".claude/skills/demo/"];
+
+function installSkill(root: string, adapters: Record<string, string> = { "claude-code": ".claude/skills/demo/SKILL.md", codex: ".agents/skills/demo/SKILL.md" }): void {
+  const id = "owner/repo/demo";
+  const packagePath = `.project/skills/packages/${id}`;
+  const hash = "0".repeat(64);
+  const owned = Object.fromEntries([`${packagePath}/SKILL.md`, ...Object.values(adapters)].map((file) => [file, { hash, sourceHash: hash, mode: 0o644 }]));
+  const entry = { id, name: "demo", scope: "project", enabled: true, phases: ["manual"], packagePath, adapters, owned, source: {} };
+  write(root, ".project/skills/registry.json", JSON.stringify({ schemaVersion: 1, skills: { [id]: entry } }));
+}
+
+async function skillIgnoreCheck(root: string): Promise<{ item: Check | undefined; calls: string[][] }> {
+  const capture = injected(root);
+  await main(["--json"], capture.deps);
+  return { item: checks(capture.output).find((entry) => entry.name === ".gitignore (skill packages)"), calls: capture.calls };
+}
+
+const mcpRegistryPath = ".project/mcp/registry.json";
+const mcpAccessPath = ".project/mcp/access.json";
+const mcpNow = "2026-01-10T12:00:00.000Z";
+const mcpRefresh = "run node ai-framework/scripts/mcp.mts check";
+
+function registerMcp(root: string, ...ids: string[]): void {
+  const servers = ids.map((id) => ({ id, transport: "stdio", vendors: "all" }));
+  write(root, mcpRegistryPath, JSON.stringify({ schemaVersion: 1, servers }));
+  discoverMcpVendors(root);
+}
+
+/** Makes `claude-code` and `codex` the project's discovered vendors. */
+function discoverMcpVendors(root: string): void {
+  for (const directory of [".claude", ".codex"]) fs.mkdirSync(path.join(root, directory), { recursive: true });
+}
+
+function mcpResult(server: string, state = "connected", vendor = "codex") {
+  return { server, vendor, declared: { state: "declared", scope: "project" }, probe: { state, reason: null }, fix: null };
+}
+
+function storeMcpAccess(root: string, results: ReturnType<typeof mcpResult>[], checkedAt = mcpNow): void {
+  write(root, mcpAccessPath, JSON.stringify({ schemaVersion: 1, checkedAt, homes: { codex: "HOME", "claude-code": null }, results }));
+}
+
+async function mcpAccessCheck(root: string, capture = injected(root)): Promise<{ item: Check | undefined; calls: string[][] }> {
+  capture.deps.clock.now = () => Date.parse(mcpNow);
+  await main(["--json"], capture.deps);
+  return { item: checks(capture.output).find((entry) => entry.name === "MCP access"), calls: capture.calls };
+}
+
+test("doctor MCP access: absent directory or registry is informational", async (t) => {
+  const root = fixture(t);
+  const expected = { name: "MCP access", status: "info", detail: "no MCP registry (.project/mcp/); no servers expected" };
+  assert.deepEqual((await mcpAccessCheck(root)).item, expected);
+  fs.mkdirSync(path.dirname(path.join(root, mcpRegistryPath)), { recursive: true });
+  assert.deepEqual((await mcpAccessCheck(root)).item, expected);
+});
+
+test("doctor MCP access: an empty registry passes without access data", async (t) => {
+  const root = fixture(t);
+  registerMcp(root);
+  assert.deepEqual((await mcpAccessCheck(root)).item, { name: "MCP access", status: "pass", detail: "0 servers" });
+});
+
+test("doctor MCP access: a registry without access results warns", async (t) => {
+  const root = fixture(t);
+  registerMcp(root, "docs");
+  const { item } = await mcpAccessCheck(root);
+  assert.equal(item?.status, "warn");
+  assert.equal(item?.detail, `no access results; ${mcpRefresh}`);
+});
+
+test("doctor MCP access: data older than seven days warns with its age", async (t) => {
+  const root = fixture(t);
+  registerMcp(root, "docs");
+  storeMcpAccess(root, [mcpResult("docs")], "2026-01-02T00:00:00.000Z");
+  const { item } = await mcpAccessCheck(root);
+  assert.equal(item?.status, "warn");
+  assert.equal(item?.detail, `access results are 8 days old; ${mcpRefresh}`);
+});
+
+test("doctor MCP access: unreadable registry reports only its stable code", async (t) => {
+  const root = fixture(t);
+  registerMcp(root, "docs");
+  const capture = injected(root);
+  const registry = path.join(fs.realpathSync(root), mcpRegistryPath);
+  const lstat = capture.deps.fs.lstatSync;
+  capture.deps.fs = { ...capture.deps.fs, lstatSync: (target) => {
+    if (target === registry) throw Object.assign(new Error(`denied: ${target}`), { code: "EACCES" });
+    return lstat(target);
+  } };
+  const { item } = await mcpAccessCheck(root, capture);
+  assert.deepEqual(item, { name: "MCP access", status: "warn", detail: "registry-unreadable (unreadable)" });
+});
+
+test("doctor MCP access: a missing registry server is named", async (t) => {
+  const root = fixture(t);
+  registerMcp(root, "docs", "search");
+  storeMcpAccess(root, [mcpResult("docs")]);
+  const { item } = await mcpAccessCheck(root);
+  assert.equal(item?.status, "warn");
+  assert.equal(item?.detail, `no access results for docs/claude-code, search/claude-code, search/codex; ${mcpRefresh}`);
+});
+
+test("doctor MCP access: every expected server and vendor pair needs its own row", async (t) => {
+  const root = fixture(t);
+  registerMcp(root, "docs");
+  // The shape a `check --vendor codex` leaves behind.
+  storeMcpAccess(root, [mcpResult("docs")]);
+  assert.deepEqual((await mcpAccessCheck(root)).item, { name: "MCP access", status: "warn", detail: `no access results for docs/claude-code; ${mcpRefresh}` });
+  write(root, mcpRegistryPath, JSON.stringify({ schemaVersion: 1, servers: [{ id: "docs", transport: "stdio", vendors: ["codex", "cursor"] }] }));
+  assert.equal((await mcpAccessCheck(root)).item?.detail, `no access results for docs/cursor; ${mcpRefresh}`);
+});
+
+test("doctor MCP access: counts only the expected pairs, once each", async (t) => {
+  const root = fixture(t);
+  discoverMcpVendors(root);
+  write(root, mcpRegistryPath, JSON.stringify({ schemaVersion: 1, servers: [{ id: "docs", transport: "stdio", vendors: ["codex"] }] }));
+  // A cached Claude row from before the registry narrowed docs to Codex, and a repeated Codex row.
+  storeMcpAccess(root, [mcpResult("docs", "unknown"), mcpResult("docs", "connected", "claude-code"), mcpResult("docs", "connected")]);
+  assert.equal((await mcpAccessCheck(root)).item?.detail,
+    "1 servers (connected=0, needs-auth=0, needs-approval=0, failed=0, unsupported=0, not-declared=0, unknown=1)");
+});
+
+test("doctor MCP access: unresolved vendors cannot pass a server expecting all", async (t) => {
+  const root = fixture(t);
+  registerMcp(root, "docs");
+  write(root, ".project/skills/vendors.json", "{vendor text");
+  storeMcpAccess(root, [mcpResult("docs")]);
+  assert.deepEqual((await mcpAccessCheck(root)).item, { name: "MCP access", status: "warn", detail: "vendors unresolved; servers expecting all vendors cannot be checked" });
+});
+
+test("doctor MCP access: complete results at seven days pass with counts and start no process", async (t) => {
+  const root = fixture(t);
+  discoverMcpVendors(root);
+  const baseline = await mcpAccessCheck(root);
+  registerMcp(root, "docs", "search");
+  storeMcpAccess(root, [
+    mcpResult("docs"), mcpResult("docs", "connected", "claude-code"),
+    mcpResult("search", "needs-auth"), mcpResult("search", "connected", "claude-code"),
+    mcpResult("removed", "failed"),
+  ], "2026-01-03T12:00:00.000Z");
+  const { item, calls } = await mcpAccessCheck(root);
+  assert.equal(item?.status, "pass");
+  assert.equal(item?.detail, "2 servers (connected=3, needs-auth=1, needs-approval=0, failed=0, unsupported=0, not-declared=0, unknown=0)");
+  assert.deepEqual(calls, baseline.calls);
+  assert.ok(!calls.some((call) => /^(claude|codex|opencode|cursor-agent|git)$/.test(path.basename(call[0]))
+    || call.some((arg) => path.basename(arg) === "mcp.mts")));
+});
+
+test("doctor MCP access: symlinked access results warn as unreadable", async (t) => {
+  const root = fixture(t);
+  registerMcp(root, "docs");
+  storeMcpAccess(root, [mcpResult("docs")]);
+  fs.renameSync(path.join(root, mcpAccessPath), path.join(root, "access-target.json"));
+  fs.symlinkSync(path.join(root, "access-target.json"), path.join(root, mcpAccessPath));
+  assert.deepEqual((await mcpAccessCheck(root)).item, { name: "MCP access", status: "warn", detail: "access-unreadable" });
+});
+
+test("doctor MCP access: invalid access data warns with fixed codes", async (t) => {
+  const root = fixture(t);
+  registerMcp(root, "docs");
+  for (const [content, detail] of [
+    ["{vendor text", "access-invalid"],
+    [JSON.stringify({ schemaVersion: 2 }), "access-schema"],
+    [JSON.stringify({ schemaVersion: 1, checkedAt: "2026-02-30T00:00:00Z", homes: {}, results: [] }), "access-invalid"],
+    [JSON.stringify({ schemaVersion: 1, checkedAt: mcpNow, homes: {}, results: [mcpResult("docs", "vendor text")] }), "access-invalid"],
+  ]) {
+    write(root, mcpAccessPath, content);
+    assert.deepEqual((await mcpAccessCheck(root)).item, { name: "MCP access", status: "warn", detail });
+  }
+});
+
+/** A snapshot that passes as it stands; each case below breaks exactly one thing in it. */
+function validMcpAccess(root: string) {
+  registerMcp(root, "docs");
+  return {
+    schemaVersion: 1, checkedAt: mcpNow, homes: { codex: "HOME" } as Record<string, unknown>,
+    results: [mcpResult("docs"), mcpResult("docs", "connected", "claude-code")] as unknown[],
+  };
+}
+
+test("doctor MCP access: each field of access.json is validated", async (t) => {
+  const root = fixture(t);
+  const valid = validMcpAccess(root);
+  const extraRow = (change: Record<string, unknown>) => ({ ...valid, results: [...valid.results, { ...mcpResult("docs"), ...change }] });
+  const cases: [string, unknown][] = [
+    ["server name", extraRow({ server: "Vendor Text" })],
+    ["vendor name", extraRow({ vendor: "Vendor Text" })],
+    ["declared shape", extraRow({ declared: "vendor text" })],
+    ["declared state", extraRow({ declared: { state: "vendor text", scope: null } })],
+    ["declared scope", extraRow({ declared: { state: "declared", scope: "vendor text" } })],
+    ["undeclared scope", extraRow({ declared: { state: "not-declared", scope: "project" } })],
+    ["reason", extraRow({ probe: { state: "unknown", reason: "vendor text" } })],
+    ["fix", extraRow({ fix: "vendor text" })],
+    ["home label", { ...valid, homes: { codex: "/vendor/text" } }],
+    ["home vendor", { ...valid, homes: { "Vendor Text": "HOME" } }],
+    ["timestamp format", { ...valid, checkedAt: "2026-01-10T12:00:00+00:00" }],
+  ];
+  write(root, mcpAccessPath, JSON.stringify(valid));
+  assert.equal((await mcpAccessCheck(root)).item?.status, "pass");
+  for (const [label, data] of cases) {
+    write(root, mcpAccessPath, JSON.stringify(data));
+    assert.deepEqual((await mcpAccessCheck(root)).item, { name: "MCP access", status: "warn", detail: "access-invalid" }, label);
+  }
+});
+
+test("doctor MCP access: seven days passes and seven days plus one hour warns", async (t) => {
+  const root = fixture(t);
+  const valid = validMcpAccess(root);
+  write(root, mcpAccessPath, JSON.stringify({ ...valid, checkedAt: "2026-01-03T12:00:00.000Z" }));
+  assert.equal((await mcpAccessCheck(root)).item?.status, "pass");
+  write(root, mcpAccessPath, JSON.stringify({ ...valid, checkedAt: "2026-01-03T11:00:00.000Z" }));
+  assert.deepEqual((await mcpAccessCheck(root)).item, { name: "MCP access", status: "warn", detail: `access results are 7 days old; ${mcpRefresh}` });
+});
+
+test("doctor MCP access: the reader accepts exactly the writer's bound and no more", async (t) => {
+  const root = fixture(t);
+  const text = JSON.stringify(validMcpAccess(root));
+  write(root, mcpAccessPath, text.padEnd(MAX_ACCESS_BYTES, " "));
+  assert.equal((await mcpAccessCheck(root)).item?.status, "pass");
+  write(root, mcpAccessPath, text.padEnd(MAX_ACCESS_BYTES + 1, " "));
+  assert.deepEqual((await mcpAccessCheck(root)).item, { name: "MCP access", status: "warn", detail: "access-unreadable" });
+});
+
+test("doctor skill ignore rules: no registry passes", async (t) => {
+  const { item } = await skillIgnoreCheck(fixture(t));
+  assert.equal(item?.status, "pass");
+  assert.equal(item?.detail, "no installed project skills");
+});
+
+test("doctor skill ignore rules: global-only skills pass", async (t) => {
+  const root = fixture(t);
+  write(root, ".project/skills/global.json", JSON.stringify({ locations: ["/elsewhere"] }));
+  write(root, ".project/skills/registry.json", '{"schemaVersion":1,"skills":{}}');
+  const { item } = await skillIgnoreCheck(root);
+  assert.equal(item?.status, "pass");
+  assert.equal(item?.detail, "no installed project skills");
+});
+
+test("doctor skill ignore rules: every rule present passes without running git or add-skill", async (t) => {
+  const root = fixture(t);
+  installSkill(root);
+  write(root, ".gitignore", [packagesRule, ...wrapperRules, ""].join("\n"));
+  const { item, calls } = await skillIgnoreCheck(root);
+  assert.equal(item?.status, "pass");
+  assert.ok(!calls.some((call) => call[0] === "git" || call.some((arg) => arg.includes("add-skill.mts") && !call.includes("--check"))));
+});
+
+test("doctor skill ignore rules: a missing packages rule fails and names it", async (t) => {
+  const root = fixture(t);
+  installSkill(root);
+  write(root, ".gitignore", `${wrapperRules.join("\n")}\n`);
+  const { item } = await skillIgnoreCheck(root);
+  assert.equal(item?.status, "fail");
+  assert.ok(item?.detail.startsWith(`missing ignore rule(s): ${packagesRule};`), item?.detail);
+  assert.match(item?.detail ?? "", /add-skill\.mts update <id> --scope project --apply/);
+  assert.match(item?.detail ?? "", /git rm -r --cached <path>/);
+});
+
+test("doctor skill ignore rules: a missing wrapper rule fails and names only that path", async (t) => {
+  const root = fixture(t);
+  installSkill(root);
+  write(root, ".gitignore", `${packagesRule}\n.claude/skills/demo/\n`);
+  const { item } = await skillIgnoreCheck(root);
+  assert.equal(item?.status, "fail");
+  assert.ok(item?.detail.startsWith("missing ignore rule(s): .agents/skills/demo/;"), item?.detail);
+  assert.doesNotMatch(item?.detail ?? "", /\.claude\/skills\/demo|\.project\/skills\/packages/);
+});
+
+test("doctor skill ignore rules: installed skills without a .gitignore fail naming every rule", async (t) => {
+  const root = fixture(t);
+  installSkill(root);
+  fs.rmSync(path.join(root, ".gitignore"), { force: true });
+  const { item } = await skillIgnoreCheck(root);
+  assert.equal(item?.status, "fail");
+  for (const rule of [packagesRule, ...wrapperRules]) assert.ok(item?.detail.includes(rule), rule);
+});
+
+test("doctor skill ignore rules: a parent directory rule covers the packages rule", async (t) => {
+  const root = fixture(t);
+  installSkill(root);
+  write(root, ".gitignore", [".project/skills/", ...wrapperRules, ""].join("\n"));
+  const { item } = await skillIgnoreCheck(root);
+  assert.equal(item?.status, "pass");
+});
+
+test("doctor skill ignore rules: an unreadable registry is information, not a second failure", async (t) => {
+  const root = fixture(t);
+  write(root, ".project/skills/registry.json", "not json");
+  const { item } = await skillIgnoreCheck(root);
+  assert.equal(item?.status, "info");
+  assert.match(item?.detail ?? "", /not checked because the registry could not be read/);
 });
 
 test("runtime boundary fails unparsed production but warns for unparsed tests", async (t) => {
@@ -1511,4 +1805,28 @@ test("doctor keeps the system message and project path out of a read failure", a
   const found = checks(capture.output).filter((item) => /settings\.json/.test(`${item.name} ${item.detail}`) && item.status === "fail");
   assert.ok(found.some((item) => item.detail === ".claude/settings.json: could not read file"), JSON.stringify(found));
   assert.equal(found.some((item) => item.detail.includes("EISDIR") || item.detail.includes(root)), false, JSON.stringify(found));
+});
+
+test("doctor skill ignore rules: a symlinked or non-file .gitignore fails", async (t) => {
+  for (const kind of ["symlink", "directory"]) {
+    const root = fixture(t);
+    installSkill(root);
+    fs.rmSync(path.join(root, ".gitignore"), { force: true });
+    if (kind === "symlink") {
+      write(root, "elsewhere.txt", [packagesRule, ...wrapperRules, ""].join("\n"));
+      fs.symlinkSync(path.join(root, "elsewhere.txt"), path.join(root, ".gitignore"));
+    } else fs.mkdirSync(path.join(root, ".gitignore"));
+    const { item } = await skillIgnoreCheck(root);
+    assert.equal(item?.status, "fail", kind);
+    assert.match(item?.detail ?? "", /regular file, not a symbolic link/, kind);
+  }
+});
+
+test("doctor skill ignore rules: a wrapper directory with Git pattern characters fails", async (t) => {
+  const root = fixture(t);
+  installSkill(root, { custom: "[dev]/skills/demo/SKILL.md" });
+  write(root, ".gitignore", `${packagesRule}\n[dev]/skills/demo/\n`);
+  const { item } = await skillIgnoreCheck(root);
+  assert.equal(item?.status, "fail");
+  assert.match(item?.detail ?? "", /Git pattern characters/);
 });

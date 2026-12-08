@@ -852,3 +852,57 @@ nothing from outside it. Detail: critique reports in the recovery archive of `fi
 - **Object payload from direct callers** (low): getters and `toJSON` run before validation; command input is parsed JSON.
 - **Orca 1.4.253** (unverified): confirm in the reporting project that the object form now completes. Its phrase and worker-list differences were not changed here.
 - **Source-only skips** (low): they depend on the bundle's `SETUP.md` title; without it they skip, while `setup-validator` and the doctor fail.
+
+## From the 09-mcp-registry critique (2026-12-07)
+
+- **Orca ledger slots** (resolved by owner approval): `attempt:link-aud-code-1`, `attempt:wt-aud-code-1` and
+  `attempt:mcp-crit-skeptic-1` were moved unchanged to `.project/metrics/orca-ledger-archive-20261207/` after Orca showed each
+  worker exited and released. `attempt:mcp-crit-knowledge-historian-1` (same cause) was archived the same way after approval.
+- **Collect refuses a `.project` report path, again** (medium): the coordinator repeated the known issue
+  `orca-collect-refuses-a-path-that-dispatch-authorized` for two critique reviewers. Dispatch should refuse a `.project` path in
+  `authorizedPaths`, or the critique and audit playbooks should name a report location outside `.project`.
+- **OpenCode restart replays an old report** (medium, observed once): after a new OpenCode worker's session continued from a restart,
+  its terminal sent the `worker_done` of a released dispatch from an earlier Run (`ctx_ae6f5421db51`) twice. Orca refused both as
+  `worker_identity_changed`, which was correct; the new worker then finished its own task normally.
+
+## From the 07-archify-local-library audit (2026-12-08)
+
+Pre-existing in shared code that pitch 07 calls; reviewers rated them must-fix, deferred by the owner's choice at the audit gate.
+Reports: `.project/pitches/07-archify-local-library/audit-reports/`.
+
+- **Unbounded skill reads** (medium): `snapshot` in `ai-framework/scripts/skill-registry.mts` and `discoverVendors` read by path with no
+  byte cap or descriptor identity check; the doctor's eval-data check reads `.gitignore` directly. Route them through one capped,
+  no-follow reader that tells refusal from absence (security §9).
+- **Preview runs project code** (medium): `add-skill` install and update can run the target checkout's Prettier and its JavaScript
+  config during preview (documented in `skills.md`). Gate it on explicit trust or use a bundle-owned formatter and config.
+- **Raw error text** (low): `add-skill` CLI and the external-skill doctor report print raw parser and file-system messages, which can
+  hold absolute paths or JSON fragments. Map them to stable codes and relative labels.
+- **Recovery is not inode-aware** (low): `recover` restores by content hash and mode, not by the identity of the file it published.
+- **Transaction leftovers after audit cycle 2** (low): one system call remains between the last check and the rename (no portable
+  compare-and-swap); where hard links are unsupported, a new file is published by rename after one more check; a crash can leave a
+  `*.skill-*` temporary file, which recovery does not record or remove; if the trimmed journal cannot be written after a refusal,
+  `recover` refuses on the untouched file until it is resolved by hand.
+- **Transaction leftovers after audit cycle 3** (low to medium): a failed lock write or sync leaves `lock.json` behind (`acquire`
+  returns its release only after the I/O); the first journal write sits outside the rollback handler; a journal write that publishes
+  and then fails cleanup before `inFlight` is set leaves a journal that `recover` refuses; a failed descriptor close can replace an
+  earlier write error; the staged file is published and cleaned up by path, not by the inode `wx` created; `recover` validates
+  `created` only after restoring; a same-bytes inode swap passes the hash-and-mode check. Untested guards: `inFlight = -1` after a
+  write, the failed-trim `AggregateError`, the fallback recheck, cleanup error precedence, `!mutated` marking, the ancestor identity
+  check, the pre-commit verification, the recovery skip of files already at their before state. `writeAtomic` (about 60 lines)
+  and `transact` (about 60 lines) should be split. Reports: `.project/pitches/07-archify-local-library/audit-reports/cycle-3/`.
+
+## From the 09a-mcp-access-check audit (2026-12-08)
+
+- `mcp.mts` unlisted-server scan is quadratic in names per config; index names once and bound the report.
+- `parseCodexList` returns arbitrary `name`, `auth_status` and `transport.type` strings; filter at intake.
+- `vendorOnly` counts only invalid-named connected servers; align the contract wording or count valid unregistered ones too.
+- Nits: unused `deps` in `scanLocation`; no test asserts the `.project/mcp/access.json` ignore rule; SETUP.md's minimum rule list omits it.
+- `claude mcp list` may rewrite Claude's user config and start approved servers (owner kept it with a warning); pitch 10 may want a
+  read-only alternative if Claude offers one.
+- (cycle 2) `writeAccessJson` replaces any regular file at `.project/mcp/access.json`; an ownership marker (schemaVersion check)
+  before replacing would protect a hand-placed file.
+- (cycle 2) `vendorsFromConfig` detection still follows project paths with `existsSync` (pre-existing skill discovery).
+- (cycle 2) The TOML scanner rejects a legal multiline string closed with four or five quotes (fails safe as unreadable).
+- (cycle 2) Untested: OSC and 8-bit CSI branches of `TERMINAL_CONTROL`, the 64-entry PATH cap, over-long discovered vendor ids.
+- (cycle 3) `writeAccessJson` could return the published device and inode; no caller needs it yet.
+- (cycle 3) The cycle-3 fixes (temp and destination version checks, root pin, TOML value validation) were not independently reviewed.

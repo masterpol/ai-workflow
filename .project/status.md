@@ -6,7 +6,8 @@
 | Pitch | Hill | Phase | Appetite | Last touched |
 |-------|------|-------|----------|--------------|
 | 06-workflow-v3-rollout | shaped; amended 2026-10-21 | shape | small-batch | 2026-10-21 |
-| 07-archify-local-library | shaped: gitignore skill packages so Archify does not commit as source; builds on the v2.62.0 doctor (merge pending) | shape | small-batch | 2026-11-26 |
+| 09b-manage-mcp | track A1 planned; awaiting approval | plan | epic (3 tracks) | 2026-12-07 |
+| 10-mcp-aware-routing | shaped; ready for critique and bet (09a shipped) | shape | big-batch | 2026-12-07 |
 
 Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 by impact and dependencies):
 - **00** package-less-ship-verification: shipped 2026-11-25 (v2.57.0); other numbers unchanged.
@@ -16,7 +17,10 @@ Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 
 - **04** greenfield-kickoff: closed 2026-11-28 (A v2.60.0, B1 v2.61.0, B2a v2.63.0; saved draft and resume cut). Compacted; see `records/shipped/04-greenfield-kickoff.md`.
 - **05** workspace-recovery: shipped 2026-11-28 (v2.64.0) as a read-only local-data view; archive removal was dropped.
 - **06** workflow-v3-rollout: Sync installed projects to a pinned release, so it follows the next version.
-- **07** archify-local-library: Enforce `.gitignore` rules for installed skill packages so Archify stays local instance data instead of tracked source.
+- **07** archify-local-library: shipped 2026-12-08 (v2.66.0).
+- **09a** mcp-access-check: shipped 2026-12-08 (v2.67.0).
+- **09b** manage-mcp: `/manage-mcp` install, connect, remove; after 09a.
+- **10** mcp-aware-routing: Orca routes scopes that need an MCP only to vendors with proven access; after 09a.
 - **Before 00, two small bug fixes with no pitch** (`_followups.md`): installed skill packages are committed and indexed (the largest size win); new installs inherit this repository's identity.
 
 ## Parked pitches
@@ -25,11 +29,11 @@ Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 
 ## Recent ships (last 5)
 | Pitch | Shipped | Notes |
 |-------|---------|-------|
+| mcp-access-check (09a) | 2026-12-08 | v2.67.0. MCP registry, offline `list`, live per-vendor `check` into Git-ignored `access.json`, offline doctor check; writer and parsers hardened over 3 audit cycles (cycle-3 fixes not independently reviewed). See `pitches/09a-mcp-access-check/SHIPPED.md` and `runs/2026-12-08-09a-mcp-access-check.md` |
+| archify-local-library (07) | 2026-12-08 | v2.66.0. add-skill appends skill-package ignore rules in its transaction; doctor checks them; shared skill transaction hardened over 3 audit cycles (cycle-3 fixes not independently reviewed). See `pitches/07-archify-local-library/SHIPPED.md` and `runs/2026-12-08-07-archify-local-library.md` |
 | fix-installed-project-tests | 2026-11-30 | v2.65.1. Six installed-project tests fixed; Orca collect accepts an object payload (1.4.253 not reproduced). Preflight test no longer checks project-owned skills or rules. See `pitches/fix-installed-project-tests/SHIPPED.md` and `runs/2026-11-30-fix-installed-project-tests.md` |
 | fix-sync-worktree-and-installed-tests | 2026-11-30 | v2.65.0. Sync finishes in a Git worktree; three contract tests no longer need the bundle's `SETUP.md`; two tests skip as root. Six other installed-copy test failures open. See `pitches/fix-sync-worktree-and-installed-tests/SHIPPED.md` and `runs/2026-11-30-fix-sync-worktree-and-installed-tests.md` |
 | fix-doctor-fix-follows-template-links | 2026-11-29 | v2.64.1. Six reproduced link cases and two import-time JSON leaks fixed. Trusted projects only: sync preview runs project code; sync can still write through a hard-linked file. 2.64.0 notes lack the preview warning. Compacted; see `done-work.md`, decision `link-safety-claims-only-reproduced-cases` and `runs/2026-11-29-fix-doctor-fix-follows-template-links.md` |
-| knowledge-query-recall (08, study) | 2026-11-28 | No version; no product change. 6 of 7 tasks missed a note judged decisive; rule says shape a search change as a new bet. See `records/shipped/08-knowledge-query-recall.md` and `runs/2026-11-28-knowledge-query-recall.md`. |
-| workspace-local-data (05) | 2026-11-28 | v2.64.0. `workspace-report --local` lists local data with cautious notes; deletes nothing and calls nothing recreatable. Last audit fix not independently reviewed. See `records/shipped/05-workspace-recovery.md` and `runs/2026-11-28-workspace-local-data.md`. |
 
 ## Open rabbit holes across active pitches
 - Legacy source access, content and media totals, and school-site ownership.
@@ -42,5 +46,5 @@ Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 
 ## /cooldown reviewed 2026-10-21 (forced; 5 ships since; due now, no decision pre-approved; consolidation shipped)
 Forced report: `runs/cooldown-2026-10-21-forced.md` (promoted C5, C8 rules; closed C4, C9 as already codified; bundled C6, C7 as candidate pitches). Earlier: `runs/cooldown-2026-10-21.md`. Corrected the stale October 8 counter: nine completed pitches followed the preserved October 17 review. C4–C9 decided; C1–C3 and the October 17 candidates approved 2026-10-22 (C1 closed as already implemented; C2, C3 and the 10-17 bundles are candidate pitches; C6, C7 are pitch drafts). No promotions, archives, revivals or backlog bundles applied; individual approval required.
 
-## /cooldown due now (21 releases since the 2026-10-23 forced cooldown; the 08 study released no version)
+## /cooldown due now (23 releases since the 2026-10-23 forced cooldown; the 08 study released no version)
 Review first: "For /cooldown: sync and doctor on untrusted projects" in the backlog (sync, preview included, runs project code).

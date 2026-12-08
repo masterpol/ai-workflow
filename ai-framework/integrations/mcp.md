@@ -1,0 +1,261 @@
+# MCP servers: registry and access contract
+
+A project records which MCP servers it expects, and the workflow answers which vendor can reach
+which server. Scripts: `ai-framework/scripts/mcp.mts` (commands) and
+`ai-framework/scripts/mcp-vendors.mts` (vendor config locations, readers and probes).
+
+```sh
+node ai-framework/scripts/mcp.mts list [--json] [--root /absolute/project]
+node ai-framework/scripts/mcp.mts check [--json] [--vendor <id>] [--root /absolute/project]
+```
+
+`list` is offline and read-only: no network, no child process, no writes. `check` probes each
+vendor that has registry rows and writes `.project/mcp/access.json`. Agents run `list --json` or
+`check --json`; they do not open the data files or vendor configs themselves.
+
+Both commands exit 0 normally, or 1 on a usage error, an unreadable registry, or (for `check`) a
+refused `access.json` write. A vendor whose probe cannot run or says nothing usable is `unknown`
+and never fails the check.
+
+## Names only
+
+- The registry holds no commands, URLs, arguments, environment values or headers.
+- From a vendor config, only the key names of the MCP server map are taken. No other value is
+  copied into text output, `--json` output or `access.json`.
+- From vendor CLI output, only allow-listed server names and mapped states are taken. Every other
+  byte of that output is discarded, and the fixed reason codes and fix ids carry no CLI text.
+- Server names must match `^[a-z0-9][a-z0-9_-]{0,63}$`. Any other name found in a config or a probe
+  output (including one with uppercase letters, and claude.ai connectors) is not printed; invalid
+  names in configs add to `invalidNameCount`, connected invalid names in probe output add to the
+  vendor-only count.
+- Parser and filesystem error messages are never printed; output carries a fixed code.
+
+## Vendor MCP configs are project instance data
+
+The vendor MCP configs (`.mcp.json`, `.codex/config.toml`, `opencode.json`, `.cursor/mcp.json` and
+their user-level equivalents) belong to the project or the user. The bundle never ships them, sync
+never owns them, and these commands never write them.
+
+## Registry: `.project/mcp/registry.json`
+
+Git-tracked and edited by hand. At most 256 KiB and 256 servers.
+
+```json
+{
+  "schemaVersion": 1,
+  "servers": [
+    { "id": "docs", "transport": "http", "vendors": ["claude-code", "codex"] },
+    { "id": "search", "transport": "stdio", "vendors": "all" }
+  ]
+}
+```
+
+| Field | Value |
+|---|---|
+| `schemaVersion` | `1` |
+| `servers[].id` | unique, matches `^[a-z0-9][a-z0-9_-]{0,63}$` |
+| `servers[].transport` | `stdio`, `http` or `sse` |
+| `servers[].vendors` | non-empty list of vendor ids, or `"all"` (every vendor discovered in the project) |
+
+All fields are required and no other field is allowed. A registry that exists but cannot be read,
+parsed or validated is `registry-unreadable`. It is never treated as absent, and nothing recreates
+or rewrites it.
+
+## Vendors and config locations
+
+Project vendors come from `discoverVendors` (`skill-vendors.mts`). A vendor id without an MCP
+adapter is `unsupported`. The locations are constants in `mcp-vendors.mts`. The Cursor row and the
+OpenCode `.jsonc` files are **unverified**.
+
+| Vendor | Project scope | User scope | Server map |
+|---|---|---|---|
+| `claude-code` | `.mcp.json` | `~/.claude.json`, or `$CLAUDE_CONFIG_DIR/.claude.json` | `mcpServers` |
+| `codex` | `.codex/config.toml` | `~/.codex/config.toml`, or `$CODEX_HOME/config.toml` | `[mcp_servers.<name>]` |
+| `opencode` | `opencode.json`, `.opencode/opencode.json`, `opencode.jsonc` | `opencode.json` and `opencode.jsonc` in `~/.config/opencode/`, or in `$XDG_CONFIG_HOME/opencode/` | `mcp.servers.<name>` (OpenCode 2.4+, confirmed in the real capture); the flat `mcp.<name>` form is read only when `mcp` has no `servers` object |
+| `cursor` | `.cursor/mcp.json` | `~/.cursor/mcp.json` | `mcpServers` |
+
+Claude Code also has a **local** scope: `projects.<realpath of the project>.mcpServers` inside the
+user config (where `claude mcp add -s local` writes). It is read as names only, reported with scope
+`local`, and honours `CLAUDE_CONFIG_DIR`.
+
+When a relocation variable is set, it replaces the default user path. A relative value is
+`config-unreadable` (`bad-override`). The variable's value is never printed; `access.json` records
+only which variable (or `HOME`) was used, per vendor, in `homes`.
+
+Known limits:
+
+- JSON configs are parsed as strict JSON, so a `.jsonc` file with comments or trailing commas is
+  `config-unreadable`.
+- TOML is a line scan for table headers, not a parser. Servers written as an inline table or a
+  dotted key are `config-unreadable`.
+
+## Reading rules
+
+Every registry and vendor config read goes through one guarded reader. It refuses a symlinked file,
+a non-regular file, an oversize file (8 MiB for vendor configs) and a path whose real location
+leaves its root (the project, the home directory or the relocated directory). Only a missing file
+counts as absent. A
+refused or unparseable config is `config-unreadable` with one of these codes: `symlink`,
+`not-regular-file`, `oversize`, `outside-root`, `changed`, `unreadable`, `encoding`, `no-home`,
+`bad-override`, `unparseable`, `unsupported-form`.
+
+## `list --json`
+
+| Field | Value |
+|---|---|
+| `schemaVersion` | `1` |
+| `registry` | `status`: `ok`, `absent` or `registry-unreadable`; `code`: reason or `null` |
+| `vendors` | `status`: `ok`, `unresolved` or `not-checked`; `ids`: discovered vendor ids |
+| `servers` | the validated registry entries |
+| `results` | one row per expected server and vendor: `server`, `vendor`, `supported`, `declared`, `configs` |
+| `unlisted` | servers found in vendor configs but not in the registry: `server`, `vendor`, `scope`, `configs` |
+| `invalidNameCount` | names rejected by the allow-list |
+| `unreadableConfigs` | `vendor`, `config`, `code` |
+
+- `declared.state` is `declared`, `not-declared` or `config-unreadable`. A server not found while
+  any config of that vendor is unreadable is `config-unreadable`, never `not-declared`.
+- `declared.scope` is `project`, `user`, `local` or `both` when declared, otherwise `null`. `both`
+  means more than one scope declares the server; it does not say which definition the vendor uses.
+- An unsupported vendor has `supported: false` and `declared: null`.
+- `configs` are labels such as `project:.mcp.json` or `user:~/.codex/config.toml`.
+- Without a usable registry no vendor config is opened, and the result lists are empty.
+- `unresolved` means vendor discovery failed. Servers that name their vendors are still evaluated;
+  servers with `"all"` get no rows.
+
+## `check`: probes
+
+`check` reuses `list` to read the registry and configs, runs one status command per vendor that has
+registry rows (filtered by `--vendor`), maps each row to a probe state, and writes
+`access.json`. It never runs the doctor, and it is never run automatically: probing has side
+effects.
+
+Claude's own status command may update its user config and start servers you already approved.
+Whenever `check` probes Claude it prints one fixed line saying so to stderr, before the results.
+
+| Vendor | Status command | Side effects (S1) | What the probe yields |
+|---|---|---|---|
+| `claude-code` | `claude mcp list` | **Starts the approved servers** (it health-checks them; HTTP servers are contacted) and **rewrites the user config**, adding a backup under the vendor's backups directory. In an untrusted folder it starts nothing. | The only real connection state: `connected`, `needs-auth`, `needs-approval`, `failed` per server. |
+| `codex` | `codex mcp list --json` | None seen in S1 (no server is started, no file written). | Configuration only: `enabled`, `auth_status`; there is no connection state. |
+| `opencode` | `opencode mcp list --standalone` — **only** this form; the default mode starts a background `opencode serve --service` on a loopback port and creates a database, log and `service.json`. | `--standalone` starts nothing. | Usually wrong: S1 saw it print `No MCP servers configured` while a config declared servers. It never yields more than `unknown`. |
+| `cursor` | `cursor-agent mcp list`, only when the executable resolves | Not tested; `cursor-agent` is not installed here. | No output format on record: any output is `unknown`. |
+
+Parsing rules, per the S1 capture:
+
+- **claude-code**: one line per server, `<name>: <command or URL> - <status>`. The name is the text
+  before the first `': '`, the status the text after the last `' - '`; the middle — the server's
+  full command line or URL, which can hold tokens — is never kept. Statuses map by fixed prefix:
+  `✔ Connected` → `connected`; `! Needs authentication` → `needs-auth`; `⏸ Pending approval` and
+  `Not checked (folder not trusted` → `needs-approval`; `✘ Failed to connect` → `failed`; anything
+  else → `unknown`. Account connectors named `claude.ai <Name>` fail the name allow-list: connected
+  ones are reported as a count of vendor-only connected servers, never by name.
+- **codex**: a JSON array; only `name`, `enabled`, `auth_status` and `transport.type` are read
+  (`args`, `env` and headers stay untouched). `enabled: false` → `failed` (`disabled`);
+  `auth_status: "not_logged_in"` → `needs-auth`; otherwise `unknown`
+  (`vendor-reports-config-only`). Output that is not a JSON array of named entries is
+  `unknown` (`unrecognised-output`).
+- **opencode**: `No MCP servers configured` while the configs declare the server → `unknown`
+  (`vendor-list-disagrees`); a row that is not declared while no config is unreadable →
+  `not-declared`; any other output → `unknown` (`unrecognised-output`).
+- **cursor**: executable missing → `unknown` (`vendor-cli-missing`); anything else → `unknown`.
+- A vendor with no MCP adapter is `unsupported` and is never probed.
+
+Row mapping: a probe entry for the server wins (even when a config was unreadable). Without an
+entry, a `not-declared` row stays `not-declared`; a declared (or possibly-declared) row is `unknown`
+(`probe-not-listed`). A vendor-level probe failure makes every row of that vendor `unknown`.
+
+## Probe child process policy
+
+Every probe child goes through the injected runtime, with:
+
+- **Executable resolution on absolute PATH entries only** (the `orca-preflight.mts`
+  `selectExecutable`/`executablePresent` policy): empty and relative PATH entries resolve nothing,
+  and the winner is flattened to its realpath before spawning. An executable whose realpath is
+  inside the project root is a forged or project-local binary: that entry is skipped, so it is never
+  spawned.
+- **An allow-listed environment**: the sanitized PATH (absolute entries whose realpath is outside the project root, so a vendor
+  launcher that looks up a helper on PATH never finds project code), `HOME` when absolute, the
+  probed vendor's home variable (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `XDG_CONFIG_HOME`) when it
+  names an absolute directory, and `PWD` pinned to the project. Nothing else is passed.
+- **stdin closed**, and **cwd and PWD set to the project root** (OpenCode follows `PWD`).
+- **A timeout** (30 s) and **an output cap** (256 KiB).
+
+A timeout, a signal exit, a cap overflow, a non-zero exit, a launch
+failure or unparseable output gives `unknown` with the matching reason code — never `connected`.
+
+## Access data: `.project/mcp/access.json`
+
+Machine-local, Git-ignored result of the last `check`. Written only by `check`, through a temp file
+opened `wx` in the same directory, then published by one rename (a first write by an exclusive hard
+link, where the filesystem has them): a failed write leaves the previous file byte-identical. The
+ancestors and the destination are inspected again just before publishing, and only a temp file that
+write created is removed. An unreadable registry skips the write entirely.
+
+At most 8 MiB (`MAX_ACCESS_BYTES`, shared by the writer and the doctor). A refused write has one of
+these codes: `symlink` (`.project`, `.project/mcp` or the destination), `no-directory`,
+`not-regular-file`, `oversize`, `changed` (something moved between inspection and publishing) or
+`write-failed`.
+
+The doctor warns unless there is a row for every expected server and vendor pair (`"all"` means the
+vendors discovered in the project). Rows for servers no longer in the registry are not counted.
+
+```json
+{
+  "schemaVersion": 1,
+  "checkedAt": "2026-01-01T00:00:00.000Z",
+  "homes": {
+    "claude-code": "CLAUDE_CONFIG_DIR",
+    "codex": "HOME",
+    "cursor": null
+  },
+  "results": [
+    {
+      "server": "docs",
+      "vendor": "codex",
+      "declared": { "state": "declared", "scope": "project" },
+      "probe": { "state": "unknown", "reason": "vendor-reports-config-only" },
+      "fix": null
+    }
+  ]
+}
+```
+
+| Field | Value |
+|---|---|
+| `schemaVersion` | `1`; a reader refuses any other value |
+| `checkedAt` | ISO 8601 UTC time of the check |
+| `homes` | per vendor with rows: the label of the home its user config was read from — `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `XDG_CONFIG_HOME` or `HOME` — or `null` (no usable home, or a vendor without an adapter). Orca sessions use their own vendor homes, so a result is only meaningful together with this label; the path value itself is never written. |
+| `results[].server`, `results[].vendor` | allow-listed ids |
+| `results[].declared.state` | `declared`, `not-declared`, `config-unreadable`; `null` for a vendor with no MCP adapter |
+| `results[].declared.scope` | `project`, `user`, `local`, `both`, or `null` when not declared or unreadable |
+| `results[].probe.state` | `connected`, `failed`, `needs-auth`, `needs-approval`, `unsupported`, `not-declared`, `unknown` |
+| `results[].probe.reason` | fixed reason code (below) or `null`; never CLI text |
+| `results[].fix` | id from the fix table below, or `null`; never CLI text |
+
+Reason codes: `cli-missing` (no executable on an absolute PATH entry), `vendor-cli-missing` (the
+same, reported for cursor, whose CLI is known to be absent here), `probe-failed`, `probe-timeout`,
+`probe-signal`, `probe-output-overflow`, `probe-exit`,
+`unrecognised-output` (a line or payload with no mapping), `probe-not-listed` (the probe ran and did
+not name the server), `vendor-reports-config-only` (codex has no connection state),
+`vendor-list-disagrees` (opencode says none are configured while a config declares the server),
+`disabled` (codex `enabled: false`).
+
+`check --json` prints the same rows plus context: `registry`, `vendors`, `vendorOnly` (connected
+servers a vendor reports outside the registry and readable configs, as a count per vendor, names
+never kept) and `access` (`written`, `refused` with a code, or `skipped` when the registry was
+unreadable).
+
+## Fix table
+
+`results[].fix` is an id; the CLI renders the constant text, so no vendor CLI output can enter it.
+
+| Id | Rendered text | Produced by |
+|---|---|---|
+| `claude-login` | run `claude mcp login <server>` (or `/mcp` inside Claude Code) and complete the server's authentication | claude-code `needs-auth` |
+| `codex-login` | run `codex mcp login <server>` and complete the server's authentication | codex `needs-auth` |
+| `codex-enable` | remove the disabled flag from the server's Codex MCP config | codex `failed` with `disabled` |
+| `opencode-auth` | run `opencode mcp auth <server>` and complete the server's authentication | reserved for a future OpenCode auth line |
+| `approve-in-claude` | run `claude` in the project and approve the pending server | claude-code `needs-approval` |
+| `vendor-cli-missing` | install the vendor CLI, or put it on an absolute PATH entry | `cli-missing`, `vendor-cli-missing` |
+
+Adding a server to a vendor is `09b-manage-mcp` work, not a fix template: `not-declared` and
+`unknown` rows carry no fix.

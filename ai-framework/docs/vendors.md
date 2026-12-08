@@ -44,6 +44,15 @@ implies; setup-validator warns when a Cursor copy differs from its canonical fil
 validates it automatically on the next run — nothing to register by hand. Run it after adding or
 changing any skill or agent to confirm all four vendors would actually work.
 
+## MCP servers: which vendor can reach what
+
+Each vendor keeps its own MCP configuration, so a server can work for one vendor and be missing for another. A project lists the
+servers it expects in `.project/mcp/registry.json` (tracked; names only). `node ai-framework/scripts/mcp.mts list` shows, offline,
+which vendor configs declare each server. `node ai-framework/scripts/mcp.mts check` asks each installed vendor CLI for its own
+status and saves one state per server and vendor (`connected`, `needs-auth`, `failed`, `unknown`, …) in `.project/mcp/access.json`
+(Git-ignored, machine-local). The doctor's `MCP access` check reads only those two files: it warns when results are missing, older
+than 7 days or miss a server, and never runs a vendor command. Contract and per-vendor probe rules: `integrations/mcp.md`.
+
 ---
 
 See also: [versioning-and-sync](versioning-and-sync.md) · [pipeline](pipeline.md) · [extending](extending.md)
