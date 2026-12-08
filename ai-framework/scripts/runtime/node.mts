@@ -3,12 +3,13 @@ import { execFile, spawn, spawnSync, type ChildProcess, type SpawnOptions as Nod
 import * as fs from "node:fs";
 import * as nodeModule from "node:module";
 import * as fsp from "node:fs/promises";
+import * as https from "node:https";
 import * as net from "node:net";
 import * as os from "node:os";
 import * as path from "node:path";
 import { performance } from "node:perf_hooks";
 
-import type { ChildDeps, FsDeps, ListenResult, NetDeps, RunResult, RuntimeDeps, SpawnOptions } from "./types.mts";
+import type { ChildDeps, FsDeps, HttpsGetCode, HttpsGetOptions, HttpsGetResult, ListenResult, NetDeps, RunResult, RuntimeDeps, SpawnOptions } from "./types.mts";
 
 function toEnv(env: SpawnOptions["env"]): NodeJS.ProcessEnv | undefined {
   return env as NodeJS.ProcessEnv | undefined;
@@ -305,7 +306,56 @@ function listenOnce(options: { host: string; port: number; timeoutMs: number }):
   });
 }
 
-export const nodeNet: NetDeps = { tryListen: listenOnce };
+const USER_AGENT = "ai-workflow-portable";
+
+/**
+ * Builds the bounded HTTPS GET. Production uses `makeHttpsGet()` (the system trust store); `ca` exists only so tests can
+ * trust a throwaway local certificate. TLS verification is never disabled.
+ */
+export function makeHttpsGet(trust: { ca?: string } = {}): (options: HttpsGetOptions) => Promise<HttpsGetResult> {
+  return (options) => new Promise((resolve) => {
+    let url: URL;
+    try { url = new URL(options.url); } catch { resolve({ ok: false, code: "invalid-url" }); return; }
+    if (url.protocol !== "https:") { resolve({ ok: false, code: "not-https" }); return; }
+    if (url.username || url.password) { resolve({ ok: false, code: "invalid-url" }); return; }
+    let settled = false;
+    let request: ReturnType<typeof https.request> | undefined;
+    const settle = (value: HttpsGetResult): void => {
+      if (settled) return;
+      settled = true; clearTimeout(timer); request?.destroy(); resolve(value);
+    };
+    const fail = (code: HttpsGetCode) => (): void => settle({ ok: false, code });
+    const timer = setTimeout(fail("timeout"), options.timeoutMs);
+    try {
+      request = https.request(url, {
+        method: "GET", agent: false, ca: trust.ca,
+        headers: { Accept: options.accept ?? "application/json", "User-Agent": USER_AGENT },
+      }, (response) => {
+        const status = response.statusCode ?? 0;
+        if (status >= 300 && status < 400) { fail("redirect")(); return; }
+        if (Number(response.headers["content-length"]) > options.maxBytes) { fail("too-large")(); return; }
+        const chunks: Buffer[] = [];
+        let size = 0;
+        response.on("data", (chunk: Buffer) => {
+          size += chunk.length;
+          if (size > options.maxBytes) { fail("too-large")(); return; }
+          chunks.push(chunk);
+        });
+        response.on("error", fail("network"));
+        response.on("close", fail("network"));
+        response.on("end", () => {
+          let text: string;
+          try { text = new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks)); } catch { fail("bad-encoding")(); return; }
+          settle({ ok: true, status, contentType: response.headers["content-type"] ?? null, text });
+        });
+      });
+      request.on("error", fail("network"));
+      request.end();
+    } catch { fail("network")(); }
+  });
+}
+
+export const nodeNet: NetDeps = { tryListen: listenOnce, httpsGet: makeHttpsGet() };
 
 export const nodeFs: FsDeps = {
   constants: {
@@ -436,6 +486,9 @@ export function stripTypes(source: string): string {
  * `net.Server.prototype.listen` to observe `deps.net.tryListen` (a separate import could be a different instance).
  */
 export const adapterNet: typeof net = net;
+
+/** The `node:https` module instance, for tests that serve a local HTTPS endpoint. */
+export const adapterHttps: typeof https = https;
 
 /** CommonJS `require` bound to a module URL, for tests that prove a module loads from CommonJS consumers. */
 export function moduleRequire(url: string): NodeJS.Require {

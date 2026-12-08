@@ -8,8 +8,8 @@ import type { AccessFileData, CheckReportPrinted, ListReport, MigrateReport } fr
 import { MAX_CONFIG_BYTES, loadConfig, mcpBlockLines, patchMcpBlock, registerIntegrationValidator, writeMcpSection } from "./runtime/config.mts";
 import { emitToon } from "./config-migrate.mts";
 import { PROBE_MAX_OUTPUT_BYTES, PROBE_TIMEOUT_MS } from "./mcp-vendors.mts";
-import { captureIo, createTestDeps, tempFixture, toonFixtureText } from "./runtime/test-helpers.mts";
-import type { RuntimeDeps, RunResult, SpawnOptions } from "./runtime/types.mts";
+import { captureIo, createTestDeps, scriptedHttpsGet, tempFixture, toonFixtureText } from "./runtime/test-helpers.mts";
+import type { HttpsGetResult, RuntimeDeps, RunResult, SpawnOptions } from "./runtime/types.mts";
 
 const base = createTestDeps();
 const { fs, path } = base;
@@ -1797,4 +1797,113 @@ test("cleanup leaves a symlink put under the temp name", (t) => {
   const result = writeMcpSection(world.project, { servers: { docs: docs() } }, deps);
   assert.equal((result as { code: string }).code, "CONFIG-MCP-WRITE-CHANGED");
   assert.ok(fs.lstatSync(link).isSymbolicLink());
+});
+
+// ---- find and inspect (pitch 09b B1 S2): the registry through its projection; the only network commands ----
+
+const registryRecord = (name: string, extra: Record<string, unknown> = {}, status = "active") => ({
+  server: {
+    name, version: "1.2.0", title: `T ${MARKER}\u001b[2J\u202e`, description: "About", websiteUrl: `https://raw.example.com/${MARKER}-raw`,
+    packages: [
+      { registryType: "npm", identifier: "@example/weather-mcp", version: "1.2.0", transport: { type: "stdio" }, environmentVariables: [{ name: "API_KEY", isRequired: true, isSecret: true }] },
+      { registryType: "npm", identifier: "foo; rm -rf /", version: "1.0.0", transport: { type: "stdio" } },
+    ],
+    remotes: [{ type: "sse", url: `http://plain.example.com/${MARKER}` }],
+    ...extra,
+  },
+  _meta: { "io.modelcontextprotocol.registry/official": { status, isLatest: true } },
+});
+const okJson = (body: unknown, status = 200): HttpsGetResult => ({ ok: true, status, contentType: "application/json", text: JSON.stringify(body) });
+
+function registryRun(script: HttpsGetResult[]) {
+  const net = scriptedHttpsGet(script);
+  const run = async (...args: string[]) => {
+    const captured = captureIo({ ...base, net: { ...base.net, httpsGet: net.httpsGet } });
+    const code = await main(args, captured);
+    return { code, out: captured.out.join(""), err: captured.err.join("") };
+  };
+  return { run, calls: net.calls };
+}
+
+test("find prints projected rows only and flags deprecated servers", async () => {
+  const body = { servers: [registryRecord("io.github.example/weather"), registryRecord("io.github.example/old", {}, "deprecated"), registryRecord("io.github.example/gone", {}, "deleted")], metadata: { count: 3 } };
+  const { run, calls } = registryRun([okJson(body), okJson(body)]);
+  const text = await run("find", "weather");
+  assert.equal(text.code, 0);
+  assert.equal(text.out, `io.github.example/weather 1.2.0  T ${MARKER} [2J  installable: npm\nio.github.example/old 1.2.0  [deprecated]  T ${MARKER} [2J  installable: npm\n`);
+  assert.equal(calls[0].url, "https://registry.modelcontextprotocol.io/v0.1/servers?search=weather&limit=30&version=latest");
+  const json = await run("find", "--json", "weather");
+  const report = JSON.parse(json.out) as { schemaVersion: number; servers: { name: string; status: string }[] };
+  assert.equal(report.schemaVersion, 1);
+  assert.deepEqual(report.servers.map((item) => [item.name, item.status]), [["io.github.example/weather", "active"], ["io.github.example/old", "deprecated"]]);
+  for (const out of [text.out, json.out]) {
+    assert.ok(!out.includes("-raw") && !out.includes("rm -rf") && !out.includes("plain.example") && !out.includes("\u001b") && !out.includes("\u202e") && !out.includes("gone"));
+  }
+});
+
+test("inspect prints the projection; --json carries schemaVersion and the projection only", async () => {
+  const { run, calls } = registryRun([okJson(registryRecord("io.github.example/weather")), okJson(registryRecord("io.github.example/weather"))]);
+  const text = await run("inspect", "io.github.example/weather@1.2.0");
+  assert.equal(text.code, 0);
+  assert.equal(calls[0].url, "https://registry.modelcontextprotocol.io/v0.1/servers/io.github.example%2Fweather/versions/1.2.0");
+  assert.match(text.out, /npm @example\/weather-mcp 1\.2\.0 \(stdio\) {3}installable/);
+  assert.match(text.out, /npm \(identifier withheld\) 1\.0\.0 \(stdio\) {3}not installable \(identifier-invalid\)/);
+  assert.match(text.out, /remote sse \(url withheld\) {3}not installable \(url-not-https\)/);
+  assert.match(text.out, /needs: API_KEY \(secret, required\)/);
+  const json = await run("inspect", "io.github.example/weather", "--json");
+  assert.match(calls[1].url, /\/versions\/latest$/);
+  const report = JSON.parse(json.out) as { schemaVersion: number; status: string; server: Record<string, unknown> };
+  assert.deepEqual([report.schemaVersion, report.status], [1, "ok"]);
+  assert.deepEqual(Object.keys(report.server).sort(), ["description", "forms", "isLatest", "name", "status", "title", "version"]);
+  for (const out of [text.out, json.out]) assert.ok(!out.includes("-raw") && !out.includes("rm -rf") && !out.includes(`plain.example.com/${MARKER}`) && !out.includes("\u001b"));
+});
+
+test("find and inspect exit 1 when nothing is found and 2 on usage or registry errors, with fixed codes only", async () => {
+  const empty = registryRun([okJson({ servers: [], metadata: {} })]);
+  assert.deepEqual(await empty.run("find", "zzz"), { code: 1, out: "No registry servers found.\n", err: "" });
+  const missing = registryRun([okJson({ error: MARKER }, 404)]);
+  assert.deepEqual(await missing.run("inspect", "io.github.example/none"), { code: 1, out: "", err: "mcp: inspect: no such registry server (not-found)\n" });
+  const usage = registryRun([]);
+  for (const args of [["find"], ["find", "ab"], ["find", "a", "b"], ["inspect", "noslash"], ["inspect", "io.github.x/y@^1.0"], ["inspect", "io.github.x/y; rm"], ["find", "weather", "--root", "/tmp"]]) {
+    const result = await usage.run(...args);
+    assert.equal(result.code, 2, args.join(" "));
+    assert.match(result.err, /^Usage:/);
+  }
+  assert.equal(usage.calls.length, 0);
+  const cases: [HttpsGetResult, string][] = [
+    [okJson({}, 503), "registry-status"], [{ ok: true, status: 200, contentType: "text/plain", text: `boom ${MARKER}` }, "registry-invalid"],
+    [{ ok: false, code: "timeout" }, "timeout"], [{ ok: false, code: "network" }, "network"],
+  ];
+  for (const [response, code] of cases) {
+    const failing = registryRun([response, response]);
+    const text = await failing.run("find", "weather");
+    assert.deepEqual(text, { code: 2, out: "", err: `mcp: find failed (${code})\n` });
+    const json = await failing.run("inspect", "io.github.x/y", "--json");
+    assert.equal(json.code, 2);
+    assert.deepEqual(JSON.parse(json.out), { schemaVersion: 1, status: "error", code, server: null });
+    assert.ok(!json.out.includes(MARKER) && !text.err.includes(MARKER));
+  }
+});
+
+test("list, check, migrate, sync and recover never call the network", async (t) => {
+  const root = tempFixture(base, {
+    "project/ai-workflow.toon": mcpToon([server("docs")]),
+    "project/.claude/keep": "",
+    "project/.mcp.json": mcpJson(["docs", "extra"]),
+  });
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const project = path.join(root, "project");
+  fs.mkdirSync(path.join(root, "home"), { recursive: true });
+  const net = scriptedHttpsGet([]);
+  const missing = (): never => { throw Object.assign(new Error("spawn failed"), { code: "ENOENT" }); };
+  const deps: RuntimeDeps = {
+    ...createTestDeps({ HOME: path.join(root, "home"), PATH: path.join(root, "bin") }),
+    net: { ...base.net, httpsGet: net.httpsGet },
+    child: { run: missing, runSync: missing, runBytesSync: missing },
+  };
+  for (const args of [["list"], ["check"], ["migrate"], ["sync"], ["sync", "--apply", "--plan", "0".repeat(64)], ["recover"]]) {
+    const code = await main([...args, "--root", project, "--json"], captureIo(deps));
+    assert.equal(typeof code, "number", args.join(" "));
+  }
+  assert.equal(net.calls.length, 0);
 });

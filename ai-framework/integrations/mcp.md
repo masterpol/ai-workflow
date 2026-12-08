@@ -11,6 +11,10 @@ node ai-framework/scripts/mcp.mts migrate [--apply] [--json] [--root /absolute/p
 node ai-framework/scripts/mcp.mts sync [--json] [--root /absolute/project]
 node ai-framework/scripts/mcp.mts sync --apply --plan <digest> [--confirm-user-scope] [--confirm-count <n>] [--json] [--root /absolute/project]
 node ai-framework/scripts/mcp.mts recover [--json] [--root /absolute/project]
+node ai-framework/scripts/mcp.mts find <query, 3+ characters> [--json]
+node ai-framework/scripts/mcp.mts inspect <namespace/name>[@<version>] [--json]
+node ai-framework/scripts/mcp.mts install <namespace/name>[@<version>] [--form npm|pypi|remote] [--id <id>] [--vendors a,b] [--scope project|user] [--json] [--root /absolute/project]
+node ai-framework/scripts/mcp.mts install <namespace/name>[@<version>] ... --apply --plan <digest> [--confirm-user-scope] [--json]
 ```
 
 `list` is offline and read-only: no network, no child process, no writes. `check` probes each
@@ -21,7 +25,8 @@ vendor that has rows in the server list and writes `.project/mcp/access.json`. A
 `check`) a refused `access.json` write. `sync` exits 0 when nothing needs action, 1 when its plan has action rows, and 2
 on a refusal, a usage error or a failure. `sync --apply` exits 0 when applied, 1 when a removal was not confirmed `removed`,
 and 2 when refused; `recover` exits 0 when nothing is pending or all settled, 1 when a target is left `changed`, and 2 when
-blocked. `migrate` exits 1 when it is refused or stops on a conflict. A vendor whose probe cannot run or says nothing usable is `unknown`
+blocked. `find` and `inspect` exit 0 when found, 1 when nothing is found and 2 on a usage or registry error;
+`install` exits 0 when planned or every vendor was added, 1 when a vendor was not added and 2 when refused. `migrate` exits 1 when it is refused or stops on a conflict. A vendor whose probe cannot run or says nothing usable is `unknown`
 and never fails the check.
 
 ## Names only
@@ -41,7 +46,8 @@ and never fails the check.
 
 The vendor MCP configs (`.mcp.json`, `.codex/config.toml`, `opencode.json`, `.cursor/mcp.json` and
 their user-level equivalents) belong to the project or the user. The bundle never ships them, bundle sync
-never owns them, and these commands never write them except `sync --apply`, which removes only entries the ledger owns (below).
+never owns them, and these commands never write them except `sync --apply`, which removes only entries the ledger owns, and
+`install --apply`, which adds an entry only where none exists (below).
 
 ## Server list: `integrations.mcp` in `ai-workflow.toon`
 
@@ -67,7 +73,7 @@ integrations:
 | `transport` | `stdio`, `http` or `sse` |
 | `vendors` | `all` (every vendor discovered in the project) or a non-empty list of vendor ids |
 | `scope` (optional) | `project`, `user` or `local` |
-| `source` (optional) | `adopted`, or `registry:<name>@<x.y.z>` (Track B will widen this for public-registry names) |
+| `source` (optional) | `adopted`, or `registry:<namespace/name>@<exact version>` for a server installed from the official registry (the A1 no-slash form stays valid) |
 
 No other field exists, so no command, URL, argument, environment value or header can be stored. The section is validated by
 `runtime/config.mts` itself, so every reader of the toon (doctor, Orca, `skill-defaults`, `config-migrate`) accepts it.
@@ -375,6 +381,78 @@ config (never a vendor CLI): gone → the journal entry is dropped, and the ledg
 fingerprint → kept owned, journal entry dropped (`kept`); anything else (a different fingerprint, an unreadable config, another
 home or Claude project key) → `changed`, left journaled for the owner. No journal or an empty one is nothing to do. An unreadable
 journal or ledger, or a busy lock, blocks with nothing written. The ledger is written before the journal.
+
+## Official MCP registry: `find`, `inspect`, `install` (09b track B1)
+
+These are the only commands that use the network. Each request is an HTTPS `GET` to the fixed origin
+`https://registry.modelcontextprotocol.io/v0.1` through the runtime's `net.httpsGet`: no redirects (a 3xx is an error), 10 s and
+1 MiB per response, no cookies or credentials, a generic `User-Agent`. Errors are fixed codes (`not-found`, `registry-status`,
+`registry-invalid`, `timeout`, `network`, `redirect`, `too-large`, `bad-encoding`); transport text is never printed.
+
+- `find <query>` searches names (the registry's substring match; 3+ characters), latest versions only, at most 3 pages of 30.
+  Rows: name, version, status flag, title and the kinds of installable forms. Deleted servers are hidden; `deprecated` and an
+  unknown status are flagged.
+- `inspect <name>[@<version>]` shows one server: name, version, status, title, description and its forms, each `installable` or
+  not with a fixed reason (`kind-unsupported`, `transport-unsupported`, `arguments-unsupported`, `identifier-invalid`,
+  `version-invalid`, `need-invalid`, `url-invalid`, `url-not-https`, `url-template`, `url-credentials`), plus the environment
+  variables and headers each form needs (names and flags only).
+
+Registry text is never printed raw: every field goes through an allow-listed projection (name and version grammars, npm and PyPI
+identifier grammars, exact versions only, HTTPS remote URLs without user info or `{templates}`, environment and header name
+grammars; titles and descriptions lose control and bidi characters and are capped at 100). A field that fails is withheld and
+its form is not installable; only a record whose name fails is dropped. npm versions must be strict semver (`MAJOR.MINOR.PATCH`,
+no leading zeros, optional `-pre` and `+build`: `1.2` would resolve a range); PyPI versions follow PEP 440. `inspect` and
+`install` with an exact version refuse a record for any other version (`registry-invalid`).
+
+Environment names that would redirect the package manager, the runtime, the loader, TLS trust or the proxy are denied, whether
+the entry would hold a literal or a reference: prefixes `NPM_CONFIG_` (any case), `UV_`, `PIP_`, `LD_`, `DYLD_`, `SSL_CERT_`, and
+`NODE_OPTIONS`, `NODE_PATH`, `PATH`, `PYTHONPATH`, `PYTHONSTARTUP`, `PYTHONHOME`, `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`,
+`NO_PROXY`, `NODE_TLS_REJECT_UNAUTHORIZED`, `NODE_EXTRA_CA_CERTS`, `HOME`. A required denied name makes the form not installable
+(`need-invalid`); an optional one is dropped.
+
+### `install`
+
+Installable forms: `npm` (`npx -y <id>@<version>`), `pypi` (`uvx <id>==<version>`), and remotes of type `streamable-http` (toon
+`http`) or `sse`, all stdio packages pinned to an exact version. The first installable form in registry order is chosen (packages
+before remotes); `--form` filters. `oci`, `nuget`, `cargo`, `mcpb`, packages that need arguments and templated URLs are refused.
+The server id is the part of the name after the slash, lowercased and mapped to the id grammar; `--id` overrides it.
+
+**Secrets are references, never values.** A required environment variable is written as a reference to a variable of the same
+name: Claude Code `${NAME}`, OpenCode `{env:NAME}`. A required non-secret variable with a default may be written as that literal.
+A required header reads `MCP_<ID>_TOKEN` (an `Authorization: Bearer` header) or `MCP_<ID>_<HEADER>`. Optional variables and headers
+are not written. Install prints every name to set and marks one that is `already set` in the current environment (the name only;
+a reference to an ambient variable such as `GITHUB_TOKEN` hands the server the value already there). Per vendor:
+
+| Vendor | Write path | Refused |
+|---|---|---|
+| claude-code | `claude mcp add-json <id> <json> -s project\|user` | — |
+| codex | `codex mcp add <id> -- <command>` or `--url <url> [--bearer-token-env-var <NAME>]`; always user scope | any env reference (`env-unsupported`), SSE (`transport-unsupported`), a non-bearer header (`header-unsupported`): its CLI has no flag for them |
+| opencode | guarded JSON adder, `mcp.servers.<id>` (`type: local` command array, or `type: remote`) | a scope holding only `opencode.jsonc` (`jsonc-present`) |
+| cursor | guarded JSON adder, `mcpServers.<id>` | any reference (`secret-unsupported`): Cursor's reference syntax is unverified |
+
+The preview (without `--apply`) lists each vendor's config label, the shared-file flag, the entry shape with references, the names
+to set, and a digest over the registry projection, the chosen form, the toon line, every entry, the homes and the current toon
+and ledger. It refuses, before any write, when the toon is missing or invalid, the id is in the toon or the ledger, the server
+cap is reached, or any target vendor already has the id or cannot be read (Codex and OpenCode `add` would silently replace it).
+
+`install ... --apply --plan <digest>` re-fetches and re-plans under one toon lock and refuses if the digest differs. A user-scope
+target (user scope, any Codex write, or a project file that is also a user config, such as Cursor with the project at the home
+folder) needs `--confirm-user-scope`. It writes the toon line (`transport`, `vendors`, `scope`, `source:
+registry:<name>@<version>`), then each vendor, then the ledger. Right before each vendor write the id is re-confirmed absent from
+every config of that vendor (`exists`, `config-unreadable` otherwise). Each write is then confirmed by rereading the config, and
+only the entry written gets a ledger record (its live fingerprint): for OpenCode and Cursor the reread fingerprint must equal the
+written entry's (`entry-differs`, `unknown`, otherwise); for Claude Code and Codex the id was absent before, the CLI exited 0
+and the entry is present after. A non-zero CLI exit is `not-added` / `cli-failed`, whatever it left behind; a timeout, signal,
+output overflow or a write that throws is `unknown`. None of these get a record, so the next `sync` shows a leftover entry as
+`own` for an explicit adoption. The output names `node ai-framework/scripts/mcp.mts check` as the next step.
+
+The toon line is written first on purpose: a crash after it leaves a listed server that `sync` reports as `missing`, never a
+vendor entry nothing lists. When no vendor was added, the output says `toon line kept: run sync or remove the line` (`toonKept`
+in `--json`); the line stays until the owner settles it.
+
+The JSON adder adds a key only when absent, refuses `.jsonc` files, symlinks and swapped ancestors, keeps other keys and the file
+mode, and creates a missing config (mode 0644) only in the vendor's own directory under an existing project or home directory,
+never replacing a file created meanwhile.
 
 ## Fix table
 

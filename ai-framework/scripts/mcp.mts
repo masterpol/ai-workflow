@@ -10,6 +10,10 @@ import { CONFIG_FILE, MAX_MCP_SERVERS, errorCodes, loadConfig, writeMcpSection }
 import type { McpServer } from "./runtime/config.mts";
 import type { RuntimeDeps, StatLike } from "./runtime/types.mts";
 import { vendorsFromConfig } from "./skill-vendors.mts";
+import { getServer, isExactVersion, isRegistryName, renderFind, renderInspect, searchQuery, searchServers } from "./mcp-registry.mts";
+import type { RegistryEntry } from "./mcp-registry.mts";
+import { applyInstall, installApplyExitCode, installPlanExitCode, planInstall, renderInstallApply, renderInstallPlan } from "./mcp-install.mts";
+import type { InstallForm, InstallOptions, InstallScope } from "./mcp-install.mts";
 import { applyExitCode, applySync, buildSyncPlan, recoverExitCode, recoverJournal, renderRecover, renderSyncApply, renderSyncPlan, syncExitCode } from "./mcp-sync.mts";
 import { FIX_TEMPLATES, SERVER_NAME, hasMcpAdapter, homeLabel, readGuarded, readVendorConfigs, runVendorProbe, userHome } from "./mcp-vendors.mts";
 import type { ConfigCode, ConfigReading, ConfigScope, FixId, McpRoots, ProbeReason, ProbeState, VendorProbeOutcome } from "./mcp-vendors.mts";
@@ -225,6 +229,13 @@ const USAGE = [
   "       node ai-framework/scripts/mcp.mts sync [--json] [--root /absolute/project]",
   "       node ai-framework/scripts/mcp.mts sync --apply --plan <digest> [--confirm-user-scope] [--confirm-count <n>] [--json] [--root /absolute/project]",
   "       node ai-framework/scripts/mcp.mts recover [--json] [--root /absolute/project]",
+  "       node ai-framework/scripts/mcp.mts find <query, 3+ characters> [--json]",
+  "       node ai-framework/scripts/mcp.mts inspect <namespace/name>[@<version>] [--json]",
+  "       node ai-framework/scripts/mcp.mts install <namespace/name>[@<version>] [--form npm|pypi|remote] [--id <id>] [--vendors a,b] [--scope project|user] [--json] [--root /absolute/project]",
+  "       node ai-framework/scripts/mcp.mts install <namespace/name>[@<version>] ... --apply --plan <digest> [--confirm-user-scope] [--json]",
+  "find, inspect and install read the official MCP registry (the only commands that use the network);",
+  "find and inspect exit 0 when found, 1 when nothing is found and 2 on a usage or registry error;",
+  "install exits 0 when planned or every vendor was added, 1 when a vendor was not added and 2 when refused.",
 ].join("\n");
 
 export const ACCESS_PATH = ".project/mcp/access.json";
@@ -737,9 +748,13 @@ export function renderMigration(report: MigrateReport): string {
  * `sync` (preview) exits 0 with nothing to do, 1 with rows to act on and 2 when refused, on a usage error or a failure;
  * `sync --apply --plan <digest>` exits 0 when applied (or nothing to apply), 1 when a removal was not confirmed and 2 otherwise;
  * `recover` exits 0 when nothing is pending or all settled, 1 when a target is left changed and 2 when blocked.
+ * `find` and `inspect` (async, the only network commands) exit 0 when found, 1 when nothing or no such server is found,
+ * 2 on a usage or registry error.
  */
-export function main(argv: string[], deps: RuntimeDeps): number {
+export function main(argv: string[], deps: RuntimeDeps): number | Promise<number> {
   const [action, ...rest] = argv;
+  if (action === "find" || action === "inspect") return registryMain(action, rest, deps);
+  if (action === "install") return installMain(rest, deps);
   let root = deps.proc.cwd();
   let isJson = false;
   let vendor: string | undefined;
@@ -816,6 +831,99 @@ export function main(argv: string[], deps: RuntimeDeps): number {
     const code = (error as { code?: unknown } | null)?.code;
     deps.io.stderr.write(`mcp: ${action} failed (${typeof code === "string" && /^[A-Z]{1,32}$/.test(code) ? code : "error"})\n`);
     return action === "sync" || action === "recover" ? 2 : 1;
+  }
+}
+
+// ---- find and inspect: the official registry, read through its strict projection (pitch 09b B1 S2) ----
+
+/** `--json` payloads: the projection only, never registry text outside it. */
+export interface FindReport { schemaVersion: 1; status: "ok" | "error"; code: string | null; servers: RegistryEntry[]; more: boolean }
+export interface InspectReport { schemaVersion: 1; status: "ok" | "error"; code: string | null; server: RegistryEntry | null }
+
+async function registryMain(action: "find" | "inspect", rest: string[], deps: RuntimeDeps): Promise<number> {
+  const isJson = rest.includes("--json");
+  const positional = rest.filter((arg) => arg !== "--json");
+  const target = positional.length === 1 ? positional[0] : "";
+  const at = target.indexOf("@");
+  const name = at < 0 ? target : target.slice(0, at);
+  const version = at < 0 ? "latest" : target.slice(at + 1);
+  const query = action === "find" ? searchQuery(target) : null;
+  const valid = action === "find" ? query !== null : isRegistryName(name) && (version === "latest" || isExactVersion(version));
+  if (!valid) {
+    deps.io.stderr.write(`${USAGE}\n`);
+    return 2;
+  }
+  const failed = (code: string): number => {
+    const missing = code === "not-found";
+    if (isJson) {
+      const report: FindReport | InspectReport = action === "find"
+        ? { schemaVersion: 1, status: "error", code, servers: [], more: false }
+        : { schemaVersion: 1, status: "error", code, server: null };
+      deps.io.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+    } else deps.io.stderr.write(missing ? `mcp: ${action}: no such registry server (not-found)\n` : `mcp: ${action} failed (${code})\n`);
+    return missing ? 1 : 2;
+  };
+  if (action === "find") {
+    const result = await searchServers(query ?? "", deps);
+    if (!result.ok) return failed(result.code);
+    const report: FindReport = { schemaVersion: 1, status: "ok", code: null, ...result.value };
+    deps.io.stdout.write(isJson ? `${JSON.stringify(report, null, 2)}\n` : renderFind(report.servers, report.more));
+    return report.servers.length ? 0 : 1;
+  }
+  const result = await getServer(name, version, deps);
+  if (!result.ok) return failed(result.code);
+  const report: InspectReport = { schemaVersion: 1, status: "ok", code: null, server: result.value };
+  deps.io.stdout.write(isJson ? `${JSON.stringify(report, null, 2)}\n` : renderInspect(result.value));
+  return 0;
+}
+
+// ---- install (pitch 09b B1 S4): preview, then apply under one toon lock ----
+
+async function installMain(rest: string[], deps: RuntimeDeps): Promise<number> {
+  const options: InstallOptions = {};
+  let target: string | undefined;
+  let root = deps.proc.cwd();
+  let isJson = false;
+  let planDigest: string | undefined;
+  let isApply = false;
+  let confirmUserScope = false;
+  let isValid = true;
+  for (let index = 0; index < rest.length; index++) {
+    const arg = rest[index];
+    const value = rest[index + 1];
+    if (arg === "--json") isJson = true;
+    else if (arg === "--apply") isApply = true;
+    else if (arg === "--confirm-user-scope") confirmUserScope = true;
+    else if (arg === "--plan" && value) { planDigest = value; index++; }
+    else if (arg === "--root" && value) { root = value; index++; }
+    else if (arg === "--form" && (value === "npm" || value === "pypi" || value === "remote")) { options.form = value as InstallForm; index++; }
+    else if (arg === "--id" && value && SERVER_NAME.test(value)) { options.id = value; index++; }
+    else if (arg === "--vendors" && value && value.split(",").every((vendor) => VENDOR_ID.test(vendor))) { options.vendors = value.split(","); index++; }
+    else if (arg === "--scope" && (value === "project" || value === "user")) { options.scope = value as InstallScope; index++; }
+    else if (!arg.startsWith("--") && target === undefined) target = arg;
+    else isValid = false;
+  }
+  const at = target === undefined ? -1 : target.indexOf("@");
+  const name = target === undefined ? "" : at < 0 ? target : target.slice(0, at);
+  const version = target === undefined || at < 0 ? "latest" : target.slice(at + 1);
+  if (!isValid || !isRegistryName(name) || (version !== "latest" && !isExactVersion(version)) || isApply !== (planDigest !== undefined) || (!isApply && confirmUserScope)) {
+    deps.io.stderr.write(`${USAGE}\n`);
+    return 2;
+  }
+  try {
+    const roots = { project: deps.fs.realpathSync(deps.path.resolve(root)), home: userHome(deps) };
+    if (planDigest !== undefined) {
+      const report = await applyInstall(name, version, options, roots, planDigest, deps, { confirmUserScope });
+      deps.io.stdout.write(isJson ? `${JSON.stringify(report, null, 2)}\n` : renderInstallApply(report));
+      return installApplyExitCode(report);
+    }
+    const plan = await planInstall(name, version, options, roots, deps);
+    deps.io.stdout.write(isJson ? `${JSON.stringify(plan, null, 2)}\n` : renderInstallPlan(plan));
+    return installPlanExitCode(plan);
+  } catch (error) {
+    const code = (error as { code?: unknown } | null)?.code;
+    deps.io.stderr.write(`mcp: install failed (${typeof code === "string" && /^[A-Z]{1,32}$/.test(code) ? code : "error"})\n`);
+    return 2;
   }
 }
 

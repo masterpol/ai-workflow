@@ -1,7 +1,7 @@
 import { runWorkflowSync } from "./entry.mts";
 import { createBunDeps } from "./bun.mts";
 import { createNodeDeps } from "./node.mts";
-import type { DirEntryLike, FsDeps, RuntimeDeps, RunResult, SpawnOptions, StatLike } from "./types.mts";
+import type { DirEntryLike, FsDeps, HttpsGetOptions, HttpsGetResult, RuntimeDeps, RunResult, SpawnOptions, StatLike } from "./types.mts";
 
 /** Returns RuntimeDeps for the runner currently executing the test (Node or Bun). */
 export function createTestDeps(env: Record<string, string | undefined> = process.env): RuntimeDeps {
@@ -309,7 +309,21 @@ export function copyTree(deps: RuntimeDeps, from: string, to: string, filter: (s
   for (const name of deps.fs.readdirSync(from)) copyTree(deps, deps.path.join(from, name), deps.path.join(to, name), filter);
 }
 
-export { adapterNet, moduleRequire, spawnTestChild, stripTypes } from "./node.mts";
+export { adapterHttps, adapterNet, makeHttpsGet, moduleRequire, spawnTestChild, stripTypes } from "./node.mts";
+
+/** A `NetDeps.httpsGet` stub that answers from a script (by URL, else in order) and records every call. */
+export function scriptedHttpsGet(script: Record<string, HttpsGetResult> | HttpsGetResult[]): {
+  httpsGet: (options: HttpsGetOptions) => Promise<HttpsGetResult>; calls: HttpsGetOptions[];
+} {
+  const calls: HttpsGetOptions[] = [];
+  const queue = Array.isArray(script) ? [...script] : undefined;
+  const httpsGet = async (options: HttpsGetOptions): Promise<HttpsGetResult> => {
+    calls.push({ ...options });
+    const next = queue ? queue.shift() : Object.hasOwn(script, options.url) ? (script as Record<string, HttpsGetResult>)[options.url] : undefined;
+    return next ?? { ok: false, code: "network" };
+  };
+  return { httpsGet, calls };
+}
 
 /** The subset of Node's `spawnSync` options the tests use; anything else is refused rather than silently ignored. */
 export interface SpawnSyncLike {

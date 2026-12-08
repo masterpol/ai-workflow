@@ -579,26 +579,51 @@ export function ledgerRecordFor(row: SyncRow, records: LedgerRecord[], projectKe
 }
 
 /**
- * Removals that reach past this project: user or local scope, every Codex removal (machine-wide),
- * and a project-scope config that is the same file as one of the vendor's user configs (a project
- * opened at the home directory), compared by device and inode after resolving links.
+ * A file's identity for "same file" checks: `dev:ino` when it exists, else the realpath of its nearest existing
+ * ancestor directory joined with the rest of the path (a config `install` is about to create).
  */
-function isUserWide(draft: DraftRow, roots: McpRoots, deps: RuntimeDeps): boolean {
-  if (draft.scope !== "project" || draft.vendor === "codex") return true;
-  const locations = MCP_CONFIG_LOCATIONS[draft.vendor];
-  const fileId = (file: string): string | null => {
-    try { const stat = deps.fs.lstatSync(deps.fs.realpathSync(file)); return `${stat.dev}:${stat.ino}`; }
-    catch { return null; }
-  };
-  const own = locations.find((location) => location.scope === "project" && labelsOf(location).includes(draft.config as string));
-  const id = own ? fileId(deps.path.join(roots.project, own.file)) : null;
+function fileIdentity(file: string, deps: RuntimeDeps): string | null {
+  try { const stat = deps.fs.lstatSync(deps.fs.realpathSync(file)); return `${stat.dev}:${stat.ino}`; }
+  catch { /* not there yet: compared by path below */ }
+  let directory = deps.path.dirname(file);
+  let rest = deps.path.basename(file);
+  for (let depth = 0; depth < 64; depth++) {
+    try { return `path:${deps.path.join(deps.fs.realpathSync(directory), rest)}`; }
+    catch {
+      const parent = deps.path.dirname(directory);
+      if (parent === directory) return null;
+      rest = deps.path.join(deps.path.basename(directory), rest);
+      directory = parent;
+    }
+  }
+  return null;
+}
+
+/**
+ * True when a vendor's project-scope config file (relative to the project) is the same file as one of its user
+ * configs: a project opened at the home directory. Shared by `sync --apply` and `install`.
+ */
+export function isUserConfigFile(vendor: string, projectFile: string, roots: McpRoots, deps: RuntimeDeps): boolean {
+  if (!hasMcpAdapter(vendor)) return false;
+  const locations = MCP_CONFIG_LOCATIONS[vendor];
+  const id = fileIdentity(deps.path.join(roots.project, projectFile), deps);
   if (id === null) return false;
-  return readVendorEntries(draft.vendor, roots, deps).some((reading, index) => {
+  return readVendorEntries(vendor, roots, deps).some((reading, index) => {
     const location = locations[index];
     if (reading.scope === "project" || !reading.home) return false;
     const relocated = location.relocation !== undefined && reading.config.includes(`:$${location.relocation.variable}/`);
-    return fileId(deps.path.join(reading.home, relocated ? (location.relocation as { file: string }).file : location.file)) === id;
+    return fileIdentity(deps.path.join(reading.home, relocated ? (location.relocation as { file: string }).file : location.file), deps) === id;
   });
+}
+
+/**
+ * Removals that reach past this project: user or local scope, every Codex removal (machine-wide),
+ * and a project-scope config that is the same file as one of the vendor's user configs (`isUserConfigFile`).
+ */
+function isUserWide(draft: DraftRow, roots: McpRoots, deps: RuntimeDeps): boolean {
+  if (draft.scope !== "project" || draft.vendor === "codex") return true;
+  const own = MCP_CONFIG_LOCATIONS[draft.vendor].find((location) => location.scope === "project" && labelsOf(location).includes(draft.config as string));
+  return own !== undefined && isUserConfigFile(draft.vendor, own.file, roots, deps);
 }
 
 /** Removes each `remove` row's target under the held lock, journaling it first; fills `report`. */

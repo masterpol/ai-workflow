@@ -138,3 +138,46 @@ each phase start passes `orca=normal`.
   a throw in a removal is `unknown` and the loop continues; the JSON remover refuses an un-re-emittable file as `unsupported-form`.
 - `applySync` (about 77 lines) and `removeJsonEntry` (about 58) stay over 50 lines as single guarded transactions.
 - About 217 lines added by the fixes; track total about 2,000 changed lines.
+
+## Track B plan (2026-12-08, owner approved)
+
+- B split into B1 (find, inspect, install; 2.71.0) and B2 (connect, skill; 2.72.0). B1 is 19 files (cap 15) by four small edits.
+- Owner: "Lets continue until all is done approve decisions" — taken as approval of the plan decisions and of the per-scope,
+  build-end and audit gates through B2, with evidence still recorded at each gate. Push, merge and PRs still need asking.
+
+## B1 S1 (2026-12-08, native subagent)
+
+- `NetDeps.httpsGet` never rejects; codes `invalid-url` (also any URL with user info), `not-https`, `redirect`, `too-large`
+  (declared length or streamed), `timeout`, `network`, `bad-encoding`. `agent: false`, headers `Accept` and a generic `User-Agent`.
+  Bun inherits the Node adapter. Test-only trust through `makeHttpsGet({ ca })`; a throwaway cert is generated with `openssl`
+  (test skips without it). `scriptedHttpsGet` test helper. `https.test.mts` added to the shipped manifest.
+- Followup: three test doubles build `net` with only `tryListen` (token-consumption, metrics-lock); fine at runtime.
+
+## B1 S3 (2026-12-08, native subagent)
+
+- `addJsonEntry` refuses every `.jsonc` location (a later comment would be lost); OpenCode keeps a flat `mcp.<id>` map flat, else
+  `mcp.servers`. A missing file is created with mode 0644 by hard-link publish (never replaces a file created meanwhile); only the
+  vendor's own directory is made, non-recursively, inside an existing pinned parent. `rootOf` duplicates `resolveLocation` from
+  `mcp-vendors.mts` (export it later). About 405 lines, mostly tests.
+
+## B1 S2 (2026-12-08, native subagent)
+
+- About 735 lines (watch line 650). `find` is about 125 of them; it stays in B1 (already built and mutation-checked, and moving it
+  would only shift lines to B2). Recorded overrun.
+- Needs attach to forms (env vars to packages, headers to remotes). A form failing a grammar stays listed with the field withheld
+  and a fixed reason. `main` may return a promise (`find`, `inspect` only); a test proves no other action calls `httpsGet`.
+  Exit 0 found, 1 nothing found or `not-found`, 2 usage or registry error.
+
+## B1 S4 (2026-12-08, native subagent)
+
+- CLI syntax checked in temp homes (real configs hashed unchanged): Claude `mcp add-json <id> <json> -s project|user` stores
+  `${VAR}` literally; Codex `mcp add` has `--env` (literals), `--url` (streamable HTTP) and `--bearer-token-env-var`, and no flag for
+  `env_vars` or `env_http_headers`, so Codex refuses env references, SSE and non-bearer headers.
+- Header variables are `MCP_<ID>_TOKEN` (bearer) and `MCP_<ID>_<HEADER>`. `HeaderNeed.bearer` added to the projection. The
+  `source` grammar copies the registry grammars into `config.mts` (no script imports there), pinned equal by a test.
+- User-wide detection is reimplemented in `mcp-install.mts` (path comparison after resolving the root, since the target may not
+  exist yet), not shared with `isUserWide` in `mcp-sync.mts`. About 830 lines (budget 550).
+
+## B1 S5 (2026-12-08, coordinator)
+
+- Track B1 total about 2,350 changed lines against a 1,500 cap (S2 735, S4 830, S3 405, S1 183). Owner pre-approved continuing.

@@ -1,10 +1,11 @@
 import { describe, test } from "node:test";
 import assert from "node:assert";
-import { holdConfigLock, isHeldConfigLock, mcpWriteCodes, writeMcpSectionHeld, loadConfig, inspectConfig, errorCodes, MAX_CONFIG_BYTES, inspectPath, oexLock, wxRename, registerIntegrationValidator, registerEngineValidator, registerCoordinatorValidator, MAX_MCP_SERVERS, MCP_SERVER_ID, MCP_TRANSPORTS, validateMcp } from "./config.mts";
+import { holdConfigLock, isHeldConfigLock, mcpWriteCodes, writeMcpSectionHeld, loadConfig, inspectConfig, errorCodes, MAX_CONFIG_BYTES, inspectPath, oexLock, wxRename, registerIntegrationValidator, registerEngineValidator, registerCoordinatorValidator, MAX_MCP_SERVERS, MCP_SERVER_ID, MCP_SOURCE, MCP_EXACT_VERSION_SOURCE, MCP_REGISTRY_NAME_SOURCE, MCP_TRANSPORTS, validateMcp } from "./config.mts";
 import type { Problem } from "./config.mts";
 import { createTestDeps, memoryFs, memoryToonFs, runScript, tempFixture, toonFixtureText, copyTree, spawnSync } from "./test-helpers.mts";
 import { NODE_FLAGS } from "./entry.mts";
 import { SERVER_NAME } from "../mcp-vendors.mts";
+import { EXACT_VERSION, REGISTRY_NAME } from "../mcp-registry.mts";
 import type { FsDeps, RuntimeDeps, StatLike } from "./types.mts";
 const testDeps = createTestDeps();
 const fs = testDeps.fs;
@@ -1071,6 +1072,21 @@ test("integrations.mcp: full, minimal and empty sections load into the typed mod
     assert.deepEqual(one.model.integrations.mcp?.servers.x, { transport: "stdio", vendors: "all" });
 });
 
+test("integrations.mcp: source accepts a registry name with one slash and an exact version; quotes, spaces and two slashes are refused", () => {
+    assert.equal(REGISTRY_NAME.source, `^${MCP_REGISTRY_NAME_SOURCE}$`, "config.mts's copy of the registry name grammar must not drift");
+    assert.equal(EXACT_VERSION.source, `^${MCP_EXACT_VERSION_SOURCE}$`, "config.mts's copy of the exact version grammar must not drift");
+    for (const source of ["registry:io.github.user/name@1.2.3", "registry:io.github.user/name@1.2.0-rc.1+b2", "registry:x/y@1.0", "registry:demo-server@1.2.3"]) {
+        assert.ok(MCP_SOURCE.test(source), source);
+        const result = loadAny(mcpToon(serverLines("demo", ["transport: stdio", "vendors: all", `source: ${source}`])));
+        assert.deepEqual(result.problems, [], source);
+        assert.equal(result.model.integrations.mcp?.servers.demo.source, source);
+    }
+    for (const source of ['registry:"io.github.user/name"@1.2.3', "registry:io.github.user/na me@1.2.3", "registry:io.github/user/name@1.2.3", "registry:io.github.user/name@latest",
+        "registry:io.github.user/name@^1.2.3", "registry:io.github.user/name", `registry:${"a".repeat(150)}/${"b".repeat(60)}@1.2.3`, "registry:x/y@1.2.3,4", "registry:x/y@1.2.3\n"]) {
+        assert.ok(!MCP_SOURCE.test(source), source);
+    }
+});
+
 test("integrations.mcp: each invalid form reports its stable problem code", () => {
     // [lines, code, message pattern, whether the refused server reaches the model]
     const cases: Array<[string, string, RegExp, boolean]> = [
@@ -1082,8 +1098,8 @@ test("integrations.mcp: each invalid form reports its stable problem code", () =
         [serverLines("demo", ["transport: stdio", "vendors[2]: claude-code,NotVendor"]), errorCodes.mcpVendorsInvalid, /vendors must be "all" or a non-empty list of vendor ids/, false],
         [serverLines("demo", ["transport: stdio", "vendors: all", "command: npx -y demo"]), errorCodes.parserUnrecognized, /unknown key "command" in integrations\.mcp\.servers\.demo/, false],
         [serverLines("demo", ["transport: stdio", "vendors: all", "scope: global"]), errorCodes.mcpScopeInvalid, /scope must be one of project, user, local/, true],
-        [serverLines("demo", ["transport: stdio", "vendors: all", "source: unknown"]), errorCodes.mcpSourceInvalid, /source must be "adopted" or registry:<name>@<version>/, true],
-        [serverLines("demo", ["transport: stdio", "vendors: all", "source: registry:demo@1.0"]), errorCodes.mcpSourceInvalid, /source must be "adopted" or registry:<name>@<version>/, true],
+        [serverLines("demo", ["transport: stdio", "vendors: all", "source: unknown"]), errorCodes.mcpSourceInvalid, /source must be "adopted" or registry:<namespace\/name>@<exact version>/, true],
+        [serverLines("demo", ["transport: stdio", "vendors: all", "source: registry:demo@1.0"]), errorCodes.mcpSourceInvalid, /source must be "adopted" or registry:<namespace\/name>@<exact version>/, true],
         [`      BAD_ID:\n        transport: stdio\n        vendors: all\n`, errorCodes.mcpServerIdInvalid, /server id that must match/, false],
         [`      ${"s".repeat(65)}:\n        transport: stdio\n        vendors: all\n`, errorCodes.mcpServerIdInvalid, /server id that must match/, false],
     ];

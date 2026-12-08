@@ -100,6 +100,8 @@ Isolation was verified with Bun 1.4.5 on macOS only.
   exports, re-exported by `test-helpers.mts`: `spawnTestChild()` for a long-lived child with live
   stdio or IPC, `stripTypes()` to load an in-memory mutant on either runner, `moduleRequire()` for
   CommonJS interop checks and `adapterNet` (the adapter's own `node:net` instance) for port tests.
+  `adapterHttps` serves a local HTTPS endpoint and `makeHttpsGet({ ca })` trusts its throwaway certificate;
+  `scriptedHttpsGet()` stubs `deps.net.httpsGet` with scripted results and records the calls.
   Production code never uses them.
 - The OpenCode plugin is `.opencode/plugins/token-consumption.ts`: its host discovers `.ts`
   files, while shared libraries remain `.mts`.

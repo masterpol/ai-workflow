@@ -5,13 +5,15 @@
  * The target is the ledger record: vendor, scope, config label, resolved home, Claude project key
  * and the entry fingerprint. Nothing is done unless the live location resolves to the same home and
  * still holds that exact fingerprint. Claude Code and Codex remove through their own CLI; OpenCode
- * and Cursor through a guarded JSON entry remover. Every outcome is decided by rereading the config,
- * never by an exit status, and results carry fixed codes only: no CLI or parser text, path or value.
+ * and Cursor through the guarded JSON entry remover (`mcp-json-entry.mts`). Every outcome is decided
+ * by rereading the config, never by an exit status, and results carry fixed codes only: no CLI or
+ * parser text, path or value.
  */
-import type { RunResult, RuntimeDeps, SpawnOptions, StatLike } from "./runtime/types.mts";
+import type { RunResult, RuntimeDeps, SpawnOptions } from "./runtime/types.mts";
+import { removeJsonEntry } from "./mcp-json-entry.mts";
 import {
-  MAX_CONFIG_BYTES, MCP_CONFIG_LOCATIONS, MCP_PROBE_COMMANDS, PROBE_MAX_OUTPUT_BYTES, PROBE_TIMEOUT_MS, SERVER_NAME,
-  hasMcpAdapter, probeEnvironment, readGuarded, readVendorEntries, resolveProbeExecutable, scanJsonEntries,
+  MCP_CONFIG_LOCATIONS, MCP_PROBE_COMMANDS, PROBE_MAX_OUTPUT_BYTES, PROBE_TIMEOUT_MS, SERVER_NAME,
+  hasMcpAdapter, probeEnvironment, readVendorEntries, resolveProbeExecutable,
 } from "./mcp-vendors.mts";
 import type { ConfigCode, ConfigLocation, ConfigScope, EntryReading, McpRoots } from "./mcp-vendors.mts";
 
@@ -117,124 +119,4 @@ function removeWithCli(target: RemoveTarget, roots: McpRoots, deps: RuntimeDeps)
   if (run.signal !== null && run.signal !== undefined) return result("unknown", "run-signal");
   // Exit status and output are ignored on purpose: Codex exits 0 when nothing was removed (S0).
   return confirm(target, roots, deps);
-}
-
-// ---- the guarded JSON entry remover (OpenCode, Cursor) ----
-
-interface Pinned { directory: string; stat: StatLike }
-
-const errorCode = (error: unknown): unknown => (error as { code?: unknown } | null)?.code;
-const isSameFile = (left: StatLike, right: StatLike): boolean => left.dev === right.dev && left.ino === right.ino;
-const isSameVersion = (left: StatLike, right: StatLike): boolean => isSameFile(left, right) && left.size === right.size && left.mtimeMs === right.mtimeMs;
-
-function lstatOrNull(file: string, deps: RuntimeDeps): StatLike | null {
-  try { return deps.fs.lstatSync(file); }
-  catch (error) {
-    if (errorCode(error) === "ENOENT") return null;
-    throw error;
-  }
-}
-
-/** Pins the root and every real directory from it down to the config's directory; each must still be a directory (a link is not). */
-function pinDirectories(base: string, directory: string, deps: RuntimeDeps): Pinned[] | null {
-  const relative = deps.path.relative(base, directory);
-  if (relative === ".." || relative.startsWith(`..${deps.path.sep}`) || deps.path.isAbsolute(relative)) return null;
-  const pinned: Pinned[] = [];
-  let current = base;
-  for (const part of ["", ...relative.split(deps.path.sep).filter(Boolean)]) {
-    current = part ? deps.path.join(current, part) : current;
-    const stat = deps.fs.lstatSync(current);
-    if (!stat.isDirectory()) return null;
-    pinned.push({ directory: current, stat });
-  }
-  return pinned;
-}
-
-const areUnchanged = (pinned: Pinned[], deps: RuntimeDeps): boolean => pinned.every(({ directory, stat }) => {
-  const current = lstatOrNull(directory, deps);
-  return current !== null && isSameFile(current, stat);
-});
-
-/** Picks the server map exactly as `scanJsonEntries` does (OpenCode `mcp.servers`, else flat `mcp`; Cursor `mcpServers`). */
-function serverMap(value: Record<string, Record<string, unknown>>, location: ConfigLocation): Record<string, unknown> {
-  const map = value[location.key];
-  return location.nestedServers && Object.hasOwn(map, "servers") ? map.servers as Record<string, unknown> : map;
-}
-
-/**
- * Deletes the target key from the parsed file and re-emits it (`JSON.stringify(value, null, 2)`, so
- * formatting is normalized), through a same-directory temp file opened `wx` with the original mode.
- * Just before the rename the pinned directories, the temp file's version and the destination's version
- * and mode are checked again; only the temp file this call created is removed. Returns null once published.
- */
-function removeJsonEntry(target: RemoveTarget, location: ConfigLocation, reading: EntryReading, roots: McpRoots, deps: RuntimeDeps): RemoveResult | null {
-  const { fs, path } = deps;
-  // The pre-check read this location, so a user or local scope had a resolved home.
-  const root = target.scope === "project" ? roots.project : reading.home as string;
-  const relocated = location.relocation !== undefined && reading.config.includes(`:$${location.relocation.variable}/`);
-  const file = relocated ? (location.relocation as { file: string }).file : location.file;
-  let pinned: Pinned[] | null;
-  let directory: string;
-  try {
-    const base = fs.realpathSync(root);
-    directory = fs.realpathSync(path.join(base, path.dirname(file)));
-    pinned = pinDirectories(base, directory, deps);
-  } catch { return refused("unreadable"); }
-  // The pre-check refused a link out of the root, so a directory that resolves elsewhere now was swapped meanwhile.
-  if (pinned === null) return refused("changed-during-write");
-  const destination = path.join(directory, path.basename(file));
-  let before: StatLike | null;
-  try { before = lstatOrNull(destination, deps); }
-  catch { return refused("unreadable"); }
-  // Read after `before`: an edit made from here on changes the version compared at publish.
-  const read = readGuarded(root, file, MAX_CONFIG_BYTES, deps);
-  if (read.status === "refused") return refused(read.code);
-  if (read.status === "absent" || before === null) return refused("changed-during-write");
-  const scan = scanJsonEntries(read.text, location, "", deps);
-  if (!scan.ok) return refused(scan.code);
-  const hash = scan.entries.get(target.server);
-  if (hash === undefined) return result("removed", "already-absent");
-  if (hash !== target.hash) return result("changed");
-  let text: string;
-  // Re-emitting can still throw (a nesting too deep to stringify): refused, never an escaped exception.
-  try {
-    const value = JSON.parse(read.text) as Record<string, Record<string, unknown>>;
-    delete serverMap(value, location)[target.server];
-    text = `${JSON.stringify(value, null, 2)}\n`;
-  } catch { return refused("unsupported-form"); }
-  const mode = before.mode & 0o777;
-  const temp = path.join(directory, `.${path.basename(file)}.${deps.crypto.randomUUID()}.tmp`);
-  let created: StatLike | undefined;
-  try {
-    const handle = fs.openSync(temp, "wx", mode);
-    let written: StatLike;
-    try {
-      created = fs.fstatSync(handle);
-      fs.fchmodSync(handle, mode);
-      fs.writeFileSync(handle, text);
-      written = fs.fstatSync(handle);
-      fs.fsyncSync(handle);
-    } finally { fs.closeSync(handle); }
-    if (written.size !== new TextEncoder().encode(text).length) return refused("write-failed");
-    if (!areUnchanged(pinned, deps)) return refused("changed-during-write");
-    const tempNow = lstatOrNull(temp, deps);
-    if (tempNow === null || !isSameVersion(tempNow, written)) return refused("changed-during-write");
-    // The destination is looked up last, right before the rename.
-    const current = lstatOrNull(destination, deps);
-    if (current === null || !isSameVersion(current, before) || (current.mode & 0o777) !== mode) return refused("changed-during-write");
-    fs.renameSync(temp, destination);
-    return null;
-  } catch {
-    return refused("write-failed");
-  } finally {
-    if (created) removeOwnTemp(temp, created, deps);
-  }
-}
-
-/** After a rename the temp name is gone; a file under that name that this call did not create is left alone. */
-function removeOwnTemp(temp: string, created: StatLike, deps: RuntimeDeps): void {
-  try {
-    const current = lstatOrNull(temp, deps);
-    if (current && isSameFile(current, created)) deps.fs.unlinkSync(temp);
-  } catch { /* best effort; the outcome is already decided */ }
 }

@@ -179,7 +179,19 @@ export interface ProcDeps {
 
 export type ListenResult = { server: { close(): Promise<void> } } | { busy: true } | { error: string };
 
+/** Fixed failure codes of `httpsGet`; the transport's own error text is never exposed. */
+export type HttpsGetCode = "invalid-url" | "not-https" | "redirect" | "too-large" | "timeout" | "network" | "bad-encoding";
+export type HttpsGetResult = { ok: true; status: number; contentType: string | null; text: string } | { ok: false; code: HttpsGetCode };
+export interface HttpsGetOptions { url: string; timeoutMs: number; maxBytes: number; accept?: string }
+
 export interface NetDeps {
+  /**
+   * One bounded HTTPS GET. Only `https:` URLs without credentials; sends only `Accept` (default application/json) and a
+   * fixed generic User-Agent; no cookies, no keep-alive agent. A 3xx is `redirect` (never followed); a body over maxBytes
+   * is `too-large`; timeoutMs covers the whole request including the body. Other statuses return ok with the status.
+   * The body must be valid UTF-8 (`bad-encoding` otherwise). Never rejects.
+   */
+  httpsGet(options: HttpsGetOptions): Promise<HttpsGetResult>;
   /**
    * Binds an exclusive loopback TCP listener that refuses every connection (a lease with no protocol).
    * Resolves { server } when bound, { busy: true } on EADDRINUSE, { error: code } otherwise (ETIMEDOUT after timeoutMs).

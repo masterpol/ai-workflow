@@ -943,3 +943,12 @@ recovered under another.
   journal only when removals exist (a corrupt journal does not block adopt-only runs).
 - Run the real Claude CLI once to confirm the local-scope project key (realpath vs Git root) matches `projectKey`.
 - `applySync` (~77 lines) and `removeJsonEntry` (~58) could be split if they grow.
+
+## From the 09b-manage-mcp track B1 audit (2026-12-08)
+
+- `install` accepts remote URLs to loopback, link-local or IP-literal hosts; consider refusing or flagging them in the preview.
+- Check the registry response content type (today the JSON parse and shape checks refuse anything else). Low.
+- Confirm Cursor's environment reference syntax, then allow references for Cursor.
+- Codex: `env_vars` and `env_http_headers` cannot be set through `codex mcp add`; a guarded TOML adder would allow env references.
+- `rootOf` in `mcp-json-entry.mts` duplicates `resolveLocation` in `mcp-vendors.mts`; export one.
+- Three test doubles build `net` with only `tryListen` (token-consumption, metrics-lock).

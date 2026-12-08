@@ -27,3 +27,13 @@
 | S3 | done | 2026-12-08 | removal rules, journal, confirmations; full suite 2633 pass 0 fail (coordinator); 15 mutants killed; 388 lines; owner confirmed |
 | S4 | done | 2026-12-08 | recover; 296/296 scope tests, 14 mutants killed; 173 lines; audited; owner confirmed |
 | S5 | done | 2026-12-08 | mcp.md apply/journal/recover; 2.70.0; full suite 2636 pass 0 fail; validators 0 (doctor: pre-existing warning) |
+
+# Hill: 09b-manage-mcp — Track B1 (plan: plan-b.md)
+
+| Scope | Position | Last moved | Notes |
+|-------|----------|------------|-------|
+| S1 | done | 2026-12-08 | net.httpsGet; runtime suite 368/368; 8 mutants killed; 183 lines; gate approved in advance (owner) |
+| S2 | done | 2026-12-08 | mcp-registry.mts, find, inspect; 239/239; 50 mutants killed; ~735 lines (watch 650: find kept, see deviations); gate approved in advance |
+| S3 | done | 2026-12-08 | mcp-json-entry.mts (remove moved, add-if-absent); 257/257; 13 mutants (1 equivalent); ~405 lines (budget 250, mostly tests); gate approved in advance |
+| S4 | done | 2026-12-08 | mcp-install.mts, install preview and apply; 336/336; 26 guard mutants (1 equivalent); ~830 lines; gate approved in advance |
+| S5 | done | 2026-12-08 | mcp.md registry and install; 2.71.0; full suite 2695 pass 0 fail; validators 0 (doctor: pre-existing warning) |

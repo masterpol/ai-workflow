@@ -292,6 +292,12 @@ ai-framework/scripts/ledger-schema.mts
 ai-framework/scripts/ledger-schema.test.mts
 ai-framework/scripts/legacy-upgrade.mts
 ai-framework/scripts/legacy-upgrade.test.mts
+ai-framework/scripts/mcp-install.mts
+ai-framework/scripts/mcp-install.test.mts
+ai-framework/scripts/mcp-json-entry.mts
+ai-framework/scripts/mcp-json-entry.test.mts
+ai-framework/scripts/mcp-registry.mts
+ai-framework/scripts/mcp-registry.test.mts
 ai-framework/scripts/mcp-remove.mts
 ai-framework/scripts/mcp-remove.test.mts
 ai-framework/scripts/mcp-sync.mts
@@ -358,6 +364,7 @@ ai-framework/scripts/runtime/data-file.test.mts
 ai-framework/scripts/runtime/entry.mts
 ai-framework/scripts/runtime/entry.test.mts
 ai-framework/scripts/runtime/env.mts
+ai-framework/scripts/runtime/https.test.mts
 ai-framework/scripts/runtime/invariants.test.mts
 ai-framework/scripts/runtime/migrate.mts
 ai-framework/scripts/runtime/migrate.test.mts

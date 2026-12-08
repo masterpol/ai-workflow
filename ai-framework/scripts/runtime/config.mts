@@ -120,8 +120,20 @@ const MCP_SCOPES = new Set(["project", "user", "local"]);
 export const MCP_SERVER_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 /** Vendor ids in `integrations.mcp.servers.<id>.vendors`, mirroring 09a's vendor-id grammar. */
 const MCP_VENDOR_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-/** `integrations.mcp.servers.<id>.source`: `"adopted"`, or a public-registry name and version under a strict grammar (no spaces, quotes, commas or control characters). */
-export const MCP_SOURCE = /^registry:[a-z0-9][a-z0-9._-]{0,63}@\d{1,5}\.\d{1,5}\.\d{1,5}$/;
+/**
+ * The official registry's name and exact-version grammars (`mcp-registry.mts` `REGISTRY_NAME`, `EXACT_VERSION`),
+ * duplicated for the same reason as `MCP_TRANSPORTS`; a test pins them equal.
+ */
+export const MCP_REGISTRY_NAME_SOURCE = "[a-zA-Z0-9.-]+\\/[a-zA-Z0-9._-]+";
+export const MCP_EXACT_VERSION_SOURCE = "\\d{1,9}(?:\\.\\d{1,9}){1,3}(?:(?:a|b|rc)\\d{1,9})?(?:\\.post\\d{1,9})?(?:\\.dev\\d{1,9})?(?:-[0-9A-Za-z]{1,32}(?:\\.[0-9A-Za-z]{1,32}){0,4})?(?:\\+[0-9A-Za-z]{1,32}(?:\\.[0-9A-Za-z]{1,32}){0,4})?";
+/**
+ * `integrations.mcp.servers.<id>.source`: `"adopted"`, or `registry:<name>@<version>` where the name is a registry
+ * name (exactly one slash, 3–200 characters) and the version exact (at most 100 characters). The A1 form without a
+ * slash (`registry:demo@1.2.3`) stays valid. No spaces, quotes, commas or control characters either way.
+ */
+export const MCP_SOURCE = new RegExp(
+    `^registry:(?:[a-z0-9][a-z0-9._-]{0,63}@\\d{1,5}\\.\\d{1,5}\\.\\d{1,5}|(?=[^@]{3,200}@[^@]{1,100}$)${MCP_REGISTRY_NAME_SOURCE}@${MCP_EXACT_VERSION_SOURCE})$`,
+);
 /** Server cap: at this limit a full-size section stays well under `MAX_CONFIG_BYTES` (pitch X6). */
 export const MAX_MCP_SERVERS = 64;
 
@@ -639,7 +651,7 @@ export function validateMcp(raw: Record<string, unknown>, problems: Problem[]): 
         }
         if (serverRaw.source !== undefined) {
             if (serverRaw.source === "adopted" || (typeof serverRaw.source === "string" && MCP_SOURCE.test(serverRaw.source))) server.source = serverRaw.source;
-            else problems.push(problem(errorCodes.mcpSourceInvalid, `${entryBase}.source must be "adopted" or registry:<name>@<version>`));
+            else problems.push(problem(errorCodes.mcpSourceInvalid, `${entryBase}.source must be "adopted" or registry:<namespace/name>@<exact version>`));
         }
         servers[id] = server;
     }

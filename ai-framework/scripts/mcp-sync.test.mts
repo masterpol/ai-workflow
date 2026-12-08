@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { TestContext } from "node:test";
 
-import { APPLY_FIX_LINES, JOURNAL_PATH, ledgerRecordFor, writeJournalHeld, LEDGER_PATH, SYNC_NEXT_STEP, applyExitCode, MAX_LEDGER_BYTES, MAX_LEDGER_RECORDS, SYNC_FIX_LINES, applySync, buildSyncPlan, writeLedgerHeld, isLedgerRecords, ledgerRecordsFor, readLedger, renderSyncApply, renderSyncPlan, serializeLedger, writeLedger } from "./mcp-sync.mts";
+import { isUserConfigFile, APPLY_FIX_LINES, JOURNAL_PATH, ledgerRecordFor, writeJournalHeld, LEDGER_PATH, SYNC_NEXT_STEP, applyExitCode, MAX_LEDGER_BYTES, MAX_LEDGER_RECORDS, SYNC_FIX_LINES, applySync, buildSyncPlan, writeLedgerHeld, isLedgerRecords, ledgerRecordsFor, readLedger, renderSyncApply, renderSyncPlan, serializeLedger, writeLedger } from "./mcp-sync.mts";
 import type { LedgerRecord, RecoverReport, SyncApplyReport, SyncPlan, SyncRow } from "./mcp-sync.mts";
 import { main } from "./mcp.mts";
 import { readVendorEntries } from "./mcp-vendors.mts";
@@ -1266,4 +1266,21 @@ test("recover drops a ledger record only when it was made under the journal entr
   putJournal(fixture, [user("u8", fixture.home), user("u9", fixture.home)]);
   const { code, report } = recoverRun(fixture);
   assert.deepEqual([code, report.rows.map((row) => row.outcome), report.ledger, ledgerOf(fixture), journalOf(fixture).value.pending], [0, ["removed", "removed"], "written", ["claude-code/user/u9"], []]);
+});
+
+test("isUserConfigFile: a project file is a user config by dev:ino when it exists, by its nearest existing directory when not", (t) => {
+  const root = tempFixture(base, { "home/.keep": "", "elsewhere/.keep": "" });
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const home = path.join(root, "home");
+  const alias = path.join(root, "alias");
+  fs.symlinkSync(home, alias);
+  const deps = createTestDeps({ HOME: home });
+  // Opened at the home through a link, nothing created yet: `.cursor/` is missing, so the home's realpath decides.
+  assert.equal(isUserConfigFile("cursor", ".cursor/mcp.json", { project: alias, home }, deps), true);
+  fs.mkdirSync(path.join(home, ".cursor"));
+  fs.writeFileSync(path.join(home, ".cursor/mcp.json"), "{}");
+  assert.equal(isUserConfigFile("cursor", ".cursor/mcp.json", { project: alias, home }, deps), true);
+  assert.equal(isUserConfigFile("cursor", ".cursor/mcp.json", { project: path.join(root, "elsewhere"), home }, deps), false);
+  assert.equal(isUserConfigFile("claude-code", ".mcp.json", { project: alias, home }, deps), false, "Claude's project file is never its user file");
+  assert.equal(isUserConfigFile("zed", ".cursor/mcp.json", { project: alias, home }, deps), false);
 });
