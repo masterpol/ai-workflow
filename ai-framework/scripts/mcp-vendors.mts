@@ -463,9 +463,24 @@ export function readVendorConfigs(vendor: string, roots: McpRoots, deps: Runtime
  * value; it is never printed, and no other byte of an entry leaves these readers.
  */
 
+/**
+ * The transport class of an entry, from its structure only (which keys it has, and a `type` matched
+ * against fixed words); no value is copied. `null` when the structure does not say.
+ */
+export type EntryTransport = "stdio" | "http" | "sse";
 export type EntryScan =
-  | { ok: true; entries: Map<string, string>; invalid: number }
+  | { ok: true; entries: Map<string, string>; transports: Map<string, EntryTransport | null>; invalid: number }
   | { ok: false; code: "unparseable" | "unsupported-form" };
+
+/** `type` words of Claude Code, Cursor and OpenCode (`local`, `remote`) mapped to the toon's transports. */
+const TYPE_TRANSPORTS: Readonly<Record<string, EntryTransport>> = { stdio: "stdio", http: "http", sse: "sse", local: "stdio", remote: "http" };
+
+/** JSON entry: a known `type` word, else `url` → http, else `command` → stdio, else null. */
+function jsonTransport(entry: unknown): EntryTransport | null {
+  if (!isRecord(entry)) return null;
+  if (typeof entry.type === "string" && Object.hasOwn(TYPE_TRANSPORTS, entry.type)) return TYPE_TRANSPORTS[entry.type];
+  return Object.hasOwn(entry, "url") ? "http" : Object.hasOwn(entry, "command") ? "stdio" : null;
+}
 
 
 /** Recursively sorted object keys, so key order never changes the fingerprint. */
@@ -478,14 +493,16 @@ function sortKeys(value: unknown): unknown {
 /** Hashes the entries of a server map under the same name allow-list as `allowed`; a rejected name is counted, never kept. */
 function hashMap(map: Record<string, unknown>, deps: RuntimeDeps): EntryScan {
   const entries = new Map<string, string>();
+  const transports = new Map<string, EntryTransport | null>();
   let invalid = 0;
   try {
     for (const name of Object.keys(map).sort()) {
-      if (SERVER_NAME.test(name)) entries.set(name, deps.crypto.sha256Hex(JSON.stringify(sortKeys(map[name]))));
-      else invalid++;
+      if (!SERVER_NAME.test(name)) { invalid++; continue; }
+      entries.set(name, deps.crypto.sha256Hex(JSON.stringify(sortKeys(map[name]))));
+      transports.set(name, jsonTransport(map[name]));
     }
   } catch { return { ok: false, code: "unsupported-form" }; } // an entry nested deeper than the stack is not fingerprinted
-  return { ok: true, entries, invalid };
+  return { ok: true, entries, transports, invalid };
 }
 
 /** Picks the server map the way `scanJsonNames`, `scanOpenCodeNames` and `scanJsonProjectNames` do, then hashes each entry. */
@@ -520,7 +537,10 @@ export function scanTomlEntries(text: string, deps: RuntimeDeps): EntryScan {
   if (!named.ok) return named;
   const state: TomlState = { quote: null, depth: 0, open: [] };
   const lines = new Map<string, string[]>();
+  /** Top-level keys of each server's own table (not its sub-tables): only `url` and `command` are kept. */
+  const keys = new Map<string, Set<string>>();
   let current: string[] | null = null;
+  let own: Set<string> | null = null;
   for (const line of text.split("\n")) {
     const isStatement = !state.quote && state.depth === 0;
     const trimmed = line.trim();
@@ -529,26 +549,36 @@ export function scanTomlEntries(text: string, deps: RuntimeDeps): EntryScan {
       const key = readTomlKey(trimmed.slice(arrayTable ? 2 : 1))!;
       const parts = key.parts.map(tomlKeyPart);
       current = null;
+      own = null;
       if (parts[0] === "mcp_servers" && parts.length > 1) {
         const name = parts[1] as string;
         current = lines.get(name) ?? [];
         lines.set(name, current);
+        if (parts.length === 2) own = keys.get(name) ?? keys.set(name, new Set()).get(name)!;
         current.push(`${arrayTable ? "[[" : "["}${JSON.stringify(parts)}`);
       }
     } else if (current && trimmed && !trimmed.startsWith("#")) {
       const statement = isStatement ? readTomlKey(line) : null;
       current.push(statement ? `${statement.parts.join(".")}=${statement.rest.slice(1).trim()}` : trimmed);
+      const key = statement?.parts.length === 1 ? tomlKeyPart(statement.parts[0]) : null;
+      if (own && (key === "url" || key === "command")) own.add(key);
     }
     advance(line, state);
     if (current && state.quote) return { ok: false, code: "unsupported-form" };
   }
   const entries = new Map<string, string>();
-  for (const name of [...lines.keys()].sort()) if (SERVER_NAME.test(name)) entries.set(name, deps.crypto.sha256Hex(lines.get(name)!.join("\n")));
-  return { ok: true, entries, invalid: named.invalid };
+  const transports = new Map<string, EntryTransport | null>();
+  for (const name of [...lines.keys()].sort()) {
+    if (!SERVER_NAME.test(name)) continue;
+    entries.set(name, deps.crypto.sha256Hex(lines.get(name)!.join("\n")));
+    const found = keys.get(name);
+    transports.set(name, found?.has("url") ? "http" : found?.has("command") ? "stdio" : null);
+  }
+  return { ok: true, entries, transports, invalid: named.invalid };
 }
 
 export type EntryOutcome =
-  | { status: "read"; entries: Map<string, string>; invalid: number }
+  | { status: "read"; entries: Map<string, string>; transports: Map<string, EntryTransport | null>; invalid: number }
   | { status: "absent" }
   | { status: "config-unreadable"; code: ConfigCode };
 
@@ -577,7 +607,7 @@ export function readVendorEntries(vendor: string, roots: McpRoots, deps: Runtime
     if (loaded.status !== "loaded") return { ...base, ...loaded };
     const scan = location.format === "toml" ? scanTomlEntries(loaded.text, deps) : scanJsonEntries(loaded.text, location, loaded.projectKey, deps);
     if (!scan.ok) return { ...base, status: "config-unreadable" as const, code: scan.code };
-    return { ...base, ...(location.projectScoped ? { projectKey: loaded.projectKey } : {}), status: "read" as const, entries: scan.entries, invalid: scan.invalid };
+    return { ...base, ...(location.projectScoped ? { projectKey: loaded.projectKey } : {}), status: "read" as const, entries: scan.entries, transports: scan.transports, invalid: scan.invalid };
   });
 }
 

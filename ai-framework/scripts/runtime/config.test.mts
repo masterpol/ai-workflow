@@ -1,6 +1,6 @@
 import { describe, test } from "node:test";
 import assert from "node:assert";
-import { loadConfig, inspectConfig, errorCodes, MAX_CONFIG_BYTES, inspectPath, oexLock, wxRename, registerIntegrationValidator, registerEngineValidator, registerCoordinatorValidator, MAX_MCP_SERVERS, MCP_SERVER_ID, MCP_TRANSPORTS, validateMcp } from "./config.mts";
+import { holdConfigLock, isHeldConfigLock, mcpWriteCodes, writeMcpSectionHeld, loadConfig, inspectConfig, errorCodes, MAX_CONFIG_BYTES, inspectPath, oexLock, wxRename, registerIntegrationValidator, registerEngineValidator, registerCoordinatorValidator, MAX_MCP_SERVERS, MCP_SERVER_ID, MCP_TRANSPORTS, validateMcp } from "./config.mts";
 import type { Problem } from "./config.mts";
 import { createTestDeps, memoryFs, memoryToonFs, runScript, tempFixture, toonFixtureText, copyTree, spawnSync } from "./test-helpers.mts";
 import { NODE_FLAGS } from "./entry.mts";
@@ -1234,4 +1234,34 @@ test("R7 cross-reader: doctor, skill-defaults and config-migrate accept a toon h
     assert.equal(checked.ok, true);
     assert.match(checked.modelSha256, /^[0-9a-f]{64}$/);
     assert.deepEqual(checked.problems, [], "no mcp problem from the migrator's fresh-process read");
+});
+
+test("held config lock: only holdConfigLock makes one; the held writer refuses anything else and never releases it", (t) => {
+    const root = tempFixture(testDeps, { "ai-workflow.toon": toonFixtureText() });
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+    const toon = path.join(root, "ai-workflow.toon");
+    const lockFile = `${toon}.lock`;
+    const mcp = { servers: { docs: { transport: "stdio" as const, vendors: ["codex"] } } };
+    const before = fs.readFileSync(toon);
+    // A look-alike object, or oexLock's own handle, is not a held lock: refused before the toon is read.
+    for (const forged of [{ base: root, release: () => {} }, oexLock(toon, testDeps)]) {
+        const result = writeMcpSectionHeld(forged as Parameters<typeof writeMcpSectionHeld>[0], mcp, testDeps);
+        assert.deepEqual([("code" in result) && result.code, fs.readFileSync(toon)], [mcpWriteCodes.lockNotHeld, before]);
+        fs.rmSync(lockFile, { force: true });
+    }
+    const lock = holdConfigLock(root, testDeps);
+    assert.ok(!("status" in lock) && isHeldConfigLock(lock) && fs.existsSync(lockFile));
+    // A second holder is busy while the first holds it.
+    assert.equal((holdConfigLock(root, testDeps) as { code?: string }).code, errorCodes.oexLockBusy);
+    assert.equal(writeMcpSectionHeld(lock, mcp, testDeps).status, "written");
+    assert.ok(fs.existsSync(lockFile), "the held writer leaves the lock to its holder");
+    const loaded = loadConfig(root, testDeps);
+    assert.deepEqual("model" in loaded && loaded.model.integrations.mcp, mcp);
+    lock.release();
+    assert.ok(!fs.existsSync(lockFile) && !isHeldConfigLock(lock));
+    // Released: the handle no longer writes, and a later release does not remove someone else's lock.
+    assert.equal((writeMcpSectionHeld(lock, { servers: {} }, testDeps) as { code?: string }).code, mcpWriteCodes.lockNotHeld);
+    fs.writeFileSync(lockFile, "");
+    lock.release();
+    assert.ok(fs.existsSync(lockFile));
 });

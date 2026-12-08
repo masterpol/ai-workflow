@@ -17,3 +17,13 @@
 | S3 | done | 2026-12-08 | sync preview; 329/329 rerun by coordinator; 29 mutants killed; 617 lines (over 500: S4 moves to A2b per plan); owner confirmed |
 | S4 | moved to A2b | 2026-12-08 | S3 passed 500 lines (plan rule) |
 | S5 | done | 2026-12-08 | mcp.md sync and ledger contract; 2.69.0; whole suite 2593/2595 (2 skipped, 0 fail); doctor ready (1 pre-existing test-boundary warn in bundle-sync.test), setup-validator, graphify --check, relations, changelog exit 0 |
+
+# Hill: 09b-manage-mcp — Track A2b (plan: plan-a2b.md)
+
+| Scope | Position | Last moved | Notes |
+|-------|----------|------------|-------|
+| S1 | done | 2026-12-08 | sync --apply adoption incl. new servers; full suite 2629/2629 after manifest update (coordinator); 38 mutants killed; 590 lines; owner confirmed |
+| S2 | done | 2026-12-08 | mcp-remove.mts; 208/208 rerun by coordinator (remove, vendors, sync, mcp, invariants); 43 mutants killed; 639 lines; owner confirmed |
+| S3 | done | 2026-12-08 | removal rules, journal, confirmations; full suite 2633 pass 0 fail (coordinator); 15 mutants killed; 388 lines; owner confirmed |
+| S4 | done | 2026-12-08 | recover; 296/296 scope tests, 14 mutants killed; 173 lines; audited; owner confirmed |
+| S5 | done | 2026-12-08 | mcp.md apply/journal/recover; 2.70.0; full suite 2636 pass 0 fail; validators 0 (doctor: pre-existing warning) |

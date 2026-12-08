@@ -1180,6 +1180,7 @@ test("the data-file writer accepts only its fixed file names", (t) => {
   }
   assert.deepEqual(fs.readdirSync(project), []);
   assert.deepEqual(writeMcpDataFile(project, "managed.json", "{}\n", base, PRIVATE), { status: "written" });
+  assert.deepEqual(writeMcpDataFile(project, "journal.json", "{}\n", base, PRIVATE), { status: "written" });
 });
 
 test("an existing file the owner check rejects is never replaced", (t) => {

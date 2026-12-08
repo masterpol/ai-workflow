@@ -747,9 +747,10 @@ test("entry readers return names, labels, scope and hashes only; no value reache
     assert.ok(text.includes("docs"), vendor);
     assert.ok(!text.includes(SECRET), vendor);
     for (const reading of readings) {
-      const fields = new Set(["scope", "config", "home", "projectKey", "status", "entries", "invalid", "code"]);
+      const fields = new Set(["scope", "config", "home", "projectKey", "status", "entries", "transports", "invalid", "code"]);
       assert.ok(Object.keys(reading).every((key) => fields.has(key)), vendor);
       if (reading.status === "read") for (const hash of reading.entries.values()) assert.match(hash, /^[0-9a-f]{64}$/);
+      if (reading.status === "read") for (const transport of reading.transports.values()) assert.ok([null, "stdio", "http", "sse"].includes(transport), vendor);
     }
   }
 });
@@ -791,4 +792,26 @@ test("a bare [mcp_servers] header is not an entry: only the named tables under i
   const withHeader = tomlHashes(`[mcp_servers]\n${TOML_BASE}`);
   assert.deepEqual(Object.keys(withHeader).sort(), ["docs", "other"]);
   assert.deepEqual(withHeader, tomlHashes(TOML_BASE));
+});
+
+test("each entry gets a transport class from its structure only: a known type word, else url, else command", (t) => {
+  const json = {
+    s: { type: "stdio", url: "u" }, h: { type: "http" }, e: { type: "sse", command: "c" }, l: { type: "local", url: "u" }, r: { type: "remote", command: "c" },
+    odd: { type: "streamable-http", command: "c" }, typed: { type: ["http"], command: "c" }, u: { url: "u", command: "c" }, c: { command: "c" },
+    none: { env: { url: "u", command: "c" } }, list: ["url"], nul: null, proto: { type: "constructor" },
+  };
+  const dirs = fixture(t, { "project/.mcp.json": JSON.stringify({ mcpServers: json }), "project/opencode.json": JSON.stringify({ mcp: { servers: json } }) });
+  const expected = { c: "stdio", e: "sse", h: "http", l: "stdio", list: null, none: null, nul: null, odd: "stdio", proto: null, r: "http", s: "stdio", typed: "stdio", u: "http" };
+  for (const vendor of ["claude-code", "opencode"]) {
+    const reading = entries(vendor, dirs);
+    assert.deepEqual(reading.status === "read" && Object.fromEntries(reading.transports), expected, vendor);
+  }
+  const toml = [
+    "[mcp_servers.u]", 'url = "x"', 'command = "y"', "[mcp_servers.c]", 'command = "y"', "[mcp_servers.q]", '"url" = "x"',
+    "[mcp_servers.sub]", "[mcp_servers.sub.env]", 'url = "x"', 'command = "y"', "[mcp_servers.dotted]", 'url.scheme = "x"', "[mcp_servers.none]", 'args = ["url"]',
+  ].join("\n");
+  const scan = scanTomlEntries(toml, deps);
+  assert.deepEqual(scan.ok && Object.fromEntries(scan.transports), { c: "stdio", dotted: null, none: null, q: "http", sub: null, u: "http" });
+  // Fingerprints do not depend on the transport pass: the same text gives the same hashes as before it existed.
+  assert.deepEqual(scan.ok && [...scan.entries.keys()], ["c", "dotted", "none", "q", "sub", "u"]);
 });

@@ -6,7 +6,7 @@
 | Pitch | Hill | Phase | Appetite | Last touched |
 |-------|------|-------|----------|--------------|
 | 06-workflow-v3-rollout | shaped; amended 2026-10-21 | shape | small-batch | 2026-10-21 |
-| 09b-manage-mcp | A1 (2.68.0) and A2a (2.69.0) shipped; A2b (adopt apply, remove, recover, skill) to plan; B after | plan | epic (3 tracks; A2 split) | 2026-12-08 |
+| 09b-manage-mcp | A1 (2.68.0), A2a (2.69.0), A2b (2.70.0) shipped; Track B to plan | plan | epic (3 tracks; A2 split) | 2026-12-08 |
 | 10-mcp-aware-routing | bet 2026-12-08 (critique findings carried to plan); plans after 09b | plan | big-batch | 2026-12-07 |
 
 Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 by impact and dependencies):
@@ -19,7 +19,7 @@ Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 
 - **06** workflow-v3-rollout: Sync installed projects to a pinned release, so it follows the next version.
 - **07** archify-local-library: shipped 2026-12-08 (v2.66.0).
 - **09a** mcp-access-check: shipped 2026-12-08 (v2.67.0).
-- **09b** manage-mcp: A1 2.68.0, A2a 2.69.0 (2026-12-08); A2b and B to go.
+- **09b** manage-mcp: A1 2.68.0, A2a 2.69.0, A2b 2.70.0 (2026-12-08); Track B to go.
 - **10** mcp-aware-routing: Orca routes scopes that need an MCP only to vendors with proven access; after 09a.
 - **Before 00, two small bug fixes with no pitch** (`_followups.md`): installed skill packages are committed and indexed (the largest size win); new installs inherit this repository's identity.
 
@@ -29,6 +29,7 @@ Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 
 ## Recent ships (last 5)
 | Pitch | Shipped | Notes |
 |-------|---------|-------|
+| manage-mcp track A2b (09b) | 2026-12-08 | v2.70.0. `mcp.mts sync --apply --plan` adopts hand-added servers (new ones with `source: adopted`) and removes ledger-owned entries via the Claude/Codex CLIs or a guarded JSON remover, decided by reread; `--confirm-user-scope`, `--confirm-count`; intent-only journal and `recover`. 1 audit cycle, fixes author-checked. See `pitches/09b-manage-mcp/SHIPPED-A2b.md` and `runs/2026-12-08-09b-manage-mcp-a2b.md` |
 | manage-mcp track A2a (09b) | 2026-12-08 | v2.69.0. `mcp.mts sync` read-only preview (adopt, own, remove, missing, changed, blocked, skipped-other-home, unchanged; plan digest); entry fingerprints; `managed.json` ledger (0600, non-private refused) and shared writer. Adoption apply moved to A2b. 1 audit cycle, fixes author-checked. See `pitches/09b-manage-mcp/SHIPPED-A2a.md` and `runs/2026-12-08-09b-manage-mcp-a2a.md` |
 | manage-mcp track A1 (09b) | 2026-12-08 | v2.68.0. MCP server list moves into `ai-workflow.toon` (`integrations.mcp`); readers moved; `mcp.mts migrate` edits only that block; `check --vendor` keeps other vendors' rows; writer hardened over 2 audit cycles (cycle-2 fixes not independently reviewed). See `pitches/09b-manage-mcp/SHIPPED-A1.md` and `runs/2026-12-08-09b-manage-mcp-a1.md` |
 | mcp-access-check (09a) | 2026-12-08 | v2.67.0. MCP registry, offline `list`, live per-vendor `check` into Git-ignored `access.json`, offline doctor check; writer and parsers hardened over 3 audit cycles (cycle-3 fixes not independently reviewed). Compacted; see `done-work.md`, decision `the-mcp-access-check-reads-vendors-and-never-grants-on-doubt` and `runs/2026-12-08-09a-mcp-access-check.md` |

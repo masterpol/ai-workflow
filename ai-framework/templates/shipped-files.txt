@@ -292,6 +292,8 @@ ai-framework/scripts/ledger-schema.mts
 ai-framework/scripts/ledger-schema.test.mts
 ai-framework/scripts/legacy-upgrade.mts
 ai-framework/scripts/legacy-upgrade.test.mts
+ai-framework/scripts/mcp-remove.mts
+ai-framework/scripts/mcp-remove.test.mts
 ai-framework/scripts/mcp-sync.mts
 ai-framework/scripts/mcp-sync.test.mts
 ai-framework/scripts/mcp-vendors.mts

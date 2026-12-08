@@ -837,6 +837,7 @@ export const mcpWriteCodes = {
     oversize: "CONFIG-MCP-WRITE-OVERSIZE",
     changed: "CONFIG-MCP-WRITE-CHANGED",
     configMissing: "CONFIG-MCP-WRITE-CONFIG-MISSING",
+    lockNotHeld: "CONFIG-MCP-WRITE-LOCK-NOT-HELD",
     ioError: "CONFIG-MCP-WRITE-IO",
 } as const;
 
@@ -948,12 +949,43 @@ export type McpWriteResult = { status: "written" | "unchanged"; text: string } |
  * permission bits. `dryRun` returns the candidate without writing.
  */
 export function writeMcpSection(root: string, mcp: McpIntegration, deps: RuntimeDeps = defaultDeps(), options: { dryRun?: boolean } = {}): McpWriteResult {
-    const { fs, path } = deps;
     let base: string;
-    try { base = fs.realpathSync(root); } catch { return refused(mcpWriteCodes.ioError, "project root cannot be resolved"); }
-    const target = path.join(base, CONFIG_FILE);
-    const lock = options.dryRun ? { release: (): void => {} } : oexLock(target, deps);
+    try { base = deps.fs.realpathSync(root); } catch { return refused(mcpWriteCodes.ioError, "project root cannot be resolved"); }
+    const lock = options.dryRun ? { release: (): void => {} } : oexLock(deps.path.join(base, CONFIG_FILE), deps);
     if ("refused" in lock) return lock.refused;
+    try { return writeMcpUnderLock(base, mcp, deps, options.dryRun === true); } finally { lock.release(); }
+}
+
+/**
+ * The toon lock held across several writes (`sync --apply`: the toon, then the ledger). Only
+ * `holdConfigLock` makes one, and the held-lock writers accept nothing else, so they cannot run
+ * without the lock. `base` is the project realpath the lock was taken in.
+ */
+export interface HeldConfigLock { readonly base: string; release(): void }
+const heldLocks = new WeakSet<HeldConfigLock>();
+
+export function holdConfigLock(root: string, deps: RuntimeDeps): HeldConfigLock | Refusal {
+    let base: string;
+    try { base = deps.fs.realpathSync(root); } catch { return refused(mcpWriteCodes.ioError, "project root cannot be resolved"); }
+    const lock = oexLock(deps.path.join(base, CONFIG_FILE), deps);
+    if ("refused" in lock) return lock.refused;
+    const handle: HeldConfigLock = Object.freeze({ base, release: (): void => { if (heldLocks.delete(handle)) lock.release(); } });
+    heldLocks.add(handle);
+    return handle;
+}
+
+/** True only for a lock `holdConfigLock` made and that is not yet released. */
+export const isHeldConfigLock = (lock: unknown): lock is HeldConfigLock => typeof lock === "object" && lock !== null && heldLocks.has(lock as HeldConfigLock);
+
+/** `writeMcpSection` under a lock the caller already holds; the lock stays held. */
+export function writeMcpSectionHeld(lock: HeldConfigLock, mcp: McpIntegration, deps: RuntimeDeps): McpWriteResult {
+    if (!isHeldConfigLock(lock)) return refused(mcpWriteCodes.lockNotHeld, "the config lock is not held");
+    return writeMcpUnderLock(lock.base, mcp, deps, false);
+}
+
+function writeMcpUnderLock(base: string, mcp: McpIntegration, deps: RuntimeDeps, dryRun: boolean): McpWriteResult {
+    const { fs, path } = deps;
+    const target = path.join(base, CONFIG_FILE);
     let temp: string | null = null;
     let created: StatLike | null = null;
     let written: StatLike | null = null;
@@ -987,7 +1019,7 @@ export function writeMcpSection(root: string, mcp: McpIntegration, deps: Runtime
             return refused(mcpWriteCodes.candidateInvalid, "the edited config does not load to the intended MCP section");
         }
         if (patched.text === source) return { status: "unchanged", text: patched.text };
-        if (options.dryRun) return { status: "written", text: patched.text };
+        if (dryRun) return { status: "written", text: patched.text };
         temp = path.join(base, `.${CONFIG_FILE}.${deps.crypto.randomUUID().replace(/-/g, "")}.tmp`);
         const handle = fs.openSync(temp, "wx", 0o600);
         try {
@@ -1030,6 +1062,5 @@ export function writeMcpSection(root: string, mcp: McpIntegration, deps: Runtime
                 if (ours) fs.unlinkSync(temp);
             } catch { /* best effort; the outcome is already decided */ }
         }
-        lock.release();
     }
 }

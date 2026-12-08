@@ -85,3 +85,56 @@ each phase start passes `orca=normal`.
   `deps.crypto.sha256Hex` (`scanJsonEntries` and `scanTomlEntries` take `deps`); the sync test uses the test helpers instead of
   `node:child_process`, `node:url` and `node:crypto`. A comment reading "any input" tripped the any-type invariant and was reworded.
 - `mcp-sync.mts` and its test added to `shipped-files.txt`.
+
+## A2b plan (2026-12-08, owner approved)
+
+- The `/manage-mcp` skill and mirrors move from A2b to Track B (A2b with adoption apply sized to about 1,700 lines over 17 files).
+
+## A2b S2 (2026-12-08, native subagent)
+
+- `removeEntry` adds fixed codes `invalid-target`, `already-absent` (status `removed`, no action), `run-timeout`, `run-signal`,
+  `run-output-overflow`, `reread-unreadable`, `write-failed`; a pinning failure after the pre-check reports `changed-during-write`.
+- A spawn that throws is settled by the reread (the CLI likely never ran), not `unknown`.
+- The JSON remover relies on the shared guarded reader for symlink, non-regular and comment refusals (no duplicate checks);
+  formatting is normalized (`JSON.stringify(value, null, 2)`), key order and permission bits kept, owner and group not.
+- 639 lines (budget 550, threshold 650): the Cursor path stays in A2b. `labelsOf` duplicated from `mcp-sync.mts` (7 lines).
+
+## A2b S1 (2026-12-08, native subagent)
+
+- Held-lock writers: `holdConfigLock` returns a handle tracked in a module-private WeakSet; `writeMcpSectionHeld` refuses a
+  handle it did not issue (`CONFIG-MCP-WRITE-LOCK-NOT-HELD`). Toon and ledger are written under one lock.
+- Adopting a server already in the toon extends its vendor list (sorted). Rows not applied report `not-in-this-step`,
+  `vendors-all`, `ledger-conflict` or `transport-unknown`; exit 0 when all applied, 2 otherwise.
+- Not planned: a server the toon does not list is adopted too. `readVendorEntries` now reports a transport class per entry
+  (`transports`, from structure only: JSON `type` word, else `url`, else `command`; Codex `url`, else `command`); the new
+  server gets `source: adopted` and a scope only when all its rows share one. Disagreeing or unknown transports stay
+  `transport-unknown`. The transport is never printed.
+- 590 lines (budget 350): S1 took in the transport work. `mcp-remove.mts` and its test added to `shipped-files.txt` early
+  (the manifest test failed on the untracked files).
+
+## A2b S3 (2026-12-08, native subagent)
+
+- `applySync(roots, digest, deps, options)` takes `{ now, confirmUserScope, confirmCount }`. Refusals before any write:
+  `user-scope-unconfirmed`, `count-unconfirmed`, `journal-unreadable`. Exit 2 refused, 1 when any removal is not `removed`.
+- A journal left by an earlier run is merged, not refused; the journal is cleared to an empty `pending` list, never deleted.
+- Removals write the ledger a second time after the adoption write; a failed ledger write keeps removed targets journaled.
+- Both confirmations count every remove row, and "owned targets" means every ledger record. A remove row with no ledger record
+  is reported `refused` / `invalid-target`.
+- `isPrivateLedger` generalized to `isPrivateFile` for ledger and journal. 388 lines.
+
+## A2b S4 (2026-12-08, native subagent)
+
+- A pending target recorded under another home, label or Claude project key is reported `changed` and stays journaled; it is
+  never settled from a different config. A busy lock blocks. 173 lines (budget 150).
+
+## A2b S5 (2026-12-08, coordinator)
+
+- Track total about 1,790 changed lines (cap 1,500): S1 took in new-server adoption. Owner told of the overrun; `recover` kept here.
+
+## A2b audit cycle 1 fixes (2026-12-08)
+
+- `isUserWide`: a project-scope config that is the same file as a user-scope location needs `--confirm-user-scope`.
+- New codes: `journal-clear-failed` (final clear after removals ran), `lock-not-held` and `invalid-records` on the journal writer;
+  a throw in a removal is `unknown` and the loop continues; the JSON remover refuses an un-re-emittable file as `unsupported-form`.
+- `applySync` (about 77 lines) and `removeJsonEntry` (about 58) stay over 50 lines as single guarded transactions.
+- About 217 lines added by the fixes; track total about 2,000 changed lines.

@@ -10,7 +10,7 @@ import { CONFIG_FILE, MAX_MCP_SERVERS, errorCodes, loadConfig, writeMcpSection }
 import type { McpServer } from "./runtime/config.mts";
 import type { RuntimeDeps, StatLike } from "./runtime/types.mts";
 import { vendorsFromConfig } from "./skill-vendors.mts";
-import { buildSyncPlan, renderSyncPlan, syncExitCode } from "./mcp-sync.mts";
+import { applyExitCode, applySync, buildSyncPlan, recoverExitCode, recoverJournal, renderRecover, renderSyncApply, renderSyncPlan, syncExitCode } from "./mcp-sync.mts";
 import { FIX_TEMPLATES, SERVER_NAME, hasMcpAdapter, homeLabel, readGuarded, readVendorConfigs, runVendorProbe, userHome } from "./mcp-vendors.mts";
 import type { ConfigCode, ConfigReading, ConfigScope, FixId, McpRoots, ProbeReason, ProbeState, VendorProbeOutcome } from "./mcp-vendors.mts";
 
@@ -223,6 +223,8 @@ const USAGE = [
   "       node ai-framework/scripts/mcp.mts check [--json] [--vendor <id>] [--root /absolute/project]",
   "       node ai-framework/scripts/mcp.mts migrate [--apply] [--json] [--root /absolute/project]",
   "       node ai-framework/scripts/mcp.mts sync [--json] [--root /absolute/project]",
+  "       node ai-framework/scripts/mcp.mts sync --apply --plan <digest> [--confirm-user-scope] [--confirm-count <n>] [--json] [--root /absolute/project]",
+  "       node ai-framework/scripts/mcp.mts recover [--json] [--root /absolute/project]",
 ].join("\n");
 
 export const ACCESS_PATH = ".project/mcp/access.json";
@@ -395,7 +397,7 @@ export function buildCheck(roots: McpRoots, deps: RuntimeDeps, options: CheckOpt
 export type AccessRefusal = "symlink" | "no-directory" | "not-regular-file" | "oversize" | "changed" | "write-failed";
 export type AccessWrite = { status: "written" } | { status: "refused"; code: AccessRefusal };
 /** The only files `writeMcpDataFile` may write, all under `.project/mcp/`. */
-export const MCP_DATA_FILES = ["access.json", "managed.json"] as const;
+export const MCP_DATA_FILES = ["access.json", "managed.json", "journal.json"] as const;
 export type McpDataFile = (typeof MCP_DATA_FILES)[number];
 /** `foreign`: an existing file the caller's `isOwned` does not accept; `bad-name`: a name outside `MCP_DATA_FILES`. */
 export type McpDataRefusal = AccessRefusal | "foreign" | "bad-name";
@@ -732,7 +734,9 @@ export function renderMigration(report: MigrateReport): string {
 
 /**
  * CLI entry. `argv` excludes the script path. Exit 1 on a usage error, an unreadable registry or a refused access write.
- * `sync` (preview only) exits 0 with nothing to do, 1 with rows to act on and 2 when refused, on a usage error or a failure.
+ * `sync` (preview) exits 0 with nothing to do, 1 with rows to act on and 2 when refused, on a usage error or a failure;
+ * `sync --apply --plan <digest>` exits 0 when applied (or nothing to apply), 1 when a removal was not confirmed and 2 otherwise;
+ * `recover` exits 0 when nothing is pending or all settled, 1 when a target is left changed and 2 when blocked.
  */
 export function main(argv: string[], deps: RuntimeDeps): number {
   const [action, ...rest] = argv;
@@ -740,18 +744,25 @@ export function main(argv: string[], deps: RuntimeDeps): number {
   let isJson = false;
   let vendor: string | undefined;
   let isApply = false;
-  let isValid = action === "list" || action === "check" || action === "migrate" || action === "sync";
+  let planDigest: string | undefined;
+  let confirmUserScope = false;
+  let confirmCount: number | undefined;
+  let isValid = action === "list" || action === "check" || action === "migrate" || action === "sync" || action === "recover";
   for (let index = 0; index < rest.length; index++) {
     if (rest[index] === "--json") isJson = true;
-    else if (action === "migrate" && rest[index] === "--apply") isApply = true;
+    else if ((action === "migrate" || action === "sync") && rest[index] === "--apply") isApply = true;
+    else if (action === "sync" && rest[index] === "--plan" && rest[index + 1]) planDigest = rest[++index];
+    else if (action === "sync" && rest[index] === "--confirm-user-scope") confirmUserScope = true;
+    else if (action === "sync" && rest[index] === "--confirm-count" && /^[0-9]{1,4}$/.test(rest[index + 1] ?? "")) confirmCount = Number(rest[++index]);
     else if (rest[index] === "--root" && rest[index + 1]) root = rest[++index];
     else if (action === "check" && rest[index] === "--vendor" && rest[index + 1]) vendor = rest[++index];
     else isValid = false;
   }
   if (vendor !== undefined && !VENDOR_ID.test(vendor)) isValid = false;
+  if (action === "sync" && (isApply !== (planDigest !== undefined) || (!isApply && (confirmUserScope || confirmCount !== undefined)))) isValid = false;
   if (!isValid) {
     deps.io.stderr.write(`${USAGE}\n`);
-    return action === "sync" ? 2 : 1;
+    return action === "sync" || action === "recover" ? 2 : 1;
   }
   try {
     const project = deps.fs.realpathSync(deps.path.resolve(root));
@@ -759,6 +770,16 @@ export function main(argv: string[], deps: RuntimeDeps): number {
       const report = buildMigration(project, deps, isApply);
       deps.io.stdout.write(isJson ? `${JSON.stringify(report, null, 2)}\n` : renderMigration(report));
       return report.status === "refused" || report.status === "conflict" ? 1 : 0;
+    }
+    if (action === "recover") {
+      const report = recoverJournal({ project, home: userHome(deps) }, deps);
+      deps.io.stdout.write(isJson ? `${JSON.stringify(report, null, 2)}\n` : renderRecover(report));
+      return recoverExitCode(report);
+    }
+    if (action === "sync" && planDigest !== undefined) {
+      const report = applySync({ project, home: userHome(deps) }, planDigest, deps, { confirmUserScope, confirmCount });
+      deps.io.stdout.write(isJson ? `${JSON.stringify(report, null, 2)}\n` : renderSyncApply(report));
+      return applyExitCode(report);
     }
     if (action === "sync") {
       const plan = buildSyncPlan({ project, home: userHome(deps) }, deps);
@@ -794,7 +815,7 @@ export function main(argv: string[], deps: RuntimeDeps): number {
   } catch (error) {
     const code = (error as { code?: unknown } | null)?.code;
     deps.io.stderr.write(`mcp: ${action} failed (${typeof code === "string" && /^[A-Z]{1,32}$/.test(code) ? code : "error"})\n`);
-    return action === "sync" ? 2 : 1;
+    return action === "sync" || action === "recover" ? 2 : 1;
   }
 }
 

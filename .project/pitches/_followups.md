@@ -935,3 +935,11 @@ recovered under another.
 - Survivors that are defensive or race-only: `writeMcpDataFile` size check and post-publish identity check, `isOwned` read status;
   `mcp-sync.mts` realpath fallback and the shared-note quiet-row filter are untested. Nested-array key order in JSON fingerprints
   fails safe as `changed`.
+
+## From the 09b-manage-mcp track A2b audit (2026-12-08)
+
+- `sync --apply` count threshold counts every ledger record, other homes included; consider counting only reachable records. Low.
+- Survivors that are race-only or equivalent: `isPrivateFile` catch, the two-location `config` compare in `settle`, reading the
+  journal only when removals exist (a corrupt journal does not block adopt-only runs).
+- Run the real Claude CLI once to confirm the local-scope project key (realpath vs Git root) matches `projectKey`.
+- `applySync` (~77 lines) and `removeJsonEntry` (~58) could be split if they grow.

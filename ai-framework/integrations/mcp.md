@@ -9,6 +9,8 @@ node ai-framework/scripts/mcp.mts list [--json] [--root /absolute/project]
 node ai-framework/scripts/mcp.mts check [--json] [--vendor <id>] [--root /absolute/project]
 node ai-framework/scripts/mcp.mts migrate [--apply] [--json] [--root /absolute/project]
 node ai-framework/scripts/mcp.mts sync [--json] [--root /absolute/project]
+node ai-framework/scripts/mcp.mts sync --apply --plan <digest> [--confirm-user-scope] [--confirm-count <n>] [--json] [--root /absolute/project]
+node ai-framework/scripts/mcp.mts recover [--json] [--root /absolute/project]
 ```
 
 `list` is offline and read-only: no network, no child process, no writes. `check` probes each
@@ -17,7 +19,9 @@ vendor that has rows in the server list and writes `.project/mcp/access.json`. A
 
 `list` and `check` exit 0 normally, or 1 on a usage error, an unreadable server list, or (for
 `check`) a refused `access.json` write. `sync` exits 0 when nothing needs action, 1 when its plan has action rows, and 2
-on a refusal, a usage error or a failure. `migrate` exits 1 when it is refused or stops on a conflict. A vendor whose probe cannot run or says nothing usable is `unknown`
+on a refusal, a usage error or a failure. `sync --apply` exits 0 when applied, 1 when a removal was not confirmed `removed`,
+and 2 when refused; `recover` exits 0 when nothing is pending or all settled, 1 when a target is left `changed`, and 2 when
+blocked. `migrate` exits 1 when it is refused or stops on a conflict. A vendor whose probe cannot run or says nothing usable is `unknown`
 and never fails the check.
 
 ## Names only
@@ -37,7 +41,7 @@ and never fails the check.
 
 The vendor MCP configs (`.mcp.json`, `.codex/config.toml`, `opencode.json`, `.cursor/mcp.json` and
 their user-level equivalents) belong to the project or the user. The bundle never ships them, bundle sync
-never owns them, and these commands never write them (`mcp.mts sync` previews only; removal arrives with 09b track A2b).
+never owns them, and these commands never write them except `sync --apply`, which removes only entries the ledger owns (below).
 
 ## Server list: `integrations.mcp` in `ai-workflow.toon`
 
@@ -273,7 +277,7 @@ unreadable).
 
 ## `sync`: preview of adopt and remove (09b track A2a)
 
-`sync` is read-only in this version: it writes nothing (no toon, ledger, vendor config or temp file) and starts no child
+`sync` without `--apply` is read-only: it writes nothing (no toon, ledger, vendor config or temp file) and starts no child
 process. It compares three inputs and prints one row per target (`server`, `vendor`, `scope`, `config` label):
 
 - the server list in `ai-workflow.toon`, which must be present, valid and have `integrations.mcp`; otherwise `sync` refuses with
@@ -296,8 +300,7 @@ process. It compares three inputs and prints one row per target (`server`, `vend
 Project-scope rows have `shared: true`: their files (`.mcp.json`, `.codex/config.toml`, `opencode.json`, `.cursor/mcp.json`)
 are tracked in Git and shared with everyone on the project. The plan ends with `digest` (`sha256:` and 16 hex), computed over the
 toon list, the rows, the fingerprints and ledger hashes they rest on, and the home each location resolved under (never printed):
-the same inputs give the same digest, and a plan previewed under one home does not match under another. Track A2b adds
-`sync --apply --plan <digest>`, which refuses when the recomputed plan differs.
+the same inputs give the same digest, and a plan previewed under one home does not match under another.
 
 `sync --json` prints `{ schemaVersion: 1, status: "planned" | "refused", refusal: { code, configCode } | null, digest, rows,
 invalidNameCount, unsupportedVendors }`, each row `{ group, server, vendor, scope, config, shared, code }`. Fingerprints, homes
@@ -327,9 +330,51 @@ Machine-local and Git-ignored. It records what the skill owns, one record per ta
 `{ "schemaVersion": 1, "records": [...] }`, one compact record per line, at most 1,280 records and 256 KiB. Absent means nothing
 is owned; any unreadable or invalid file blocks every vendor, never "nothing is owned". A ledger with group or other permission
 bits is refused as `not-private` (also blocking every vendor): the writer keeps it 0600 and a Git checkout never does, so a ledger
-committed to a repository cannot claim the user's own entries (the check is skipped on Windows). The writer (used from A2b) takes the
+committed to a repository cannot claim the user's own entries (the check is skipped on Windows). The writer takes the
 toon's lock, refuses to replace a file that is not a valid ledger (`foreign`), publishes through a same-directory temp file and
 keeps the file at mode 0600. `access.json` and `managed.json` share that writer (`writeMcpDataFile`); `access.json` stays 0644.
+
+## `sync --apply --plan <digest>` (09b track A2b)
+
+`--plan` must equal the digest the preview printed; the plan is recomputed and any difference refuses with no write. Under one
+toon lock, `--apply` then:
+
+- **adopts** each `adopt` row: a server the toon already lists gets that vendor added to its `vendors`; a server it does not list
+  is added with `source: adopted`, the transport its entries' structure gives (JSON `type`, else `url` for http, else `command`
+  for stdio; Codex `url`, else `command`) and `scope` only when all its rows share one. Rows not applied are reported with a
+  reason: `transport-unknown` (vendors disagree, or no transport can be told), `vendors-all`, `ledger-conflict` or
+  `not-in-this-step`. The toon is written first, then the ledger records for every adopted and `own` target;
+- **removes** each `remove` row, only while the live fingerprint equals the recorded one (else `changed`, untouched). Claude Code
+  entries go through `claude mcp remove <id> -s <scope>` and Codex entries through `codex mcp remove <id>` (user scope only);
+  OpenCode and Cursor entries through a guarded JSON remover that deletes only that server's key and refuses a file with
+  comments. That remover re-emits the whole parsed file (`JSON.stringify`, two-space indent): formatting is normalized,
+  integers beyond 2^53 elsewhere in the file lose precision and duplicate keys collapse to the last one; a file that cannot be
+  re-emitted is refused (`unsupported-form`). The config is reread afterwards and that reread, never the CLI's exit status, decides `removed`, `still-present`,
+  `changed` or `unknown`. `skipped-other-home`, `blocked`, `missing` and `changed` rows are never touched.
+
+Refused before any write: a different digest; any user- or local-scope removal, any Codex removal (machine-wide), or a
+project-scope removal whose config is the same file as one of that vendor's user configs (a project opened at the home
+directory; compared by device and inode after resolving links), without `--confirm-user-scope` (`user-scope-unconfirmed`);
+removing more than half of the ledger's records without `--confirm-count <n>` naming the exact count (`count-unconfirmed`).
+The denominator is every ledger record, including records skipped as another home's, a documented choice; an unreadable journal (`journal-unreadable`). After a removal the output names
+`node ai-framework/scripts/mcp.mts check` as the next step and does not run it. Output stays a projection: no fingerprint, home,
+entry value or CLI text.
+
+### Removal journal: `.project/mcp/journal.json`
+
+Machine-local, Git-ignored, 0600, written through the same writer as the ledger and refused as `not-private` with group or
+other bits. Before each removal it records the target and its recorded fingerprint (never the entry); the ledger record is
+dropped only after the reread says `removed`, and the journal entry is cleared after the ledger write. A failed journal write before a removal stops the run
+(`journal-write-failed`); a failed final clear after removals ran is `journal-clear-failed`, and `recover` settles what it left. An `unknown` result keeps
+both and exits 1. An emptied journal is `{"schemaVersion":1,"pending":[]}`; a journal left by an earlier run is merged.
+
+## `recover`
+
+`recover` settles a journal left by an interrupted or `unknown` removal, under the toon lock, by rereading each pending target's
+config (never a vendor CLI): gone → the journal entry is dropped, and the ledger record too when it was made under the same home and Claude project key (`removed`); present with the recorded
+fingerprint → kept owned, journal entry dropped (`kept`); anything else (a different fingerprint, an unreadable config, another
+home or Claude project key) → `changed`, left journaled for the owner. No journal or an empty one is nothing to do. An unreadable
+journal or ledger, or a busy lock, blocks with nothing written. The ledger is written before the journal.
 
 ## Fix table
 
