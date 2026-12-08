@@ -15,7 +15,11 @@ node ai-framework/scripts/mcp.mts find <query, 3+ characters> [--json]
 node ai-framework/scripts/mcp.mts inspect <namespace/name>[@<version>] [--json]
 node ai-framework/scripts/mcp.mts install <namespace/name>[@<version>] [--form npm|pypi|remote] [--id <id>] [--vendors a,b] [--scope project|user] [--json] [--root /absolute/project]
 node ai-framework/scripts/mcp.mts install <namespace/name>[@<version>] ... --apply --plan <digest> [--confirm-user-scope] [--json]
+node ai-framework/scripts/mcp.mts connect <id> [--vendor <id>] [--json] [--root /absolute/project]
 ```
+
+The `/manage-mcp` skill (`.claude/skills/manage-mcp/SKILL.md`, with Codex, OpenCode and Cursor mirrors) walks these commands with
+a preview and the human's approval before every write.
 
 `list` is offline and read-only: no network, no child process, no writes. `check` probes each
 vendor that has rows in the server list and writes `.project/mcp/access.json`. Agents run `list --json` or
@@ -26,7 +30,9 @@ vendor that has rows in the server list and writes `.project/mcp/access.json`. A
 on a refusal, a usage error or a failure. `sync --apply` exits 0 when applied, 1 when a removal was not confirmed `removed`,
 and 2 when refused; `recover` exits 0 when nothing is pending or all settled, 1 when a target is left `changed`, and 2 when
 blocked. `find` and `inspect` exit 0 when found, 1 when nothing is found and 2 on a usage or registry error;
-`install` exits 0 when planned or every vendor was added, 1 when a vendor was not added and 2 when refused. `migrate` exits 1 when it is refused or stops on a conflict. A vendor whose probe cannot run or says nothing usable is `unknown`
+`install` exits 0 when planned or every vendor was added, 1 when a vendor was not added and 2 when refused. `connect` exits 0
+when every listed vendor is `connected`, 1 when one is not (or the `access.json` write is refused, or no vendor resolves) and 2 on
+a usage error, an unknown id, an unreadable toon or a `--vendor` the server does not list. `migrate` exits 1 when it is refused or stops on a conflict. A vendor whose probe cannot run or says nothing usable is `unknown`
 and never fails the check.
 
 ## Names only
@@ -453,6 +459,27 @@ in `--json`); the line stays until the owner settles it.
 The JSON adder adds a key only when absent, refuses `.jsonc` files, symlinks and swapped ancestors, keeps other keys and the file
 mode, and creates a missing config (mode 0644) only in the vendor's own directory under an existing project or home directory,
 never replacing a file created meanwhile.
+
+## `connect` (09b track B2)
+
+`connect <id>` probes one listed server, for its vendors or the one `--vendor`, with 09a's probes, and merges the rows into
+`access.json` (other servers' rows, and with `--vendor` this server's other vendors, are kept). For each vendor not `connected` it
+prints the constant fix text and the names of environment variables that vendor's entry references and that are unset or empty in
+this process, read from the entry's structure only: Claude Code and Cursor `${NAME}`, `${NAME:-...}`, `${env:NAME}` in `command`,
+`args`, `env` values, `url` and `headers`; OpenCode `{env:NAME}` there and in `environment`; Codex `env_vars`,
+`bearer_token_env_var` and `env_http_headers` values in `[mcp_servers.<id>]`. Names must match `^[A-Z_][A-Z0-9_]{0,63}$`; when a
+vendor declares the server in several configs the names are the union. Values are never read into output. A reference with a default
+(`${NAME:-value}`) is listed too, since the default may not be what the server needs. A name outside the grammar (lowercase, for
+example) is not printed. Codex names come from its server tables only, in a file the TOML line check accepts; a referenced value of the
+wrong shape, inside a multi-line string or over 64 lines drops every Codex name in that file rather than risk a wrong one. A repeated
+flag, or a `--root` value starting with `--`, is a usage error.
+
+Like `check`, `connect` runs Claude Code's own status command when Claude is a vendor, which starts approved servers and may rewrite
+`~/.claude.json`; `/manage-mcp` asks the human before the first probe in a session. The merged `access.json` is a derived snapshot
+and is the only write made without a preview.
+
+No login or OAuth is run: the human sets the variables and runs the vendor's own login, then runs `connect` again (that is the
+recheck). `--json` prints `{ schemaVersion: 1, server, rows: [{ vendor, status, fix, unsetVariables }] }`.
 
 ## Fix table
 

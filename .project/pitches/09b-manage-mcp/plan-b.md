@@ -154,3 +154,31 @@ io.github.example/weather 1.2.0  active
           oci ghcr.io/example/weather:1.2.0          not supported here
   needs:  WEATHER_API_KEY (secret, required)
 ```
+
+## Track B2 plan (2026-12-08, after B1 shipped as 2.71.0; covered by the owner's advance approval)
+
+| ID | Name | Files | LOC est | Depends on | Subagent? | Dispatch model |
+|----|------|-------|---------|------------|-----------|----------------|
+| C1 | `connect <id>` | `mcp-connect.mts` (new), `mcp-connect.test.mts` (new), `mcp.mts`, `mcp.test.mts` | 300 | — | yes: probe reuse, clear exits | standard |
+| C2 | `/manage-mcp` skill and mirrors | `.claude/skills/manage-mcp/SKILL.md`, `.agents/skills/manage-mcp/SKILL.md`, `.opencode/commands/manage-mcp.md`, `.cursor/skills/manage-mcp/SKILL.md`, `ai-framework/workflow/relations.toon`, `ai-framework/docs/what-you-get.md` | 220 | — | no: coordinator (prose; mirrors follow the add-skill pattern) | — |
+| C3 | Contract and release | `ai-framework/integrations/mcp.md`, `ai-framework/templates/shipped-files.txt`, `CHANGELOG.md`, `VERSION` | 80 | C1, C2 | no: coordinator | — |
+
+### C1 — `connect`
+- `connect <id> [--vendor <v>] [--json] [--root]` runs 09a's probe for that one server (no other server, no network beyond the
+  probe 09a already runs), and for each listed vendor not `connected` prints the fixed fix line (09a fix table) and the names of
+  environment variables the vendor's entry references that are unset in this process (names only; read from the entry's
+  structure, never values). No OAuth is run. `--recheck` is the same command run again after the human acts. Exit 0 when every
+  listed vendor is `connected`, 1 when some are not, 2 on usage or an unknown id.
+- `$T ai-framework/scripts/mcp-connect.test.mts ai-framework/scripts/mcp.test.mts` exit 0 with: unknown id refused; only the named
+  server probed; fix lines are constants; unset reference names listed, set ones not, values never printed; `access.json` rows for
+  other servers kept.
+
+### C2 — skill
+- The canonical skill walks: check host built-ins first (Claude Code `/mcp`, K14); `list`/`check`; `sync` preview → approval →
+  `sync --apply --plan`; `recover`; `find` → `inspect` → `install` preview → approval → `install --apply`; `connect`. Every write
+  step shows the preview and passes `--apply` only after the human approves; never chooses scope, vendors or confirmations for them.
+- Mirrors: `.agents` and `.opencode` load the canonical file (add-skill pattern); `.cursor` is a byte copy (K15).
+- `node ai-framework/scripts/graphify-relations.mts --check` and `setup-validator.mts` exit 0; `cmp` of the Cursor copy.
+
+### C3 — release
+- `grep -q "mcp.mts connect" ai-framework/integrations/mcp.md`; whole suite exit 0; validators exit 0; `VERSION` 2.72.0.

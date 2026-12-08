@@ -21,6 +21,10 @@ External skills (for example from skills.sh) are added with `/add-skill`, which 
 verified skill for every vendor in the project with an explicit scope and workflow phases. See
 `ai-framework/integrations/skills.md`.
 
+MCP servers are managed with `/manage-mcp`: the server list in `ai-workflow.toon` is the control for every vendor. It adopts
+hand-added servers, removes the ones whose line was deleted, installs servers from the official MCP registry and helps connect
+them, with a preview and approval before every write. See `ai-framework/integrations/mcp.md`.
+
 To see what the workflow's own folders take up, run `node ai-framework/scripts/workspace-report.mts` (add `--json`, `--local` or `--root <dir>`). It
 reports files and bytes on disk and tracked in Git per area, with the next step for each. It only reads: it opens no file, changes nothing and
 suggests no deletion. A figure it cannot measure shows as `unknown` or `incomplete`.

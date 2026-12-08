@@ -1,6 +1,6 @@
 @toon-data 1
 schemaVersion: 1
-entries[51]:
+entries[52]:
   -
     path: ".claude/skills/shape/SKILL.md"
     phaseDoc: ai-framework/workflow/phases/0-shape.md
@@ -58,6 +58,9 @@ entries[51]:
   -
     path: ".claude/skills/add-skill/SKILL.md"
     standalone: Installs and manages external skills through the skill registry; no fixed agent dispatch or rule gate.
+  -
+    path: ".claude/skills/manage-mcp/SKILL.md"
+    reads[1]: ai-framework/rules/security.md
   -
     path: ".claude/skills/bundle-sync/SKILL.md"
     standalone: "Compares an unpacked project with a newer bundle copy and applies approved updates; operates on files, not on agents or rules."

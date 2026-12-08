@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { TestContext } from "node:test";
 
-import { MAX_ACCESS_BYTES, main, mergedAccessData, parseLegacyRegistry, projectVendors, readRegistry, writeAccessJson, writeMcpDataFile } from "./mcp.mts";
+import { MAX_ACCESS_BYTES, buildCheck, main, mergedAccessData, parseLegacyRegistry, projectVendors, readRegistry, writeAccessJson, writeMcpDataFile } from "./mcp.mts";
 import type { McpDataFile } from "./mcp.mts";
 import type { AccessFileData, CheckReportPrinted, ListReport, MigrateReport } from "./mcp.mts";
 import { MAX_CONFIG_BYTES, loadConfig, mcpBlockLines, patchMcpBlock, registerIntegrationValidator, writeMcpSection } from "./runtime/config.mts";
@@ -363,6 +363,8 @@ interface CheckWorld {
   home: string;
   bin: string;
   calls: ProbeCall[];
+  /** The harness deps, for calling `buildCheck` directly. */
+  deps: RuntimeDeps;
   run: (...args: string[]) => CheckRun;
 }
 
@@ -436,7 +438,7 @@ function checkSetup(t: TestContext, options: {
       },
     };
   };
-  return { project, home, bin, calls, run };
+  return { project, home, bin, calls, deps: probeDeps, run };
 }
 
 const claudeLine = (name: string, status: string): string => `${name}: npx --token ${MARKER} --url https://${MARKER} - ${status}`;
@@ -750,6 +752,20 @@ test("check --vendor filters rows, probes and homes to one vendor", (t) => {
   assert.equal(world.calls.length, 1);
   assert.equal(path.basename(world.calls[0]?.command ?? ""), "codex");
   assert.ok(result.access());
+});
+
+test("buildCheck with a server option reports and probes only that server's rows", (t) => {
+  const world = checkSetup(t, {
+    files: { "project/ai-workflow.toon": mcpToon([server("docs", ["claude-code"]), server("wiki", ["claude-code", "codex"]), server("search", ["codex"])]) },
+    probes: { "claude-code": { stdout: [claudeLine("docs", "✔ Connected"), claudeLine("wiki", "✔ Connected")].join("\n") }, codex: { stdout: "[]" } },
+  });
+  const report = buildCheck({ project: world.project, home: world.home }, world.deps, { server: "docs" });
+  assert.deepEqual(report.results.map((row) => `${row.server}/${row.vendor}`), ["docs/claude-code"]);
+  assert.deepEqual(report.homes, { "claude-code": "HOME" });
+  // codex lists only other servers here, so it is never run.
+  assert.deepEqual(world.calls.map((call) => path.basename(call.command)), ["claude"]);
+  const wiki = buildCheck({ project: world.project, home: world.home }, world.deps, { server: "wiki" });
+  assert.deepEqual(wiki.results.map((row) => `${row.server}/${row.vendor}`), ["wiki/claude-code", "wiki/codex"]);
 });
 
 // ---- check --vendor merge (X2): the written access.json keeps other vendors' rows ----

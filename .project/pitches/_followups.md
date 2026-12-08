@@ -952,3 +952,11 @@ recovered under another.
 - Codex: `env_vars` and `env_http_headers` cannot be set through `codex mcp add`; a guarded TOML adder would allow env references.
 - `rootOf` in `mcp-json-entry.mts` duplicates `resolveLocation` in `mcp-vendors.mts`; export one.
 - Three test doubles build `net` with only `tryListen` (token-consumption, metrics-lock).
+
+## From the 09b-manage-mcp track B2 audit (2026-12-08)
+
+- Import cycle `mcp.mts` <-> `mcp-connect.mts` (safe today, no top-level use): move `VENDOR_ID`, `ACCESS_PATH`,
+  `MAX_ACCESS_BYTES`, `CLAUDE_PROBE_WARNING` to a leaf module.
+- `connect` and `check --vendor` overwrite a refused or invalid previous `access.json` with a fresh one; consider refusing the
+  write instead (derived data, low).
+- Codex names: a real TOML value parser would let malformed files keep their valid names instead of dropping all of them.

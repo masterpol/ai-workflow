@@ -15,6 +15,7 @@ import type { RegistryEntry } from "./mcp-registry.mts";
 import { applyInstall, installApplyExitCode, installPlanExitCode, planInstall, renderInstallApply, renderInstallPlan } from "./mcp-install.mts";
 import type { InstallForm, InstallOptions, InstallScope } from "./mcp-install.mts";
 import { applyExitCode, applySync, buildSyncPlan, recoverExitCode, recoverJournal, renderRecover, renderSyncApply, renderSyncPlan, syncExitCode } from "./mcp-sync.mts";
+import { connectMain } from "./mcp-connect.mts";
 import { FIX_TEMPLATES, SERVER_NAME, hasMcpAdapter, homeLabel, readGuarded, readVendorConfigs, runVendorProbe, userHome } from "./mcp-vendors.mts";
 import type { ConfigCode, ConfigReading, ConfigScope, FixId, McpRoots, ProbeReason, ProbeState, VendorProbeOutcome } from "./mcp-vendors.mts";
 
@@ -24,7 +25,7 @@ export const REGISTRY_PATH = ".project/mcp/registry.json";
 export const LEGACY_MIGRATE_HINT = `legacy ${REGISTRY_PATH} is no longer read; run node ai-framework/scripts/mcp.mts migrate`;
 /** Guarded-read bound for MCP project data: the vendors override and the legacy registry probe. */
 const MAX_REGISTRY_BYTES = 256 * 1024;
-const VENDOR_ID = /^(?=.{1,64}$)[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const VENDOR_ID = /^(?=.{1,64}$)[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const TRANSPORTS = ["stdio", "http", "sse"] as const;
 
 export type Transport = (typeof TRANSPORTS)[number];
@@ -229,6 +230,7 @@ const USAGE = [
   "       node ai-framework/scripts/mcp.mts sync [--json] [--root /absolute/project]",
   "       node ai-framework/scripts/mcp.mts sync --apply --plan <digest> [--confirm-user-scope] [--confirm-count <n>] [--json] [--root /absolute/project]",
   "       node ai-framework/scripts/mcp.mts recover [--json] [--root /absolute/project]",
+  "       node ai-framework/scripts/mcp.mts connect <id> [--vendor <id>] [--json] [--root /absolute/project]",
   "       node ai-framework/scripts/mcp.mts find <query, 3+ characters> [--json]",
   "       node ai-framework/scripts/mcp.mts inspect <namespace/name>[@<version>] [--json]",
   "       node ai-framework/scripts/mcp.mts install <namespace/name>[@<version>] [--form npm|pypi|remote] [--id <id>] [--vendors a,b] [--scope project|user] [--json] [--root /absolute/project]",
@@ -236,13 +238,15 @@ const USAGE = [
   "find, inspect and install read the official MCP registry (the only commands that use the network);",
   "find and inspect exit 0 when found, 1 when nothing is found and 2 on a usage or registry error;",
   "install exits 0 when planned or every vendor was added, 1 when a vendor was not added and 2 when refused.",
+  "connect probes one listed server and prints each fix and unset variable name; it runs no login. Run it again to recheck;",
+  "it exits 0 when every listed vendor is connected, 1 when some are not and 2 on a usage error or an unknown id.",
 ].join("\n");
 
 export const ACCESS_PATH = ".project/mcp/access.json";
 /** Shared by the writer and every reader, so a written snapshot is always readable. */
 export const MAX_ACCESS_BYTES = 8 * 1024 * 1024;
 
-const CLAUDE_PROBE_WARNING = "mcp: claude's own status command may update its user config and start servers you already approved";
+export const CLAUDE_PROBE_WARNING = "mcp: claude's own status command may update its user config and start servers you already approved";
 
 /** One row of `access.json`: what the configs declare, what the probe found, and the fix id if any. */
 export interface AccessResult {
@@ -331,6 +335,8 @@ export type CheckReportPrinted = CheckReport & { access: { status: "written" | "
 
 export interface CheckOptions {
   vendor?: string | undefined;
+  /** Only this server's rows are probed and reported (`connect`). */
+  server?: string | undefined;
   /** Called once, before the Claude status command is run. */
   beforeClaudeProbe?: (() => void) | undefined;
 }
@@ -370,7 +376,8 @@ function probeForResult(server: string, declared: Declared, outcome: VendorProbe
  */
 export function buildCheck(roots: McpRoots, deps: RuntimeDeps, options: CheckOptions = {}): CheckReport {
   const list = buildList(roots, deps);
-  const rows = list.results.filter((row) => options.vendor === undefined || row.vendor === options.vendor);
+  const rows = list.results.filter((row) => (options.vendor === undefined || row.vendor === options.vendor)
+    && (options.server === undefined || row.server === options.server));
   const report: CheckReport = {
     schemaVersion: 1,
     registry: list.registry,
@@ -583,8 +590,19 @@ function removeOwnTemp(temp: string, created: StatLike, pinned: PinnedDirectory[
  * check run, even though the other vendors' rows may be older.
  */
 export function mergedAccessData(project: string, report: CheckReport, vendor: string | undefined, deps: RuntimeDeps): AccessFileData {
+  if (vendor === undefined) return { schemaVersion: 1, checkedAt: report.checkedAt, homes: report.homes, results: report.results };
+  return mergeAccessRows(project, report, (row) => row.vendor !== vendor, deps, vendor);
+}
+
+/**
+ * The previous `access.json`, read through the guarded reader and validated with the doctor's rules,
+ * keeping the rows `keep` accepts, then this run's rows. An unreadable or invalid previous file means
+ * only this run's rows. `dropHome` removes that vendor's previous home label before this run's labels
+ * are merged in. When older rows are kept, `checkedAt` stays the older time, so refreshing part of
+ * the file never hides stale rows. Shared by `check --vendor` and `connect`.
+ */
+export function mergeAccessRows(project: string, report: CheckReport, keep: (row: AccessResult) => boolean, deps: RuntimeDeps, dropHome?: string): AccessFileData {
   const fresh: AccessFileData = { schemaVersion: 1, checkedAt: report.checkedAt, homes: report.homes, results: report.results };
-  if (vendor === undefined) return fresh;
   const previous = readGuarded(project, ACCESS_PATH, MAX_ACCESS_BYTES, deps);
   if (previous.status !== "read") return fresh;
   let value: unknown;
@@ -592,16 +610,10 @@ export function mergedAccessData(project: string, report: CheckReport, vendor: s
   catch { return fresh; }
   if (!isMcpAccessData(value)) return fresh;
   const homes: Record<string, string | null> = {};
-  for (const [id, label] of Object.entries(value.homes)) if (id !== vendor) homes[id] = label;
-  const kept = value.results.filter((row) => row.vendor !== vendor);
-  // The file has one time; when older rows are kept it stays the older one, so refreshing one vendor never hides stale rows.
+  for (const [id, label] of Object.entries(value.homes)) if (id !== dropHome) homes[id] = label;
+  const kept = value.results.filter(keep);
   const checkedAt = kept.length > 0 && Date.parse(value.checkedAt) < Date.parse(report.checkedAt) ? value.checkedAt : report.checkedAt;
-  return {
-    schemaVersion: 1,
-    checkedAt,
-    homes: { ...homes, ...report.homes },
-    results: [...kept, ...report.results],
-  };
+  return { schemaVersion: 1, checkedAt, homes: { ...homes, ...report.homes }, results: [...kept, ...report.results] };
 }
 
 function describeAccessDeclared(declared: AccessResult["declared"]): string {
@@ -755,6 +767,7 @@ export function main(argv: string[], deps: RuntimeDeps): number | Promise<number
   const [action, ...rest] = argv;
   if (action === "find" || action === "inspect") return registryMain(action, rest, deps);
   if (action === "install") return installMain(rest, deps);
+  if (action === "connect") return connectMain(rest, deps, USAGE);
   let root = deps.proc.cwd();
   let isJson = false;
   let vendor: string | undefined;

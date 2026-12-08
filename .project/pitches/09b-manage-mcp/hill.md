@@ -37,3 +37,11 @@
 | S3 | done | 2026-12-08 | mcp-json-entry.mts (remove moved, add-if-absent); 257/257; 13 mutants (1 equivalent); ~405 lines (budget 250, mostly tests); gate approved in advance |
 | S4 | done | 2026-12-08 | mcp-install.mts, install preview and apply; 336/336; 26 guard mutants (1 equivalent); ~830 lines; gate approved in advance |
 | S5 | done | 2026-12-08 | mcp.md registry and install; 2.71.0; full suite 2695 pass 0 fail; validators 0 (doctor: pre-existing warning) |
+
+# Hill: 09b-manage-mcp — Track B2 (plan: plan-b.md, "Track B2 plan")
+
+| Scope | Position | Last moved | Notes |
+|-------|----------|------------|-------|
+| C1 | done | 2026-12-08 | mcp-connect.mts and tests (6), check --server filter, readVendorConfigTexts; exit tests 138/138; 17 mutants killed |
+| C2 | done | 2026-12-08 | manage-mcp skill, .agents and .opencode loaders, .cursor byte copy, relations.toon, what-you-get.md; relations check 0 problems; skill tests 108/108 |
+| C3 | done | 2026-12-08 | mcp.md connect section and usage, shipped-files (+6), 2.72.0; full suite 2722 pass 0 fail; graphify, relations, setup-validator, changelog checks pass; audited (audit-b2.md), after fixes 2730 pass 0 fail |

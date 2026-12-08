@@ -611,6 +611,138 @@ export function readVendorEntries(vendor: string, roots: McpRoots, deps: Runtime
   });
 }
 
+/**
+ * The guarded text of each loadable config of one vendor, with its location, for `connect`'s scan of
+ * environment variable names an entry references. The text is never printed.
+ */
+export function readVendorConfigTexts(vendor: string, roots: McpRoots, deps: RuntimeDeps): { location: ConfigLocation; text: string; projectKey: string }[] {
+  if (!hasMcpAdapter(vendor)) return [];
+  return MCP_CONFIG_LOCATIONS[vendor].flatMap((location) => {
+    const loaded = loadLocation(location, resolveLocation(location, roots, deps), roots, deps);
+    return loaded.status === "loaded" ? [{ location, text: loaded.text, projectKey: loaded.projectKey }] : [];
+  });
+}
+
+/** Lines one referenced value may span before the whole scan gives up. */
+export const MAX_TOML_VALUE_LINES = 64;
+
+type TomlToken = { kind: "string"; text: string | null } | { kind: "punct"; text: string } | { kind: "bare"; text: string };
+
+/**
+ * Tokens of one value: one-line basic and literal strings (`text` null when a basic string has an
+ * escape, so it is never read as a name), `[ ] { } , = .`, bare keys; whitespace, newlines and
+ * comments drop out. Null for anything else, a multi-line string included.
+ */
+function tomlTokens(value: string): TomlToken[] | null {
+  const tokens: TomlToken[] = [];
+  let index = 0;
+  while (index < value.length) {
+    const char = value[index];
+    if (char === " " || char === "\t" || char === "\r" || char === "\n") { index++; continue; }
+    if (char === "#") { const end = value.indexOf("\n", index); index = end < 0 ? value.length : end; continue; }
+    if (value.startsWith('"""', index) || value.startsWith("'''", index)) return null;
+    if (char === '"' || char === "'") {
+      let end = index + 1;
+      while (end < value.length && value[end] !== char && value[end] !== "\n") end += char === '"' && value[end] === "\\" ? 2 : 1;
+      if (end >= value.length || value[end] !== char) return null;
+      const text = value.slice(index + 1, end);
+      tokens.push({ kind: "string", text: char === '"' && text.includes("\\") ? null : text });
+      index = end + 1;
+      continue;
+    }
+    if ("[]{},=.".includes(char)) { tokens.push({ kind: "punct", text: char }); index++; continue; }
+    const bare = /^[A-Za-z0-9_-]+/.exec(value.slice(index));
+    if (!bare) return null;
+    tokens.push({ kind: "bare", text: bare[0] });
+    index += bare[0].length;
+  }
+  return tokens;
+}
+
+/** The value as a string, a list of strings or an inline table of strings; null when it is not exactly that shape. */
+function tomlStringValues(value: string, shape: "string" | "array" | "table"): (string | null)[] | null {
+  const tokens = tomlTokens(value);
+  if (!tokens) return null;
+  const isPunct = (at: number, text: string): boolean => tokens[at]?.kind === "punct" && tokens[at].text === text;
+  const stringAt = (at: number): string | null | undefined => { const token = tokens[at]; return token?.kind === "string" ? token.text : undefined; };
+  if (shape === "string") {
+    const text = stringAt(0);
+    return tokens.length === 1 && text !== undefined ? [text] : null;
+  }
+  const [open, close] = shape === "array" ? ["[", "]"] : ["{", "}"];
+  if (!isPunct(0, open)) return null;
+  const out: (string | null)[] = [];
+  let at = 1;
+  while (!isPunct(at, close)) {
+    if (shape === "table") {
+      // A key, possibly dotted, of bare or quoted parts, then `=`.
+      for (;;) {
+        if (tokens[at]?.kind !== "bare" && tokens[at]?.kind !== "string") return null;
+        at++;
+        if (!isPunct(at, ".")) break;
+        at++;
+      }
+      if (!isPunct(at, "=")) return null;
+      at++;
+    }
+    const text = stringAt(at);
+    if (text === undefined) return null;
+    out.push(text);
+    at++;
+    if (isPunct(at, ",")) at++;
+    else if (!isPunct(at, close)) return null;
+  }
+  return at === tokens.length - 1 ? out : null;
+}
+
+/**
+ * Codex `connect` names: the string values of `env_vars` (a list), `bearer_token_env_var` and
+ * `env_http_headers` (inline table, sub-table or dotted keys) in `[mcp_servers.<id>]`. Rides the
+ * same line state as `scanTomlNames`, so text inside a multi-line string is never a statement, and
+ * runs only when that scan accepts the file. Any referenced value that is not exactly its expected
+ * shape, holds a multi-line string or spans more than `MAX_TOML_VALUE_LINES` lines discards every
+ * name: malformed input yields no names, never wrong ones. Only these strings leave the scan.
+ */
+export function scanTomlEnvNames(text: string, id: string): string[] {
+  if (!scanTomlNames(text).ok) return [];
+  const state: TomlState = { quote: null, depth: 0, open: [] };
+  const names: string[] = [];
+  let table: "own" | "headers" | null = null;
+  let pending: { shape: "string" | "array" | "table"; value: string; lines: number } | null = null;
+  for (const line of text.split("\n")) {
+    const isStatement = !state.quote && state.depth === 0;
+    const trimmed = line.trim();
+    if (isStatement && trimmed.startsWith("[")) {
+      const arrayTable = trimmed.startsWith("[[");
+      const parts = readTomlKey(trimmed.slice(arrayTable ? 2 : 1))!.parts.map(tomlKeyPart);
+      const isOwn = !arrayTable && parts[0] === "mcp_servers" && parts[1] === id;
+      table = isOwn && parts.length === 2 ? "own" : isOwn && parts.length === 3 && parts[2] === "env_http_headers" ? "headers" : null;
+    } else if (isStatement && table !== null && trimmed && !trimmed.startsWith("#")) {
+      const statement = readTomlKey(line)!;
+      const parts = statement.parts.map(tomlKeyPart);
+      const path = table === "headers" ? ["env_http_headers", ...parts] : parts;
+      const shape = parts.includes(null) ? null
+        : path.length === 1 && path[0] === "env_vars" ? "array"
+        : path.length === 1 && path[0] === "bearer_token_env_var" ? "string"
+        : path.length === 1 && path[0] === "env_http_headers" ? "table"
+        : path.length > 1 && path[0] === "env_http_headers" ? "string" : null;
+      if (shape !== null) pending = { shape, value: statement.rest.slice(1), lines: 1 };
+    } else if (pending) {
+      pending.value += `\n${line}`;
+      if (++pending.lines > MAX_TOML_VALUE_LINES) return [];
+    }
+    advance(line, state);
+    if (pending && state.quote) return [];
+    if (pending && state.depth === 0) {
+      const values = tomlStringValues(pending.value, pending.shape);
+      if (values === null) return [];
+      for (const value of values) if (value !== null) names.push(value);
+      pending = null;
+    }
+  }
+  return names;
+}
+
 /*
  * Probes (`check`). One adapter per vendor, per the S1 spike and the owner's decisions: every vendor
  * is probed, each probe contains its own side effects (Claude Code starts approved servers and

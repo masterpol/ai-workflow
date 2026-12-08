@@ -181,3 +181,20 @@ each phase start passes `orca=normal`.
 ## B1 S5 (2026-12-08, coordinator)
 
 - Track B1 total about 2,350 changed lines against a 1,500 cap (S2 735, S4 830, S3 405, S1 183). Owner pre-approved continuing.
+
+## B2 C1 (2026-12-08, native subagent)
+
+- `connect` probes with 09a's probes through a new `check --server` filter. When a vendor declares the server in several configs,
+  the unset variable names are the union. Exit 1 when the `access.json` write is refused or no vendor resolves, not only when a
+  vendor is not `connected`. `readVendorConfigTexts` is exported from `mcp-vendors.mts` so `connect` reads entries without a
+  second parser. No login or OAuth is run (the human runs the vendor's own login, then `connect` again).
+
+## B2 C2 (2026-12-08, coordinator)
+
+- `/manage-mcp` is one skill covering every MCP action (profile standard, caveman `--phase utility`); `.agents` and `.opencode`
+  are loaders and `.cursor` a byte copy, as with `add-skill`. It reads `ai-framework/rules/security.md` (relations.toon 51 to 52).
+
+## B2 C3 (2026-12-08, coordinator)
+
+- Release 2.72.0. Owner's "continue until all is done, approve decisions" covers the B2 plan, scope and audit gates; push,
+  merge and pull requests still need asking.
