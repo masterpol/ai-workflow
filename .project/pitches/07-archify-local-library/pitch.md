@@ -54,7 +54,7 @@ Installed skill packages — especially Archify — are landing as tracked sourc
 
 ## Bet decision
 
-☐ **Bet** (→ /plan)  
+☑ **Bet** (→ /plan) — 2026-12-07, owner: "bet 07 and plan it". Prerequisite doctor (2.62.0) is merged; gap re-checked the same day (doctor checks only eval data; `add-skill` never writes `.gitignore`).  
 ☐ Re-shape — named gap: {which rabbit hole un-resolved? which critique finding?}  
 ☐ Pass — moved to `.project/pitches/_parked/{slug}/`; reason: {…}
 

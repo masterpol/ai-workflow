@@ -148,35 +148,79 @@ function mkdirParents(ctx: PathContext, file: string, root: RootName, created: C
   }
 }
 
-function writeAtomic(ctx: PathContext, relative: string, value: StoredValue | null, root: RootName, created: Created[], deps: RuntimeDeps): void {
+/** An error raised before the destination was touched: rollback must not restore that destination. */
+const notWritten = (message: string): Error => Object.assign(new Error(message), { destinationUntouched: true });
+
+// `expected`, when given, is the destination's state the caller already verified. It is checked again at the last
+// moment before the destination is replaced or removed, so an edit that lands while the temporary file is written and
+// synced is refused instead of overwritten; an initially absent destination is published with an exclusive hard link.
+// Any error raised before the destination is touched carries the `destinationUntouched` marker, so rollback skips it.
+// A gap of one system call remains between the last check and the rename: no portable compare-and-swap exists.
+const LINK_UNSUPPORTED = new Set(["EPERM", "ENOTSUP", "EOPNOTSUPP", "ENOSYS", "EXDEV"]);
+
+function writeAtomic(ctx: PathContext, relative: string, value: StoredValue | null, root: RootName, created: Created[], deps: RuntimeDeps, expected?: Snapshot | null): void {
   const { fs, path } = deps;
-  const full = resolveFile(ctx, relative, root, deps);
-  const rootDir = ctx.roots[root] as string;
-  const ancestors: { path: string; dev: number; ino: number }[] = [];
-  for (let current = path.dirname(full); current.startsWith(rootDir); current = path.dirname(current)) {
-    try { const stat = fs.lstatSync(current); ancestors.push({ path: current, dev: stat.dev, ino: stat.ino }); } catch (error) { if (codeOf(error) !== "ENOENT") throw error; }
-    if (current === rootDir) break;
-  }
-  const check = (): void => {
-    resolveFile(ctx, relative, root, deps);
-    for (const ancestor of ancestors) {
-      const stat = fs.lstatSync(ancestor.path);
-      if (stat.dev !== ancestor.dev || stat.ino !== ancestor.ino) throw new Error(`Destination ancestor changed: ${relative}`);
-    }
-  };
-  mkdirParents(ctx, full, root, created, deps);
-  check();
-  if (value === null) { fs.rmSync(full, { force: true }); return; }
-  const temporary = `${full}.skill-${deps.crypto.randomUUID()}`;
+  let mutated = false;
+  let temporary: string | null = null;
+  let failed = false;
   try {
-    const handle = fs.openSync(temporary, "wx", value.mode);
+    const full = resolveFile(ctx, relative, root, deps);
+    const rootDir = ctx.roots[root] as string;
+    const ancestors: { path: string; dev: number; ino: number }[] = [];
+    for (let current = path.dirname(full); current.startsWith(rootDir); current = path.dirname(current)) {
+      try { const stat = fs.lstatSync(current); ancestors.push({ path: current, dev: stat.dev, ino: stat.ino }); } catch (error) { if (codeOf(error) !== "ENOENT") throw error; }
+      if (current === rootDir) break;
+    }
+    const check = (): void => {
+      resolveFile(ctx, relative, root, deps);
+      for (const ancestor of ancestors) {
+        const stat = fs.lstatSync(ancestor.path);
+        if (stat.dev !== ancestor.dev || stat.ino !== ancestor.ino) throw new Error(`Destination ancestor changed: ${relative}`);
+      }
+    };
+    const unchanged = (): void => {
+      if (expected !== undefined && !same(snapshot(ctx, relative, root, deps), expected)) throw new Error(`Concurrent edit: ${relative}`);
+    };
+    mkdirParents(ctx, full, root, created, deps);
+    check();
+    if (value === null) { unchanged(); mutated = true; fs.rmSync(full, { force: true }); return; }
+    const staged = `${full}.skill-${deps.crypto.randomUUID()}`;
+    const handle = fs.openSync(staged, "wx", value.mode);
+    temporary = staged; // only a file this call created is ever removed
     try { fs.fchmodSync(handle, value.mode); fs.writeFileSync(handle, fromBase64(value.data)); fs.fsyncSync(handle); } finally { fs.closeSync(handle); }
     check();
-    fs.renameSync(temporary, full);
+    unchanged();
+    if (expected === null) {
+      try { mutated = true; fs.linkSync(staged, full); }
+      catch (error) {
+        mutated = false;
+        if (codeOf(error) === "EEXIST") throw new Error(`Concurrent edit: ${relative}`);
+        if (!LINK_UNSUPPORTED.has(codeOf(error) as string)) throw error;
+        // A filesystem without hard links: recheck once more, then rename.
+        check();
+        unchanged();
+        mutated = true;
+        fs.renameSync(staged, full);
+        temporary = null; // the staged name was consumed; whatever appears there now is not ours
+      }
+    } else { mutated = true; fs.renameSync(staged, full); temporary = null; }
+  } catch (error) {
+    failed = true;
+    if (mutated) throw error;
+    // Mark every pre-mutation failure, including a thrown non-Error value or a frozen Error.
+    if (error instanceof Error && Object.isExtensible(error)) throw Object.assign(error, { destinationUntouched: true });
+    throw Object.assign(new Error(`Write refused before ${relative} was changed: ${messageOf(error)}`), { destinationUntouched: true, cause: error });
   } finally {
-    // Re-check cleanup too: never follow a swapped ancestor to remove an outside file.
-    check();
-    fs.rmSync(temporary, { force: true });
+    if (temporary !== null) {
+      try {
+        // Re-check cleanup too: never follow a swapped ancestor to remove an outside file.
+        resolveFile(ctx, relative, root, deps);
+        fs.rmSync(temporary, { force: true });
+      } catch (cleanupError) {
+        // Keep the first error and its marker; a cleanup failure alone still surfaces.
+        if (!failed) throw cleanupError;
+      }
+    }
   }
 }
 
@@ -231,15 +275,22 @@ function recoverJournal(ctx: RegistryContext, deps: RuntimeDeps): boolean {
   const journal = JSON.parse(fromBase64(journalFile.data).toString()) as Journal;
   if (journal.schemaVersion !== 1 || !Array.isArray(journal.operations) || JSON.stringify(journal.roots) !== JSON.stringify(ctx.roots)) throw new Error("Invalid recovery journal or changed transaction roots");
   // Check every file before restoring any: a concurrent local edit must never be overwritten.
+  const observed: (Snapshot | null)[] = [];
   for (const operation of journal.operations) {
     const current = snapshot(ctx, operation.path, operation.root, deps);
+    observed.push(current);
     if (!same(current, operation.before) && !same(current, operation.after)) throw new Error(`Recovery conflict: ${operation.path}`);
     for (const value of [operation.before, operation.after]) {
       if (value && (!Number.isInteger(value.mode) || value.mode < 0 || value.mode > 0o777 || digest(fromBase64(value.data), deps) !== value.hash)) throw new Error("Damaged recovery backup");
     }
   }
   const created: Created[] = [];
-  for (const operation of [...journal.operations].reverse()) writeAtomic(ctx, operation.path, operation.before, operation.root, created, deps);
+  // Each restore rechecks the state seen above at the last moment, so an edit made during recovery is kept.
+  for (let index = journal.operations.length - 1; index >= 0; index--) {
+    const operation = journal.operations[index];
+    if (same(observed[index], operation.before)) continue;
+    writeAtomic(ctx, operation.path, operation.before, operation.root, created, deps, observed[index]);
+  }
   fs.unlinkSync(resolveFile(ctx, journalPath, "target", deps));
   cleanup(ctx, journal.created || [], deps);
   return true;
@@ -270,15 +321,26 @@ export function transact(ctx: RegistryContext, operations: Operation[], options:
       const after: Snapshot | null = operation.value === null ? null : { data: Buffer.from(operation.value.data).toString("base64"), mode: operation.value.mode, hash: digest(operation.value.data, deps) };
       return { root, path: operation.path, before, after };
     });
-    const journal = { schemaVersion: 1, roots: ctx.roots, operations: prepared, created };
-    writeAtomic(ctx, journalPath, { data: json(journal).toString("base64"), mode: 0o600 }, "target", created, deps);
+    // The journal lists only operations that may have started, so a crash never leaves a later, untouched
+    // destination in it; recovery could not restore such an entry if another writer had changed it meanwhile.
+    const journal = { schemaVersion: 1, roots: ctx.roots, operations: [] as PreparedOperation[], created };
+    const persist = (): void => writeAtomic(ctx, journalPath, { data: json(journal).toString("base64"), mode: 0o600 }, "target", created, deps);
+    persist();
+    let inFlight = -1;
     try {
       for (let index = 0; index < prepared.length; index++) {
         const operation = prepared[index];
-        if (!same(snapshot(ctx, operation.path, operation.root, deps), operation.before)) throw new Error(`Concurrent edit: ${operation.path}`);
-        writeAtomic(ctx, operation.path, operation.after, operation.root, created, deps);
+        journal.operations = prepared.slice(0, index + 1);
+        persist();
+        inFlight = index;
+        let current: Snapshot | null;
+        try { current = snapshot(ctx, operation.path, operation.root, deps); }
+        catch (error) { throw error instanceof Error ? Object.assign(error, { destinationUntouched: true }) : notWritten(`Concurrent edit: ${operation.path}`); }
+        if (!same(current, operation.before)) throw notWritten(`Concurrent edit: ${operation.path}`);
+        writeAtomic(ctx, operation.path, operation.after, operation.root, created, deps, operation.before);
+        inFlight = -1;
         // Persist the directory ledger too so process interruption can be recovered.
-        writeAtomic(ctx, journalPath, { data: json(journal).toString("base64"), mode: 0o600 }, "target", created, deps);
+        persist();
         options.afterWrite?.(index);
       }
       for (const operation of prepared) {
@@ -286,6 +348,14 @@ export function transact(ctx: RegistryContext, operations: Operation[], options:
       }
       fs.unlinkSync(resolveFile(ctx, journalPath, "target", deps));
     } catch (error) {
+      // A destination refused before it was touched keeps the other writer's bytes: roll back only the earlier writes.
+      const untouched = (error as { destinationUntouched?: boolean })?.destinationUntouched === true;
+      if (untouched && inFlight >= 0) {
+        journal.operations = prepared.slice(0, inFlight);
+        try { persist(); } catch (journalError) {
+          throw new AggregateError([error, journalError], `${messageOf(error)}; rollback refused: the journal could not be updated, run recover`);
+        }
+      }
       try { recoverJournal(ctx, deps); } catch (recoveryError) {
         throw new AggregateError([error, recoveryError], `${messageOf(error)}; rollback refused: ${messageOf(recoveryError)}`);
       }

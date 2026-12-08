@@ -85,6 +85,21 @@ Project state:
 - `.project/skills/vendors.json`: instance vendor descriptors.
 - `.project/skills/global.json`: links to explicitly selected global roots.
 
+Installed packages and their wrappers are local instance data, never project source. Every
+project-scope `install`, `update`, `enable` and `disable` appends any missing rule to the project
+`.gitignore`, in the same transaction as the package files: `.project/skills/packages/` and each
+wrapper directory the registry records (for example `.claude/skills/archify/`). Existing lines are
+never removed or reordered; a parent directory rule (for example `.project/skills/`) counts as
+covering; glob and negation lines are not interpreted, and a line with leading whitespace or a trailing tab does not
+count (Git treats those characters as part of the pattern). A vendor directory with Git pattern characters (`!`, `#`, `*`,
+`?`, `[`, a backslash or a space) is refused, because no literal rule could cover it. `.gitignore` is never an owned file:
+`remove` leaves the rules, and global scope never touches it. A symlinked or non-regular
+`.gitignore` is refused. Preview reports the rules it would add and a `gitignoreHash`
+(`absent` when there is no file); pass `--expect-gitignore <hash>` with `--apply` to refuse if
+`.gitignore` changed since that preview. The doctor check `.gitignore (skill packages)` fails
+when a rule is missing. Files already committed stay tracked: remove them from the index by hand
+with `git rm -r --cached <path>`.
+
 Global state uses `.ai-workflow/skills/` under the selected root. Global descriptors still come
 from the receiving project. Project sync must not mutate these global roots implicitly.
 

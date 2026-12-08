@@ -44,16 +44,18 @@ Never install every skill in a repository. One request installs exactly one skil
    - **Phases:** one or more of `shape, critique, plan, build, audit, ship, cooldown`, or
      `manual` for explicit invocation only.
 5. **Preview.** Run the same `install` command without `--apply`. Present the vendors covered,
-   the changed paths, revision, license, and `runtime: unverified`.
+   the changed paths, revision, license, `runtime: unverified`, and for project scope the
+   `.gitignore` rules it will append (`gitignore`; installed skills are local data, never source).
 6. **Gate:** Approve / Revise / Stop. Only on approval rerun with `--apply` and the same
-   `--ref`, `--path`, `--scope`, and `--phases`.
+   `--ref`, `--path`, `--scope`, and `--phases`, plus `--expect-gitignore <gitignoreHash>` from the
+   preview for project scope.
 7. **Verify.** Run `node ai-framework/scripts/workflow-doctor.mts`; the installed skill must pass
    its registry check. Tell the human which vendors were covered and that runtime
    prerequisites (scripts, browsers, dependencies) remain unverified until they review them.
 
 ```sh
 node ai-framework/scripts/add-skill.mts install <identity> --scope project --phases build,audit [--path P] [--ref C]
-node ai-framework/scripts/add-skill.mts install <identity> --scope project --phases build,audit [--path P] [--ref C] --apply
+node ai-framework/scripts/add-skill.mts install <identity> --scope project --phases build,audit [--path P] [--ref C] --apply --expect-gitignore <gitignoreHash>
 ```
 
 ## Bundle default skills
