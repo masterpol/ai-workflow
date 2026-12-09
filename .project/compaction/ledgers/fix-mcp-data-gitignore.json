@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 2,
+  "slug": "fix-mcp-data-gitignore",
+  "sections": [
+    {
+      "source": "SHIPPED.md#summary",
+      "class": "behavior",
+      "disposition": "extracted",
+      "destination": ".project/knowledge/issues/local-data-ignored-only-in-the-bundle-reaches-git-in-installed-projects.md",
+      "helps": "What the .gitignore (MCP data) check enforces and why sync cannot.",
+      "bodyHash": "sha256:e72f5ed7ddba50ce5cb208af3862d20284d5a4bf3a739672ea0a0acf79423623"
+    },
+    {
+      "source": "SHIPPED.md#reconciliation",
+      "class": "decision",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/local-data-ignored-only-in-the-bundle-reaches-git-in-installed-projects.md",
+      "helps": "Why a file-aware matcher, the fail-everywhere choice and audit changes.",
+      "bodyHash": "sha256:e4bf410b2ec3dfefc10f1f74f56f51f957404312a11f393a36683840cb7bf711"
+    },
+    {
+      "source": "SHIPPED.md#evidence",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/runs/2026-12-09-fix-mcp-data-gitignore.md",
+      "helps": "Verify counts and the git check-ignore comparison.",
+      "bodyHash": "sha256:127f94a399dc40a9235d85f901ad31e265f4bed5eed2eede5b11e545f280cf6c"
+    },
+    {
+      "source": "SHIPPED.md#limits",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/local-data-ignored-only-in-the-bundle-reaches-git-in-installed-projects.md",
+      "helps": "Upgrade note, root .gitignore only, negations conservative.",
+      "bodyHash": "sha256:3180e366f4e7ff53cedc1e360522619e8bdbe0c75ffafc52df50e03ab738509b"
+    },
+    {
+      "source": "SHIPPED.md#followups",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/local-data-ignored-only-in-the-bundle-reaches-git-in-installed-projects.md",
+      "helps": "Skill matcher shares the slow trim and negation gap.",
+      "bodyHash": "sha256:deaf21c54b0cebfbbd2ce64c5947f268b4e9a834b4d0c1cc8c2818c75ee8dbb9"
+    },
+    {
+      "source": "log.md#triage-2026-12-08",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/local-data-ignored-only-in-the-bundle-reaches-git-in-installed-projects.md",
+      "helps": "Symptom and root cause: the skipped pattern step.",
+      "bodyHash": "sha256:0e718232dab6312e396fb9a4ce9c3c797367ed6e096df53368f3088fcb08bc65"
+    },
+    {
+      "source": "log.md#build-2026-12-08",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/local-data-ignored-only-in-the-bundle-reaches-git-in-installed-projects.md",
+      "helps": "Skill matcher treats lines as folders; fixtures model the upgrade.",
+      "bodyHash": "sha256:5473091cd6d38749ce595ba9364e19c19683202aee83114d734f9e46bbb3a666"
+    },
+    {
+      "source": "log.md#audit-cycle-1-2026-12-09",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/local-data-ignored-only-in-the-bundle-reaches-git-in-installed-projects.md",
+      "helps": "Negation narrowing after the blanket rule failed real files.",
+      "bodyHash": "sha256:0b728ab9ef6c5639e5534f6ace3fd23ab1ae69231b3bcc9a8c1f1b5aefb754d0"
+    }
+  ],
+  "otherFiles": [
+    {
+      "path": "SHIPPED.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/local-data-ignored-only-in-the-bundle-reaches-git-in-installed-projects.md",
+      "helps": "Release record.",
+      "hash": "sha256:293a015fde18d8fadc78614a9df48c686331df356aa5287aedb678c7bec4f309"
+    },
+    {
+      "path": "log.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/local-data-ignored-only-in-the-bundle-reaches-git-in-installed-projects.md",
+      "helps": "Triage, build and audit notes.",
+      "hash": "sha256:c7292844bc1e9b6950468beb8fb6f2a9716c9be352f202d90aeaf3fe39aca516"
+    },
+    {
+      "path": "audit.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/local-data-ignored-only-in-the-bundle-reaches-git-in-installed-projects.md",
+      "helps": "Reviewer findings and dispositions; full record in the archive.",
+      "hash": "sha256:fc51026e318eb4725e4a3765022cc5359908812919daf80c8c332a979a8d0d70"
+    }
+  ],
+  "coverage": 1,
+  "gaps": [],
+  "acceptedGaps": [],
+  "committedAt": "2026-12-09T01:46:33.908Z"
+}

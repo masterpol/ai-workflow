@@ -10,6 +10,19 @@ Execute scopes with **evidence before assertion**, parallel subagent dispatch wh
 - `/build` command (or first scope auto-starts after plan approval for small-batch)
 - Bug-fix workflow enters here directly
 
+## MCP scopes (when any planned scope has `needs`)
+
+At the start of `/build`, ask the human, then run `node ai-framework/scripts/mcp.mts check`. A full `check` is required: only it
+resets the access data's `checkedAt` and drops rows of removed servers. Claude's probe starts the approved servers and may
+rewrite `~/.claude.json`, which is why the human is asked first. Orca dispatch refuses access data older than 24 hours or older
+than the server list, and the rule is in "MCP routing" in `ai-framework/integrations/orca-vendors.md`.
+
+- On `mcp-no-access`, stop and ask the human; do not run the scope on a vendor that was not proven.
+- Without Orca (off, or harness subagents) a `needs` scope is coordinator-only: it runs only if the coordinator's own row is
+  `connected` in that `check`, otherwise stop and ask.
+- After a worker fails with `mcp-unavailable` and dispatch falls back to the coordinator, inspect the shared checkout for the
+  failed worker's edits before acting.
+
 ## Per-scope inner loop
 
 Standalone `/shape-lite`: use the approved `pitch.md` card as the single implicit scope and run its `Exit check`.

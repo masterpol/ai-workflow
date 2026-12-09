@@ -132,6 +132,14 @@ test("installed b26b45b project upgrades in two passes, preserving legacy data a
     node(root, "ai-framework/scripts/bundle-sync.mts", [...common, "--apply"]);
     // Explicit missing-scaffold/config steps; this is not consolidation-migrate.
     node(root, "ai-framework/scripts/config-migrate.mts", ["--apply", "--root", "."]);
+    // A skill installed by the old add-skill has no ignore rules; the upgraded add-skill appends them on update.
+    const skillUpdate = ["update", "fixture/repo/managed-helper", "--repo", repository, "--path", "skills/managed-helper/SKILL.md",
+      "--root", root, "--scope", "project", "--json"];
+    const ignorePreview = JSON.parse(node(root, "ai-framework/scripts/add-skill.mts", skillUpdate));
+    assert.deepEqual(ignorePreview.gitignore, [".agents/skills/managed-helper/", ".claude/skills/managed-helper/", ".cursor/skills/managed-helper/"]);
+    node(root, "ai-framework/scripts/add-skill.mts", [...skillUpdate, "--apply", "--expect-gitignore", ignorePreview.gitignoreHash]);
+    // bundle-sync never edits .gitignore: the 2.73.1 upgrade note adds the MCP local-data rules by hand before the doctor.
+    write(root, ".gitignore", `${read(root, ".gitignore")}\n.project/mcp/access.json\n.project/mcp/managed.json\n.project/mcp/journal.json\n`);
     node(root, "ai-framework/scripts/workflow-doctor.mts", ["--fix", "--json"]);
     setupChecks(root); // compatible without running the consolidation migration
     const inventoryRows = JSON.parse(node(root, "ai-framework/scripts/pitch-compress.mts", ["inventory", "--json"]));

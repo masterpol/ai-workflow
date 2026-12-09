@@ -18,7 +18,7 @@ Codex, and Cursor** — install once, open with whichever tool you have.
   `security-reviewer`, `code-reviewer`, `ux-reviewer`, `architect`). A harness with native
   subagent dispatch runs them in parallel; one without just opens the file and adopts it as a
   focused pass. Full roster: `ai-framework/integrations/harnesses.md`.
-- **Rules are stack-agnostic on purpose.** `ai-framework/rules/*.md` (15 files) hold universal
+- **Rules are stack-agnostic on purpose.** `ai-framework/rules/*.md` (17 files) hold universal
   principles with placeholders instead of a named framework. `/setup` fills those placeholders
   with your actual stack's conventions and writes the result to `.project/rules/` — the
   portable rule files themselves never get edited per-project.
@@ -47,6 +47,15 @@ Codex, and Cursor** — install once, open with whichever tool you have.
 - **History stays small.** After a pitch ships, `/pitch-compress` extracts what is worth keeping into the knowledge
   graph and `.project/done-work.md`, archives the pitch byte-for-byte outside `.project/pitches/`, and deletes the
   original only after you approve a specific preview. The archive can restore it.
+- **External skills stay out of Git.** `/add-skill` installs one verified skill (for example from skills.sh) for every
+  vendor, with an explicit scope and workflow phases. Project installs add `.gitignore` rules for
+  `.project/skills/packages/` and each skill's wrapper folders in the same step, and the doctor's
+  `.gitignore (skill packages)` check fails when a rule is missing. See [Skills](ai-framework/integrations/skills.md).
+- **One MCP server list for every vendor.** The servers a project expects live under `integrations.mcp` in
+  `ai-workflow.toon` (names only, no secrets). `/manage-mcp` walks `node ai-framework/scripts/mcp.mts`: `list` and
+  `check` show which vendor can reach which server, `sync` adopts hand-added servers and removes deleted ones, `find`,
+  `inspect` and `install` add servers from the official MCP registry, and `connect` shows how to fix one that is not
+  connected. Every write has a preview and needs your approval. See [MCP servers](ai-framework/integrations/mcp.md).
 - **Orca mode is opt-in.** With `AI_WORKFLOW_ORCA_MULTI_AGENT=true`, workflow phases check that Orca can launch
   workers and stop to ask if it cannot. Off by default; see [Orca mode](#orca-mode-multi-agent).
 
@@ -192,6 +201,14 @@ large worker history do not stop it. If a phase still stops, the message names t
 and see "Surviving Orca updates" in [Orca vendors](ai-framework/integrations/orca-vendors.md#surviving-orca-updates) for what is
 tolerated, what still fails closed, and how to add the new shape as a test.
 
+**Scopes that need an MCP server.** In `/plan`, a scope that needs an MCP server declares `needs: mcp:<id>, ...` (ids from
+`integrations.mcp`). Orca then sends it only to a vendor whose fresh `access.json` row (under 24 hours old, newer than the
+toon) is `connected` for every needed server. When no worker qualifies and the coordinator does, the coordinator runs the
+scope itself, recorded in the ledger and ended with `orca-run.mts coordinator-done`; otherwise the dispatch stops with the fix.
+Today no worker qualifies yet (worker access is proven per vendor and none is proven), so every MCP scope runs on the
+coordinator or stops. `/build` reruns `mcp.mts check`, with your approval, when a planned scope has `needs`. See
+[MCP routing](ai-framework/integrations/orca-vendors.md#mcp-routing).
+
 **Limits.** Workers share your checkout, so check each worker's diff; only Claude Code triggers the automatic check today
 (Codex, OpenCode and Cursor triggers, and a start block inside each phase skill, are later work); a hook entry copied
 without the `AI_WORKFLOW_RUNNER=node` prefix can fail open if the configured runner is missing. Details, exit codes and
@@ -205,6 +222,7 @@ the full decision table: [Orca vendors](ai-framework/integrations/orca-vendors.m
 | [Token Consumption](ai-framework/docs/token-consumption.md) | Local usage metrics and their views |
 | [Workflow Doctor](ai-framework/docs/workflow-doctor.md) | Diagnose and safely repair an installed workflow |
 | [Setup Validator](ai-framework/docs/setup-validator.md) | Verify generated context, entry files and mirrors |
+| [Testing](ai-framework/docs/testing.md) | Running the bundle's own tests |
 | [Knowledge Graph](ai-framework/docs/knowledge-graph.md) | Graphify (uv) project graph: code, docs, decisions, patterns, issues |
 | [Version Log & Bundle Sync](ai-framework/docs/versioning-and-sync.md) | Changelog and updating an installed project |
 | [What you get](ai-framework/docs/what-you-get.md) | Bundle inventory and the read-only `workspace-report.mts --local` view |
@@ -212,4 +230,7 @@ the full decision table: [Orca vendors](ai-framework/integrations/orca-vendors.m
 | [The pipeline](ai-framework/docs/pipeline.md) | Phases, gates and the core skills |
 | [How to improve this flow](ai-framework/docs/extending.md) | When and how to extend the workflow |
 | [Design notes](ai-framework/docs/design-notes.md) | Rationale and safety notes |
+| [Skills](ai-framework/integrations/skills.md) | `/add-skill`: install, update, enable, disable and remove external skills |
+| [MCP servers](ai-framework/integrations/mcp.md) | Server list, access check, sync, registry install, connect and `/manage-mcp` |
+| [Orca vendors](ai-framework/integrations/orca-vendors.md) | Multi-agent dispatch, role pools, ledger and MCP routing |
 | [State report](ai-framework/integrations/state-report.md) | `/state` facts contract, the pinned Archify install and what the report never reads |

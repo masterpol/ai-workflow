@@ -190,3 +190,76 @@ the project's own skill-sync script, and can still write outside through a hard-
 [[sync-tools-refuse-symlinks-in-source-and-destination]], [[guard-tests-can-fail-for-the-wrong-reason]],
 [[a-planted-canary-makes-a-reviewer-finding-checkable]] and [[a-leftover-opencode-service-stalls-the-workflow-doctor]].
 Open work is in `pitches/_followups.md`.
+
+## fix-sync-worktree-and-installed-tests — shipped 2026-12-08
+
+Shipped as 2.65.0 (2026-11-30). Three bugs reported from project upgrades: `bundle-sync` in a Git worktree (`.git` is a file), kickoff contract tests
+in a project without the bundle's `SETUP.md`, and two `project-state` tests that fail as root. Six other installed-copy failures were left for 2.65.1.
+See [[the-2-65-0-fix-covers-three-reported-bugs-only]] and [[dot-git-is-a-file-in-a-linked-worktree]]. Open work is in `pitches/_followups.md`.
+
+## fix-installed-project-tests — shipped 2026-12-08
+
+Shipped as 2.65.1 (2026-11-30). Six workflow tests that failed in installed projects now pass, and Orca's `collectReport` accepts a plain-object
+payload. The planned copier of project relations and rules into the preflight fixture was replaced after two audit cycles: the fixture copies only
+files in the shipped list. See [[the-2-65-1-fix-tests-installed-projects-by-the-shipped-list]] and
+[[an-install-fixture-copies-the-shipped-list-not-the-host-tree]]. Open work is in `pitches/_followups.md`.
+
+## 07-archify-local-library — shipped 2026-12-08
+
+Shipped as 2.66.0 (2026-12-08). Project-scope `add-skill` writes append the missing `.gitignore` rules for `.project/skills/packages/` and each
+installed skill's wrapper folders in the same transaction, with `--expect-gitignore` guarding edits between preview and apply; the doctor fails
+when a rule is missing. The audit also hardened the shared skill transaction every `add-skill` write uses. See
+[[add-skill-git-ignores-installed-skill-packages]], [[a-literal-gitignore-check-must-follow-gits-line-rules]],
+[[a-writer-reinspects-the-target-at-the-publish-step]] and [[zsh-does-not-split-a-command-held-in-a-variable]]. Open work is in
+`pitches/_followups.md`.
+
+## 09a-mcp-access-check — shipped 2026-12-08
+
+Shipped as 2.67.0 (2026-12-08), the read-only first part of the MCP work. A project lists its expected MCP servers; `mcp.mts list` shows offline
+which vendor configs declare them, `mcp.mts check` asks each vendor CLI and saves one state per server and vendor in a Git-ignored
+`access.json`, and the doctor's offline check warns when results are missing or stale. Doubtful answers are `unknown` and never grant access;
+`claude mcp list` is kept with a warning. See [[the-mcp-access-check-reads-vendors-and-never-grants-on-doubt]] and
+[[a-vendor-status-command-is-not-a-read-only-probe]]. Open work is in `pitches/_followups.md`; 09b and 10 carry the rest.
+
+## 10-mcp-aware-routing — shipped 2026-12-09
+
+Shipped as 2.73.0 (2026-12-08). A plan scope may declare `needs: mcp:<id>, ...`; Orca dispatch then sends it only to a vendor with
+proven access to every needed server (ids in the toon, fresh `access.json`, a `connected` row). When no worker qualifies and the
+coordinator does, a coordinator attempt is recorded in the ledger; otherwise dispatch stops with the fix ids, and a `needs` scope never
+ends in route `normal`. A worker's exact `mcp-unavailable` report excludes that vendor for those servers until a newer full `check`.
+The worker proof table ships empty because the worker-environment spike could not run, so today every MCP scope runs on the
+coordinator or stops. See [[mcp-routing-sends-a-needs-scope-only-to-proven-access]] and
+[[two-ownership-predicates-let-a-finished-attempt-reopen-a-gated-task]]. Open work is in `pitches/_followups.md`.
+
+## 09b-manage-mcp — shipped 2026-12-09
+
+Shipped 2026-12-08 in five tracks (2.68.0–2.72.0). The MCP servers a machine expects live under `integrations.mcp` in
+`ai-workflow.toon`, and that list is the control for every vendor: `sync` previews and, with an approved digest, adopts
+hand-added servers and removes the entries the workflow owns whose line was deleted (ownership ledger, intent-only journal,
+`recover`); `find`, `inspect` and `install` add pinned servers from the official MCP registry; `connect` shows how to fix one that
+is not connected; `/manage-mcp` walks all of it with approval before every write. See
+[[the-toon-mcp-list-is-the-control-for-every-vendor]], [[a-machine-local-ownership-file-proves-its-writer-by-mode]],
+[[a-project-config-can-be-the-user-config-when-the-project-is-home]],
+[[a-pinned-package-is-only-pinned-if-its-environment-cannot-redirect-it]] and
+[[read-names-from-a-validated-structure-never-from-a-line-scan]]. Open work is in `pitches/_followups.md`.
+
+## fix-mcp-data-gitignore — shipped 2026-12-09
+
+Shipped as 2.73.1 (2026-12-09). Installed projects could commit `.project/mcp/access.json`, `managed.json` and `journal.json`,
+because they were ignored only in the bundle's own `.gitignore` and `bundle-sync` never edits a project's. The doctor check
+`.gitignore (MCP data)` now fails until each file has a literal ignore rule with no later negation that could re-include it; the
+matcher is linear and was compared with `git check-ignore` (0 false passes). See
+[[local-data-ignored-only-in-the-bundle-reaches-git-in-installed-projects]] and [[local-eval-data-is-gitignored]].
+
+## 03-knowledge-distill — shipped 2026-12-09
+
+Passed and never built (2026-11-25 to 2026-11-27); no version. Condensing knowledge entries without loss shortened a batch only 26% and
+raised loaded words 17%, and a complete block ledger still let a qualification drop that only an independent check caught. On the owner's
+real `/shape` gate questions the ranked query surfaced 4 of 9 needed cards: the gap is finding cards, not words. See
+[[knowledge-distill-passed-condensing-loads-more-and-finding-cards-is-the-gap]] and [[default-graphify-query-can-hide-knowledge-entries]].
+
+## fix-graph-query-hides-knowledge — shipped 2026-12-09
+
+Closed as superseded on 2026-12-08, never built: its planned fix shipped in 2.59.2 as `fix-graphify-knowledge-query`. Its 17-question
+measurement (9 of 17 targets before the fix; 13 of 17 in the first five after it) is kept in
+[[default-graphify-query-can-hide-knowledge-entries]], and the question set stays a dev set in the knowledge-query-recall dataset.

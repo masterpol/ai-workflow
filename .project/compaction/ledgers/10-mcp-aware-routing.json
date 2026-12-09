@@ -1,0 +1,174 @@
+{
+  "schemaVersion": 2,
+  "slug": "10-mcp-aware-routing",
+  "sections": [
+    {
+      "source": "SHIPPED.md#summary",
+      "class": "behavior",
+      "disposition": "extracted",
+      "destination": ".project/knowledge/decisions/mcp-routing-sends-a-needs-scope-only-to-proven-access.md",
+      "helps": "What needs-based MCP routing does in 2.73.0 and why workers never qualify yet.",
+      "bodyHash": "sha256:5cc9fe7182bdcee7f37ce183a46c078141f0407388d48640b7ab6c5dbc132054"
+    },
+    {
+      "source": "SHIPPED.md#reconciliation",
+      "class": "decision",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/mcp-routing-sends-a-needs-scope-only-to-proven-access.md",
+      "helps": "Planned versus shipped per scope, owner decisions D1-D5 and audit hardening.",
+      "bodyHash": "sha256:ac0a8027dbefd19648e8acd1b44e196af4525a79102b257eb9975caf9a1a3bcb"
+    },
+    {
+      "source": "SHIPPED.md#rabbit-holes",
+      "class": "decision",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/mcp-routing-sends-a-needs-scope-only-to-proven-access.md",
+      "helps": "How worker environment, rotation, ownership and stale rows were answered.",
+      "bodyHash": "sha256:25ad041b0af6ad4107a7a8de0ff0ba7398981341bb997668889e08cd4fa617b2"
+    },
+    {
+      "source": "SHIPPED.md#evidence",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/runs/2026-12-08-10-mcp-aware-routing.md",
+      "helps": "Final verify counts and validator results in the ship-time log.",
+      "bodyHash": "sha256:e94adfb3bdad71f4aab889233ad322ea6b963bfae98cfb417cd583dc58eca37d"
+    },
+    {
+      "source": "SHIPPED.md#limits",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/mcp-routing-sends-a-needs-scope-only-to-proven-access.md",
+      "helps": "No live dispatch, unreviewed fixes, home proof by name, size exception.",
+      "bodyHash": "sha256:1e840e790939a854a31adbfa96c02fd0b3c5d838ee7061ea4d9e7f9e9553f4d1"
+    },
+    {
+      "source": "SHIPPED.md#followups",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/mcp-routing-sends-a-needs-scope-only-to-proven-access.md",
+      "helps": "Spike from an Orca terminal, Codex probe research, dispatchCore split.",
+      "bodyHash": "sha256:1eb7e0dfbea09f417731ee1a0812d307bd37451d5ad56c8f3071b865bcde9e19"
+    },
+    {
+      "source": "pitch.md#no-gos",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/mcp-routing-sends-a-needs-scope-only-to-proven-access.md",
+      "helps": "No config edits, needs declared not inferred, load balancing unchanged.",
+      "bodyHash": "sha256:d5c72d2b2dc29e2881b1605e4432821ee0813e4bc6dcfdd9cd6f53500123277d"
+    },
+    {
+      "source": "pitch.md#rabbit-holes",
+      "class": "decision",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/mcp-routing-sends-a-needs-scope-only-to-proven-access.md",
+      "helps": "Critique findings S/H/A/X and how each was carried into the rule.",
+      "bodyHash": "sha256:ad94908303761544b95e4952c6e224a99156c10789eb34a027b525ddee3ff1d9"
+    },
+    {
+      "source": "deviations.md#s0-2026-12-08-coordinator",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/mcp-routing-sends-a-needs-scope-only-to-proven-access.md",
+      "helps": "Why the worker spike could not run and what enables Claude workers.",
+      "bodyHash": "sha256:23ddb589fb15bf791c8e67f33b06f72b3b0098d87f3dd68831bd7b43315d00bd"
+    },
+    {
+      "source": "deviations.md#s2-2026-12-08-native-subagent",
+      "class": "decision",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/mcp-routing-sends-a-needs-scope-only-to-proven-access.md",
+      "helps": "mcpUnavailable valid on settled; ledger ownership predicates; claim-time exclusion.",
+      "bodyHash": "sha256:084c360df77cfdd65ed62da36ad6e8d75f754a663713f6bf8f4d2f2895f6e08d"
+    },
+    {
+      "source": "deviations.md#s1-2026-12-08-native-subagent",
+      "class": "decision",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/mcp-routing-sends-a-needs-scope-only-to-proven-access.md",
+      "helps": "mcp-needs-invalid, frozen empty proof table, future checkedAt is stale.",
+      "bodyHash": "sha256:a34f4a71a7d6f9255c17aced0b6d7288d21c3641e356ca6f6be9784071f11286"
+    },
+    {
+      "source": "deviations.md#s3-2026-12-08-native-subagent",
+      "class": "behavior",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/mcp-routing-sends-a-needs-scope-only-to-proven-access.md",
+      "helps": "A needs dispatch never ends normal; coordinator attempt takes no worker slot.",
+      "bodyHash": "sha256:23b2599e4eb34fe904b82892f4f5d6f5994ad01ad4f574193b5d0af97ec6666b"
+    },
+    {
+      "source": "deviations.md#audit-cycle-1-fixes-2026-12-08-native-subagent",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/two-ownership-predicates-let-a-finished-attempt-reopen-a-gated-task.md",
+      "helps": "Why only ownsTask may own a gated task; settled coordinator attempt ends it.",
+      "bodyHash": "sha256:37ab3dd2e8e6d012e684c76566f88d4882f81ee9d9c29c292654f3931286211a"
+    }
+  ],
+  "otherFiles": [
+    {
+      "path": "SHIPPED.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/mcp-routing-sends-a-needs-scope-only-to-proven-access.md",
+      "helps": "Release title and section text.",
+      "hash": "sha256:e1d05901e524b2164231ca846c85459d9de7cf07f44a704628cd7ad41b412b72"
+    },
+    {
+      "path": "deviations.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/mcp-routing-sends-a-needs-scope-only-to-proven-access.md",
+      "helps": "Scope deviations and the size exception.",
+      "hash": "sha256:2491db0dea4e89cbddf68a8849fe8b71e9505fed9d9a6fcf3761817ec58da6c3"
+    },
+    {
+      "path": "pitch.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/mcp-routing-sends-a-needs-scope-only-to-proven-access.md",
+      "helps": "Problem, breadboard, critique table and bet decision.",
+      "hash": "sha256:4687cd622cde9141e26f9dade40ff512d4cf7439d32654bd43d6bf75e048dc11"
+    },
+    {
+      "path": "plan.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/mcp-routing-sends-a-needs-scope-only-to-proven-access.md",
+      "helps": "Code facts, the ten-step routing rule and the D1-D5 options.",
+      "hash": "sha256:e969ccce5a1b3196b3c615937108f98b6b8dcedf919043dadcce8571302251de"
+    },
+    {
+      "path": "hill.md",
+      "disposition": "merged",
+      "destination": ".project/runs/2026-12-08-10-mcp-aware-routing.md",
+      "helps": "Final hill positions in the ship-time log.",
+      "hash": "sha256:6f795452f72d42ef4275358a3a938fba54b26a28e8b99387102ffcb8ed4aa45c"
+    },
+    {
+      "path": "audit.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/two-ownership-predicates-let-a-finished-attempt-reopen-a-gated-task.md",
+      "helps": "Cycle-1 findings M1/S1-S6 and their fixes.",
+      "hash": "sha256:030394284d4bd143af4285f200ae62c8e8361a75bacf09f976411110978cb6ce"
+    },
+    {
+      "path": "critique-reports/",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/mcp-routing-sends-a-needs-scope-only-to-proven-access.md",
+      "helps": "Skeptic, historian, appetite and cross-pitch findings, carried into the rule.",
+      "hash": "sha256:57e981c83e87619b78dcad1bc8c0651408b1f49a6a3d403d20e7c1f59bab3895",
+      "count": 4
+    },
+    {
+      "path": "audit-reports/",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/two-ownership-predicates-let-a-finished-attempt-reopen-a-gated-task.md",
+      "helps": "Reviewer reports behind the ownership issue and the audit fixes.",
+      "hash": "sha256:3576b7c4ead7a0e21f10790611eb64377878cc7f51a227dfece2b206bbbac2a0",
+      "count": 3
+    }
+  ],
+  "coverage": 1,
+  "gaps": [],
+  "acceptedGaps": [],
+  "committedAt": "2026-12-09T00:53:23.096Z"
+}

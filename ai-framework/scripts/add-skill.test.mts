@@ -26,6 +26,8 @@ const { discoverVendors, adapters } = skillVendors;
 const { context, digest, json, snapshot, readRegistry, transact, recover, resolveFile } = skillRegistry as RegistryApi;
 
 const ID = "example/repository/sample";
+const IGNORE_RULES = [".project/skills/packages/", ".agents/skills/sample/", ".claude/skills/sample/", ".cursor/skills/sample/", ".opencode/skills/sample/"];
+const IGNORE_HEADER = "# Installed skills (add-skill): local instance data, never commit";
 
 test("rejects oversized and FIFO transaction locks without blocking", (t: TestContext) => {
   const { root, ctx } = fixture(t);
@@ -171,6 +173,10 @@ test("installs one verified skill and all resources for every project vendor", (
   assert.equal(entry.source.revision, revision);
   assert.equal(entry.license.status, "present");
   assert.equal(entry.runtime.status, "unverified");
+  assert.equal(Object.hasOwn(entry.owned, ".gitignore"), false);
+  assert.deepEqual(result.gitignore, IGNORE_RULES);
+  assert.equal(fs.readFileSync(path.join(root, ".gitignore"), "utf8"), `${[IGNORE_HEADER, ...IGNORE_RULES].join("\n")}\n`);
+  assert.equal(fs.statSync(path.join(root, ".gitignore")).mode & 0o777, 0o644);
   assert.match(fs.readFileSync(path.join(root, entry.packagePath, "references/guide.md"), "utf8"), /Never drop units/);
   assert.equal(fs.statSync(path.join(root, entry.packagePath, "scripts/check.sh")).mode & 0o777, 0o755);
   for (const target of Object.values(entry.adapters)) {
@@ -181,13 +187,107 @@ test("installs one verified skill and all resources for every project vendor", (
   }
   const before = files(root);
   assert.deepEqual(run(options).changed, []);
+  assert.deepEqual(run({ ...options, action: "update" }).gitignore, []);
   assert.deepEqual(files(root), before);
+});
+
+test("appends only missing rules and preserves original gitignore bytes and mode", (t: TestContext) => {
+  const { options, root } = fixture(t);
+  const file = path.join(root, ".gitignore");
+  const prefix = Buffer.concat([Buffer.from("# local "), Buffer.from([0xff]), Buffer.from("\r\nprivate/\r\n/.project/skills/packages")]);
+  write(root, ".gitignore", prefix);
+  fs.chmodSync(file, 0o640);
+  const missing = IGNORE_RULES.slice(1);
+  const preview = run({ ...options, apply: false });
+  assert.deepEqual(preview.gitignore, missing);
+  assert.deepEqual(Buffer.from(fs.readBytesSync(file)), prefix);
+  const applied = run(options);
+  assert.deepEqual(applied.gitignore, missing);
+  assert.equal((applied.changed as string[]).filter((target) => target === ".gitignore").length, 1);
+  assert.deepEqual(Buffer.from(fs.readBytesSync(file)), Buffer.concat([prefix, Buffer.from(`\n${[IGNORE_HEADER, ...missing].join("\n")}\n`)]));
+  assert.equal(fs.statSync(file).mode & 0o777, 0o640);
+});
+
+test("refuses a gitignore edit between CLI preview and guarded apply", (t: TestContext) => {
+  const { options, root } = fixture(t);
+  const args = ["install", ID, "--root", root, "--repo", options.repo, "--scope", "project", "--phases", options.phases];
+  const preview = cli(args) as { gitignoreHash: string };
+  assert.equal(preview.gitignoreHash, "absent");
+  write(root, ".gitignore", "edited after preview\n");
+  const before = files(root);
+  assert.throws(() => cli([...args, "--apply", "--expect-gitignore", preview.gitignoreHash]), /Concurrent edit since preview: \.gitignore/);
+  assert.deepEqual(files(root), before);
+  const fresh = cli(args) as { gitignoreHash: string };
+  assert.equal(fresh.gitignoreHash, digest(Buffer.from("edited after preview\n")));
+  cli([...args, "--apply", "--expect-gitignore", fresh.gitignoreHash]);
+  assert.equal(fs.readFileSync(path.join(root, ".gitignore"), "utf8"), `edited after preview\n${[IGNORE_HEADER, ...IGNORE_RULES].join("\n")}\n`);
+});
+
+test("refuses a gitignore edit between apply planning and the transaction hash check", (t: TestContext) => {
+  const { options, root, ctx } = fixture(t);
+  write(root, ".gitignore", "local/\n");
+  assert.deepEqual(run({ ...options, apply: false }).gitignore, IGNORE_RULES);
+  const deps = createNodeDeps();
+  const readBytes = deps.fs.readBytesSync;
+  const ignoreFile = path.join(ctx.roots.target, ".gitignore");
+  t.mock.method(deps.fs, "readBytesSync", (file: string) => {
+    const bytes = readBytes(file);
+    if (file === ignoreFile) write(root, ".gitignore", "concurrent edit\n");
+    return bytes;
+  });
+  assert.throws(() => run(options, deps), /Concurrent edit or ownership conflict: \.gitignore/);
+  assert.deepEqual(files(root), { ".gitignore": "concurrent edit\n" });
+});
+
+test("a guarded apply with nothing to append still refuses a gitignore edit made after planning", (t: TestContext) => {
+  const { options, root, ctx } = fixture(t);
+  const covered = `${IGNORE_RULES.join("\n")}\n`;
+  write(root, ".gitignore", covered);
+  const preview = run({ ...options, apply: false });
+  assert.deepEqual(preview.gitignore, []);
+  const deps = createNodeDeps();
+  const readBytes = deps.fs.readBytesSync;
+  const ignoreFile = path.join(ctx.roots.target, ".gitignore");
+  let edited = false;
+  t.mock.method(deps.fs, "readBytesSync", (file: string) => {
+    const bytes = readBytes(file);
+    if (file === ignoreFile && !edited) { edited = true; write(root, ".gitignore", "concurrent edit\n"); }
+    return bytes;
+  });
+  assert.throws(() => run({ ...options, expectGitignore: preview.gitignoreHash as string }, deps), /Concurrent edit or ownership conflict: \.gitignore/);
+  assert.deepEqual(files(root), { ".gitignore": "concurrent edit\n" });
+});
+
+test("remove never writes gitignore, even when it is missing", (t: TestContext) => {
+  const { options, root } = fixture(t);
+  run(options);
+  fs.unlinkSync(path.join(root, ".gitignore"));
+  run({ ...options, action: "remove" });
+  assert.equal(fs.existsSync(path.join(root, ".gitignore")), false);
+});
+
+test("rejects symlinked and non-regular gitignore paths", (t: TestContext) => {
+  const { options, root, home } = fixture(t);
+  const file = path.join(root, ".gitignore");
+  const outside = path.join(home, "ignore");
+  write(home, "ignore", "outside\n");
+  fs.symlinkSync(outside, file);
+  assert.throws(() => run({ ...options, apply: false }), /Symlink destination forbidden: \.gitignore/);
+  assert.throws(() => run(options), /Symlink destination forbidden: \.gitignore/);
+  assert.equal(fs.readFileSync(outside, "utf8"), "outside\n");
+  assert.equal(fs.readlinkSync(file), outside);
+  fs.unlinkSync(file);
+  fs.mkdirSync(file);
+  assert.throws(() => run(options), /Destination is not a file: \.gitignore/);
+  assert.deepEqual(fs.readdirSync(file), []);
 });
 
 test("previews without any writes and requires explicit choices", (t: TestContext) => {
   const { options, root } = fixture(t);
   const before = files(root);
-  assert.equal(run({ ...options, apply: false }).applied, false);
+  const preview = run({ ...options, apply: false });
+  assert.equal(preview.applied, false);
+  assert.deepEqual(preview.gitignore, IGNORE_RULES);
   assert.deepEqual(files(root), before);
   assert.throws(() => run({ ...options, scope: undefined }), /Choose --scope/);
   assert.throws(() => run({ ...options, phases: undefined }), /Choose --phases/);
@@ -285,7 +385,11 @@ test("tracks and preserves local edits during update, disable and removal", (t: 
 test("updates pinned resources and toggles activation before removing owned files", (t: TestContext) => {
   const { options, repo, root, ctx } = fixture(t);
   run(options);
+  const ignoreFile = path.join(root, ".gitignore");
+  const ignore = fs.readFileSync(ignoreFile);
+  fs.unlinkSync(ignoreFile);
   run({ ...options, action: "disable" });
+  assert.deepEqual(fs.readFileSync(ignoreFile), ignore);
   assert.equal(run({ ...options, action: "list" }).skills[0].enabled, false);
   assert.match(fs.readFileSync(path.join(root, ".claude/skills/sample/SKILL.md"), "utf8"), /disabled/);
   write(repo, "skills/sample/references/guide.md", "New guidance\n");
@@ -295,11 +399,14 @@ test("updates pinned resources and toggles activation before removing owned file
   assert.deepEqual(files(root), before);
   run({ ...options, action: "update" });
   assert.equal(readRegistry(ctx).registry.skills[ID].enabled, false);
+  fs.unlinkSync(ignoreFile);
   run({ ...options, action: "enable" });
+  assert.deepEqual(fs.readFileSync(ignoreFile), ignore);
   assert.equal(readRegistry(ctx).registry.skills[ID].enabled, true);
   write(root, "unrelated.md", "Keep");
   const owned = Object.keys(readRegistry(ctx).registry.skills[ID].owned);
   run({ ...options, action: "remove" });
+  assert.deepEqual(fs.readFileSync(ignoreFile), ignore);
   assert.equal(run({ ...options, action: "list" }).skills.length, 0);
   for (const file of owned) assert.equal(fs.existsSync(path.join(root, file)), false);
   assert.equal(fs.readFileSync(path.join(root, "unrelated.md"), "utf8"), "Keep");
@@ -340,7 +447,9 @@ test("installs global scope only at an explicit location and links the project",
   assert.throws(() => context(root, "project", home), /must equal/);
   assert.throws(() => context(root, "global", root), /separate/);
   const global = { ...options, scope: "global", location: home };
-  run(global);
+  write(root, ".gitignore", "local/\n");
+  assert.deepEqual(run(global).gitignore, []);
+  assert.equal(fs.readFileSync(path.join(root, ".gitignore"), "utf8"), "local/\n");
   assert.equal(run({ ...global, action: "list" }).skills.length, 1);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root, ".project/skills/global.json"))).locations, [fs.realpathSync(home)]);
   assert.ok(fs.existsSync(path.join(home, ".config/opencode/skills/sample/SKILL.md")));

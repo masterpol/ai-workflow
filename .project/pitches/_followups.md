@@ -736,7 +736,7 @@ Moved to the `01-review-bench-hardening` pitch, shipped and compacted ([record](
 
 - **A default `graphify query` can return no knowledge** (high, observed): for two of three realistic questions, none of the 55 nodes shown at the default budget was a knowledge entry (617 and 402 found; 7 and 3 knowledge entries appeared at `--budget 60000`). The shape, search and fix gates query this way. Rank knowledge first, filter to knowledge nodes, or tell the gates to raise the budget; measure on more questions first.
   Closed in v2.59.2 by [fix-graphify-knowledge-query](../records/shipped/fix-graphify-knowledge-query.md). Both previously empty queries now emit five knowledge paths at the default budget.
-- **Cooldown rule destination** (observed): `/cooldown` names `ai-framework/rules/` for promotions. Shape a small change to route project-specific lessons to `.project/rules/` and reusable bundle lessons to `ai-framework/rules/`. See [the knowledge distill pitch](03-knowledge-distill/pitch.md).
+- **Cooldown rule destination** (observed): `/cooldown` names `ai-framework/rules/` for promotions. Shape a small change to route project-specific lessons to `.project/rules/` and reusable bundle lessons to `ai-framework/rules/`. See [the knowledge distill decision](../knowledge/decisions/knowledge-distill-passed-condensing-loads-more-and-finding-cards-is-the-gap.md) (pitch archived at `compaction/archives/03-knowledge-distill-2026-12-09T01-48-36-172Z/`).
 
 ## From greenfield-kickoff part A build (2026-11-27)
 
@@ -756,7 +756,7 @@ Moved to the `01-review-bench-hardening` pitch, shipped and compacted ([record](
 
 ## From knowledge-distill re-shape (2026-11-27)
 
-- **Ranked knowledge query misses cited cards** (high, observed): on five `/shape` gate questions from pitches 01, 02, 04, 06 and 07, `graphify.mts query` ranked 4 of the 9 cards those pitches cited into its top five, and none for the 04, 06 and 07 questions. Candidate `/shape-lite` fix; use [the gate questions](03-knowledge-distill/pilot/gate-questions.json) as a test set with fresh held-out questions, and report recall separately from words loaded. See [the gate comparison](03-knowledge-distill/pilot/gate-comparison.md). The untracked `fix-graph-query-hides-knowledge/` folder may be a start on this; owner to confirm.
+- **Ranked knowledge query misses cited cards** (high, observed): on five `/shape` gate questions from pitches 01, 02, 04, 06 and 07, `graphify.mts query` ranked 4 of the 9 cards those pitches cited into its top five, and none for the 04, 06 and 07 questions. Candidate `/shape-lite` fix; use [the gate questions](../compaction/archives/03-knowledge-distill-2026-12-09T01-48-36-172Z/files/pilot/gate-questions.json) as a test set with fresh held-out questions, and report recall separately from words loaded. See [the gate comparison](../compaction/archives/03-knowledge-distill-2026-12-09T01-48-36-172Z/files/pilot/gate-comparison.md). `fix-graph-query-hides-knowledge` was closed as superseded and archived (`compaction/archives/fix-graph-query-hides-knowledge-2026-12-09T01-48-36-862Z/`).
 
 ## From fix-graphify-knowledge-query (2026-11-26)
 
@@ -805,7 +805,7 @@ Moved to the `01-review-bench-hardening` pitch, shipped and compacted ([record](
 
 - **Shape better knowledge search** (medium; the study's rule says shape, not build): compare several short searches, following `related` links, and ranking changes. The study's eight tasks are tuning data only; fix a new independent test first, with raw outputs and tool and note hashes kept. See `knowledge/decisions/judge-knowledge-search-changes-on-blind-tasks-not-citations.md` (method, and how to restore the study data).
 - **Study tooling limits** (low): the script does not enforce the whole freeze and would pass with a missing second-judge file.
-- **`fix-graph-query-hides-knowledge`** (housekeeping): its main fix shipped in 2.59.2; the folder is still unfinished and untouched.
+- ~~**`fix-graph-query-hides-knowledge`** (housekeeping): its main fix shipped in 2.59.2; the folder is still unfinished and untouched.~~ (closed as superseded 2026-12-08; see the closing note in its `log.md`. Remeasured: 13 of 17 targets in the first five, none without knowledge.)
 
 ## For /cooldown: sync and doctor on untrusted projects (2026-11-28, owner's follow-up)
 
@@ -852,3 +852,131 @@ nothing from outside it. Detail: critique reports in the recovery archive of `fi
 - **Object payload from direct callers** (low): getters and `toJSON` run before validation; command input is parsed JSON.
 - **Orca 1.4.253** (unverified): confirm in the reporting project that the object form now completes. Its phrase and worker-list differences were not changed here.
 - **Source-only skips** (low): they depend on the bundle's `SETUP.md` title; without it they skip, while `setup-validator` and the doctor fail.
+
+## From the 09-mcp-registry critique (2026-12-07)
+
+- **Orca ledger slots** (resolved by owner approval): `attempt:link-aud-code-1`, `attempt:wt-aud-code-1` and
+  `attempt:mcp-crit-skeptic-1` were moved unchanged to `.project/metrics/orca-ledger-archive-20261207/` after Orca showed each
+  worker exited and released. `attempt:mcp-crit-knowledge-historian-1` (same cause) was archived the same way after approval.
+- **Collect refuses a `.project` report path, again** (medium): the coordinator repeated the known issue
+  `orca-collect-refuses-a-path-that-dispatch-authorized` for two critique reviewers. Dispatch should refuse a `.project` path in
+  `authorizedPaths`, or the critique and audit playbooks should name a report location outside `.project`.
+- **OpenCode restart replays an old report** (medium, observed once): after a new OpenCode worker's session continued from a restart,
+  its terminal sent the `worker_done` of a released dispatch from an earlier Run (`ctx_ae6f5421db51`) twice. Orca refused both as
+  `worker_identity_changed`, which was correct; the new worker then finished its own task normally.
+
+## From the 07-archify-local-library audit (2026-12-08)
+
+Pre-existing in shared code that pitch 07 calls; reviewers rated them must-fix, deferred by the owner's choice at the audit gate.
+Reports: `.project/pitches/07-archify-local-library/audit-reports/`.
+
+- **Unbounded skill reads** (medium): `snapshot` in `ai-framework/scripts/skill-registry.mts` and `discoverVendors` read by path with no
+  byte cap or descriptor identity check; the doctor's eval-data check reads `.gitignore` directly. Route them through one capped,
+  no-follow reader that tells refusal from absence (security §9).
+- **Preview runs project code** (medium): `add-skill` install and update can run the target checkout's Prettier and its JavaScript
+  config during preview (documented in `skills.md`). Gate it on explicit trust or use a bundle-owned formatter and config.
+- **Raw error text** (low): `add-skill` CLI and the external-skill doctor report print raw parser and file-system messages, which can
+  hold absolute paths or JSON fragments. Map them to stable codes and relative labels.
+- **Recovery is not inode-aware** (low): `recover` restores by content hash and mode, not by the identity of the file it published.
+- **Transaction leftovers after audit cycle 2** (low): one system call remains between the last check and the rename (no portable
+  compare-and-swap); where hard links are unsupported, a new file is published by rename after one more check; a crash can leave a
+  `*.skill-*` temporary file, which recovery does not record or remove; if the trimmed journal cannot be written after a refusal,
+  `recover` refuses on the untouched file until it is resolved by hand.
+- **Transaction leftovers after audit cycle 3** (low to medium): a failed lock write or sync leaves `lock.json` behind (`acquire`
+  returns its release only after the I/O); the first journal write sits outside the rollback handler; a journal write that publishes
+  and then fails cleanup before `inFlight` is set leaves a journal that `recover` refuses; a failed descriptor close can replace an
+  earlier write error; the staged file is published and cleaned up by path, not by the inode `wx` created; `recover` validates
+  `created` only after restoring; a same-bytes inode swap passes the hash-and-mode check. Untested guards: `inFlight = -1` after a
+  write, the failed-trim `AggregateError`, the fallback recheck, cleanup error precedence, `!mutated` marking, the ancestor identity
+  check, the pre-commit verification, the recovery skip of files already at their before state. `writeAtomic` (about 60 lines)
+  and `transact` (about 60 lines) should be split. Reports: `.project/pitches/07-archify-local-library/audit-reports/cycle-3/`.
+
+## From the 09a-mcp-access-check audit (2026-12-08)
+
+- `mcp.mts` unlisted-server scan is quadratic in names per config; index names once and bound the report.
+- `parseCodexList` returns arbitrary `name`, `auth_status` and `transport.type` strings; filter at intake.
+- `vendorOnly` counts only invalid-named connected servers; align the contract wording or count valid unregistered ones too.
+- Nits: unused `deps` in `scanLocation`; no test asserts the `.project/mcp/access.json` ignore rule; SETUP.md's minimum rule list omits it.
+- `claude mcp list` may rewrite Claude's user config and start approved servers (owner kept it with a warning); pitch 10 may want a
+  read-only alternative if Claude offers one.
+- (cycle 2) `writeAccessJson` replaces any regular file at `.project/mcp/access.json`; an ownership marker (schemaVersion check)
+  before replacing would protect a hand-placed file.
+- (cycle 2) `vendorsFromConfig` detection still follows project paths with `existsSync` (pre-existing skill discovery).
+- (cycle 2) The TOML scanner rejects a legal multiline string closed with four or five quotes (fails safe as unreadable).
+- (cycle 2) Untested: OSC and 8-bit CSI branches of `TERMINAL_CONTROL`, the 64-entry PATH cap, over-long discovered vendor ids.
+- (cycle 3) `writeAccessJson` could return the published device and inode; no caller needs it yet.
+- (cycle 3) The cycle-3 fixes (temp and destination version checks, root pin, TOML value validation) were not independently reviewed.
+
+## MCP ids that read as TOON literals are refused late
+
+Found 2026-12-08 in the `09b-manage-mcp` track A1 audit, cycle 1 (security-reviewer nit, deferred). Vendor ids such as `null`,
+`true` and `123` pass `parseLegacyRegistry` and `validateMcp`, but `mcpBlockLines` writes them as bare TOON scalars that read
+back as another type. The writer's candidate check refuses the write (`CONFIG-MCP-WRITE-CANDIDATE-INVALID`), so nothing is
+corrupted, but the code does not name the cause. Candidate fix: refuse literal-looking ids in the shared grammar, or quote them
+when rendering. Record: `compaction/archives/09b-manage-mcp-2026-12-09T01-20-11-511Z/files/audit-a1.md`.
+
+## Recovery refuses a journal written at another project path
+
+Found 2026-12-08 during the batch `/pitch-compress` run (owner approved this entry). A `commit-ledger` run in a cloud session
+was interrupted after it published the ledger but before it could delete `.project/compaction/transaction.json` (the mount
+blocked the unlink). The journal records its roots as absolute paths (`/sessions/.../mnt/ai-workflow-portable`), so
+`pitch-archive.mts recover --apply` on the owner's Mac refused it ("Invalid recovery journal or changed transaction roots"),
+even though the file on disk matched the journal's `after` state byte for byte. The journal was moved by hand to
+`.project/compaction/_stuck-journal-2026-12-08/` to unblock the run. Candidate fix (in `skill-registry.mts` `recoverJournal`, shared with
+`add-skill`): store roots relative to the project, or accept a changed root when it is the same project and every operation's
+current file matches its `before` or `after` snapshot, and say which root was remapped. Test: a journal written under one root,
+recovered under another.
+
+## From the 09b-manage-mcp track A2a audit (2026-12-08)
+
+- `unsupportedVendors` has its own digest term that no test isolates (it is derived from the toon and discovery, already in the
+  digest); a vendor discovered in the project without an adapter would show it. Low.
+- Ledger owner (uid) check at read needs a runtime uid accessor (`ProcDeps` has none); the 0600 mode check covers committed ledgers.
+- Survivors that are defensive or race-only: `writeMcpDataFile` size check and post-publish identity check, `isOwned` read status;
+  `mcp-sync.mts` realpath fallback and the shared-note quiet-row filter are untested. Nested-array key order in JSON fingerprints
+  fails safe as `changed`.
+
+## From the 09b-manage-mcp track A2b audit (2026-12-08)
+
+- `sync --apply` count threshold counts every ledger record, other homes included; consider counting only reachable records. Low.
+- Survivors that are race-only or equivalent: `isPrivateFile` catch, the two-location `config` compare in `settle`, reading the
+  journal only when removals exist (a corrupt journal does not block adopt-only runs).
+- Run the real Claude CLI once to confirm the local-scope project key (realpath vs Git root) matches `projectKey`.
+- `applySync` (~77 lines) and `removeJsonEntry` (~58) could be split if they grow.
+
+## From the 09b-manage-mcp track B1 audit (2026-12-08)
+
+- `install` accepts remote URLs to loopback, link-local or IP-literal hosts; consider refusing or flagging them in the preview.
+- Check the registry response content type (today the JSON parse and shape checks refuse anything else). Low.
+- Confirm Cursor's environment reference syntax, then allow references for Cursor.
+- Codex: `env_vars` and `env_http_headers` cannot be set through `codex mcp add`; a guarded TOML adder would allow env references.
+- `rootOf` in `mcp-json-entry.mts` duplicates `resolveLocation` in `mcp-vendors.mts`; export one.
+- Three test doubles build `net` with only `tryListen` (token-consumption, metrics-lock).
+
+## From the 09b-manage-mcp track B2 audit (2026-12-08)
+
+- Import cycle `mcp.mts` <-> `mcp-connect.mts` (safe today, no top-level use): move `VENDOR_ID`, `ACCESS_PATH`,
+  `MAX_ACCESS_BYTES`, `CLAUDE_PROBE_WARNING` to a leaf module.
+- `connect` and `check --vendor` overwrite a refused or invalid previous `access.json` with a fresh one; consider refusing the
+  write instead (derived data, low).
+- Codex names: a real TOML value parser would let malformed files keep their valid names instead of dropping all of them.
+
+## From 10-mcp-aware-routing (2026-12-08)
+
+- Run S0 from a live Orca terminal: one read-only Claude worker dispatch reporting cwd and toplevel, home variable names,
+  `.mcp.json` presence and whether a user-scope and a project-scope server's tools are in its own tool list; then add the Claude
+  entry to `WORKER_ACCESS_PROOF` citing the spike's recorded evidence. Until then MCP scopes never go to workers.
+- D1-C: research a Codex command that proves a live MCP connection (none found in 09a); OpenCode likewise.
+- Split `dispatchCore` (~228 lines) when the dispatch core next changes (cohesive-module exception recorded in deviations.md).
+- Exclusion compares the claim time with `checkedAt`; a stored failure time would close the window.
+- Coordinator home proof stores the variable name only; a later `access.json` schema could store a digest of the home path.
+
+## From the fix-mcp-data-gitignore audit (2026-12-09)
+
+- `missingSkillIgnoreRules` (`ai-framework/scripts/skill-vendors.mts`) uses the same quadratic trailing-space regex on an
+  unbounded `.gitignore` read and does not consider later negations; share the linear, negation-aware line reader with
+  `missingFileIgnoreRules` in `workflow-doctor.mts`.
+- Two reviewers cited the planted defect at the wrong line (25 instead of 44) in the same audit; tune the reviewer prompt at `/cooldown`.
+- `orca-dispatch.test.mts` "concurrent coordinators cannot double-own a task or exceed the worker cap" failed once in a full-suite run
+  (2026-12-09, after archive-only changes) and passed 3 of 3 reruns of its file; likely timing under full-suite load. Same shape as the
+  unidentified one-off failure recorded in pitch 10's deviations.

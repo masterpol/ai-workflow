@@ -213,7 +213,7 @@ Create `.project/` from `ai-framework/templates/project/`. Structure to create:
 
 Steps:
 1. Copy missing scaffold files from `ai-framework/templates/project/` into `.project/`. Preserve existing files.
-2. **Merge the bundle's root `.gitignore` rules into the project root `.gitignore`.** At minimum, local workflow instance data must stay untracked: `.project/metrics/`, `.project/evals/runs/`, `.project/evals/.cache/`, `ai-workflow.toon`, and the Graphify cache. The dataset specs under `.project/evals/datasets/` are project records and should remain tracked.
+2. **Merge the bundle's root `.gitignore` rules into the project root `.gitignore`.** At minimum, local workflow instance data must stay untracked: `.project/metrics/`, `.project/evals/runs/`, `.project/evals/.cache/`, `.project/mcp/access.json`, `.project/mcp/managed.json`, `.project/mcp/journal.json`, `ai-workflow.toon`, and the Graphify cache. `bundle-sync` never edits `.gitignore`, so an existing install adds new rules by hand; the doctor's `.gitignore` checks name the missing ones. The dataset specs under `.project/evals/datasets/` are project records and should remain tracked.
 3. Seed an empty backlog if absent: create `.project/pitches/_followups.md` with a single `# Followups` heading.
 4. Create empty `.project/pitches/_parked/` and `.project/pitches/_archive/` dirs (add `.gitkeep` if your VCS needs it).
 5. **Initialize the knowledge graph:** install [`uv`](https://docs.astral.sh/uv/) if missing, then run

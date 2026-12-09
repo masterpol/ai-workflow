@@ -41,18 +41,26 @@ function messageOf(error: unknown): string {
 }
 
 export function discoverVendors(project: string, deps: RuntimeDeps = defaultDeps()): Vendor[] {
-  const { fs, path } = deps;
+  const { fs } = deps;
   const config = resolveFile({ roots: { target: project } }, ".project/skills/vendors.json", "target", deps);
-  let local: { schemaVersion: number; vendors: Vendor[] } = { schemaVersion: 1, vendors: [] };
+  let text: string | null = null;
   if (fs.existsSync(config)) {
     if (fs.lstatSync(config).isSymbolicLink()) throw new Error("Vendor config cannot be a symlink");
-    local = JSON.parse(fs.readFileSync(config)) as typeof local;
+    text = fs.readFileSync(config);
   }
+  return vendorsFromConfig(project, text, deps);
+}
+
+/** The vendor list for override text the caller already read; `null` means no override file. */
+export function vendorsFromConfig(project: string, text: string | null, deps: RuntimeDeps = defaultDeps()): Vendor[] {
+  const { fs, path } = deps;
+  let local: { schemaVersion: number; vendors: Vendor[] } = { schemaVersion: 1, vendors: [] };
+  if (text !== null) local = JSON.parse(text) as typeof local;
   if (local.schemaVersion !== 1 || !Array.isArray(local.vendors)) throw new Error("Unsupported vendor descriptor schema");
   const combined = new Map<string, Vendor>(defaults.vendors.map((vendor): [string, Vendor] => [vendor.id, vendor]));
   const localIds = new Set<string>();
   for (const vendor of local.vendors) {
-    if (!vendor || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(vendor.id) || localIds.has(vendor.id)) throw new Error("Invalid or duplicate vendor id");
+    if (!vendor || typeof vendor.id !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(vendor.id) || localIds.has(vendor.id)) throw new Error("Invalid or duplicate vendor id");
     localIds.add(vendor.id);
     combined.set(vendor.id, vendor);
   }
@@ -92,6 +100,35 @@ export function adapters(vendors: Vendor[], scope: string, name: string, package
     files[target] = { data: Buffer.from(`---\nname: ${name}\ndescription: ${JSON.stringify(enabled ? description : "Disabled workflow skill; do not activate.")}\n---\n\n${body}`), mode: 0o644 };
   }
   return { files, paths };
+}
+
+export function skillIgnoreRules(entries: readonly Pick<RegistryEntry, "scope" | "adapters">[]): string[] {
+  const packages = ".project/skills/packages/";
+  const wrappers = new Set<string>();
+  for (const entry of entries) {
+    if (entry.scope !== "project") continue;
+    for (const adapter of Object.values(entry.adapters)) {
+      wrappers.add(adapter.slice(0, adapter.lastIndexOf("/") + 1));
+    }
+  }
+  wrappers.delete(packages);
+  // A rule is written literally into .gitignore, so it must carry no Git pattern syntax (`!`, `#`, globs,
+  // brackets, backslashes, spaces). Vendor directories accept those characters, so refuse them here.
+  for (const rule of wrappers) {
+    if (!LITERAL_IGNORE_RULE.test(rule)) throw new Error(`A recorded wrapper directory cannot be written as a literal .gitignore rule: ${JSON.stringify(rule)}`);
+  }
+  return [packages, ...[...wrappers].sort()];
+}
+
+const LITERAL_IGNORE_RULE = /^[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)*\/$/;
+
+export function missingSkillIgnoreRules(ignoreText: string, requiredRules: readonly string[]): string[] {
+  // Git strips a line's CR and unescaped trailing spaces; leading whitespace and trailing tabs stay part
+  // of the pattern, so they are kept and such a line never matches a literal rule.
+  const directories = ignoreText.split("\n").map((line) => line.replace(/\r$/, "").replace(/(?<!\\) +$/, ""))
+    .filter((line) => line && !/^[#!]|[*?\[\\\s]/.test(line))
+    .map((line) => line.replace(/^\//, "").replace(/\/?$/, "/"));
+  return requiredRules.filter((rule) => !directories.some((directory) => rule.startsWith(directory)));
 }
 
 // Doctor view of registry-managed skills. External wrappers lack workflow profiles by design, so

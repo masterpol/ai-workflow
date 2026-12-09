@@ -264,7 +264,7 @@
     }
   ],
   "devSets": [
-    ".project/pitches/fix-graph-query-hides-knowledge/questions.json (copied from note summaries: not evidence for any method that reads summaries)",
-    ".project/pitches/03-knowledge-distill/pilot/gate-questions.json"
+    ".project/compaction/archives/fix-graph-query-hides-knowledge-2026-12-09T01-48-36-862Z/files/questions.json (copied from note summaries: not evidence for any method that reads summaries)",
+    ".project/compaction/archives/03-knowledge-distill-2026-12-09T01-48-36-172Z/files/pilot/gate-questions.json"
   ]
 }

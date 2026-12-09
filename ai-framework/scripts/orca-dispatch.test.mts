@@ -6,11 +6,11 @@ const path = testDeps.path;
 import { test } from "node:test";
 import type { TestContext } from "node:test";
 
-import { attemptKeyOf, createLedger, taskKeyOf } from "./orca-ledger.mts";
+import { STATES, attemptKeyOf, createLedger, ownsTask, taskKeyOf } from "./orca-ledger.mts";
 import type { LedgerRecord } from "./orca-ledger.mts";
 import { WORKER_FLAG } from "./orca-launch-gate.mts";
 import { report as policyReport, VENDORS } from "./orca-policy.mts";
-import { classifyLiveness, collectReport, dispatchScope, dispatchWithRetries, loadOf, markUnknownLiveness, ORCA_TIMEOUT_MARGIN_MS, resolveAssignment } from "./orca-dispatch.mts";
+import { classifyLiveness, collectReport, dispatchScope, dispatchWithRetries, finishCoordinatorAttempt, holds, loadOf, markUnknownLiveness, mcpBriefLine, ORCA_TIMEOUT_MARGIN_MS, readMcpAccess, resolveAssignment, WORKER_ACCESS_PROOF } from "./orca-dispatch.mts";
 import { createNodeDeps } from "./runtime/node.mts";
 import { orcaPolicyToonText, createTestDeps, fileUrl, spawnTestChild } from "./runtime/test-helpers.mts";
 import type { RunResult, RuntimeDeps, SpawnOptions } from "./runtime/types.mts";
@@ -1684,3 +1684,567 @@ async function importMutant<T>(source: string): Promise<T> {
   fs.writeFileSync(file, source);
   try { return await import(new URL(`file://${file}`).href) as T; } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
+
+// ---- MCP-aware routing (pitch 10, S1): access read and pool filter ----
+
+/** Test proof table: the shipped `WORKER_ACCESS_PROOF` is empty until the S0 spike proves a worker. */
+const PROOF = { codex: { scopes: ["project", "user"], home: "CODEX_HOME", sharedCheckoutOnly: false }, opencode: { scopes: ["project"], home: "HOME", sharedCheckoutOnly: false },
+  claude: { scopes: ["project", "user"], home: "HOME", sharedCheckoutOnly: true } } as const;
+const HOMES = { "claude-code": "HOME", codex: "CODEX_HOME", opencode: "HOME" };
+const accessRow = (server: string, vendor: string, state = "connected", scope = "project") => ({ server, vendor, declared: { state: "declared", scope }, probe: { state, reason: null }, fix: null });
+const SERVERS = "      docs:\n        transport: stdio\n        vendors: all\n      db:\n        transport: stdio\n        vendors[1]: codex\n";
+function writeAccess(root: string, results: unknown[], extra: Obj = {}): void {
+  fs.mkdirSync(path.join(root, ".project/mcp"), { recursive: true });
+  fs.writeFileSync(path.join(root, ".project/mcp/access.json"), JSON.stringify({ schemaVersion: 1, checkedAt: new Date().toISOString(), homes: HOMES, results, ...extra }));
+}
+/** Pool fixture plus an `integrations.mcp.servers` list (toon dated an hour back) and a fresh access.json. */
+function mcpFixture(t: TestContext, options: { implementation: string[]; rows: unknown[]; cap?: number }): string {
+  const root = poolFixture(t, { implementation: options.implementation, review: ["codex"], cap: options.cap });
+  const toon = path.join(root, "ai-workflow.toon");
+  fs.writeFileSync(toon, fs.readFileSync(toon, "utf8").replace("doctor:", `  mcp:\n    servers:\n${SERVERS}doctor:`));
+  const past = (Date.now() - 3_600_000) / 1000;
+  fs.utimesSync(toon, past, past);
+  writeAccess(root, options.rows);
+  return root;
+}
+const access = (root: string, extra: Obj = {}) => readMcpAccess({ root, needs: ["docs"], deps: nodeDeps, workerAccessProof: PROOF as never, ...extra });
+const qualifiesAs = (root: string, vendor: string, basis: "worker-proof" | "coordinator" = "worker-proof", extra: Obj = {}) => {
+  const read = access(root, extra);
+  assert.ok(read.ok, JSON.stringify(read));
+  return read.qualifies(vendor, basis);
+};
+const reasonOf = (root: string, extra: Obj = {}) => { const read = access(root, extra); return read.ok ? "ok" : read.outcome.reason; };
+const needing = (root: string, deps: RuntimeDeps, scopeId: string, assign: Obj, extra: Obj = {}) =>
+  assigned(root, deps, scopeId, assign, { needs: ["docs"], workerAccessProof: PROOF, ...extra }) as never;
+const vendorOf = (root: string, attemptId: string) => (ledgerOf(root).read(attemptKeyOf(attemptId)) as { record: { vendor: string } }).record.vendor;
+
+test("mcp: an id not in the toon is mcp-unknown-server and an absent or unreadable list is mcp-list-unreadable, with no ledger write or spawn", async (t: TestContext) => {
+  const root = mcpFixture(t, { implementation: ["codex"], rows: [accessRow("docs", "codex"), accessRow("ghost", "codex")] });
+  const orca = fakeOrca();
+  for (const needs of [["ghost"], ["docs", "ghost"]]) {
+    const out = await dispatchScope(needing(root, orca.deps, "s1", { role: "implementation", planIndex: 0 }, { needs }));
+    assert.deepEqual([out.route, out.reason, out.mcp?.servers], ["blocked", "mcp-unknown-server", needs], JSON.stringify(needs));
+  }
+  const unlisted = poolFixture(t, { implementation: ["codex"], review: ["codex"] });
+  writeAccess(unlisted, [accessRow("docs", "codex")]);
+  const absent = await dispatchScope(needing(unlisted, orca.deps, "s1", { role: "implementation", planIndex: 0 }));
+  assert.deepEqual([absent.route, absent.reason], ["blocked", "mcp-list-unreadable"]);
+  fs.writeFileSync(path.join(unlisted, "ai-workflow.toon"), "schemaVersion: 99\n");
+  assert.equal(reasonOf(unlisted), "mcp-list-unreadable");
+  for (const needs of [[], ["docs", "docs"], ["BAD"], Array.from({ length: 9 }, (_, index) => `s${index}`)]) assert.equal(reasonOf(root, { needs }), "mcp-needs-invalid", JSON.stringify(needs));
+  assert.equal(orca.state.starts.length, 0);
+  assert.equal(fs.existsSync(path.join(root, ".project/metrics")) || fs.existsSync(path.join(unlisted, ".project/metrics")), false);
+});
+
+test("mcp: access.json missing or invalid is unreadable; older than 24 h is stale", (t: TestContext) => {
+  const root = mcpFixture(t, { implementation: ["codex"], rows: [accessRow("docs", "codex")] });
+  assert.equal(reasonOf(root), "ok");
+  const file = path.join(root, ".project/mcp/access.json");
+  fs.writeFileSync(file, "{not json");
+  assert.equal(reasonOf(root), "mcp-access-unreadable");
+  writeAccess(root, [accessRow("docs", "codex")], { schemaVersion: 2 });
+  assert.equal(reasonOf(root), "mcp-access-unreadable");
+  fs.rmSync(file);
+  assert.equal(reasonOf(root), "mcp-access-unreadable");
+  writeAccess(root, [accessRow("docs", "codex")], { checkedAt: new Date(Date.now() - 25 * 3_600_000).toISOString() });
+  const toon = path.join(root, "ai-workflow.toon");
+  const older = (Date.now() - 26 * 3_600_000) / 1000;
+  fs.utimesSync(toon, older, older);
+  assert.equal(reasonOf(root), "mcp-access-stale", "older than 24 h, even when the toon is older still");
+  writeAccess(root, [accessRow("docs", "codex")], { checkedAt: new Date(Date.now() + 3_600_000).toISOString() });
+  assert.equal(reasonOf(root), "mcp-access-stale", "a checkedAt in the future is not fresh evidence");
+});
+
+test("mcp: access.json older than the toon's mtime is stale, for the coordinator too", (t: TestContext) => {
+  const root = mcpFixture(t, { implementation: ["codex"], rows: [accessRow("docs", "codex"), accessRow("docs", "claude-code")] });
+  writeAccess(root, [accessRow("docs", "codex"), accessRow("docs", "claude-code")], { checkedAt: new Date(Date.now() - 2 * 3_600_000).toISOString() });
+  assert.equal(reasonOf(root), "mcp-access-stale", "the toon (an hour old) changed after the check (two hours old)");
+});
+
+test("mcp: only connected qualifies; every other probe state is no access for workers and the coordinator", (t: TestContext) => {
+  const root = mcpFixture(t, { implementation: ["codex"], rows: [] });
+  for (const state of ["unknown", "needs-auth", "needs-approval", "failed", "not-declared", "unsupported"]) {
+    writeAccess(root, [accessRow("docs", "codex", state), accessRow("docs", "claude-code", state)]);
+    assert.equal(qualifiesAs(root, "codex"), false, state);
+    assert.equal(qualifiesAs(root, "claude", "coordinator", { env: { HOME: "/home/x" } }), false, state);
+  }
+  writeAccess(root, [accessRow("docs", "codex")]);
+  assert.equal(qualifiesAs(root, "codex"), true);
+  assert.equal(qualifiesAs(root, "codex", "worker-proof", { needs: ["docs", "db"] }), false, "every needed server needs its own row");
+});
+
+test("mcp: a row for a vendor outside the server's toon vendors list is no access", (t: TestContext) => {
+  const root = mcpFixture(t, { implementation: ["codex"], rows: [accessRow("db", "codex"), accessRow("db", "opencode")] });
+  assert.equal(qualifiesAs(root, "codex", "worker-proof", { needs: ["db"] }), true);
+  assert.equal(qualifiesAs(root, "opencode", "worker-proof", { needs: ["db"] }), false, "db lists only codex");
+});
+
+test("mcp: the Orca vendor claude reads the claude-code row; a row named claude or an unmapped vendor is never read", (t: TestContext) => {
+  const root = mcpFixture(t, { implementation: ["claude"], rows: [accessRow("docs", "claude-code")] });
+  assert.equal(qualifiesAs(root, "claude"), true);
+  assert.equal(qualifiesAs(root, "claude", "coordinator", { env: { HOME: "/home/x" } }), true);
+  writeAccess(root, [accessRow("docs", "claude"), accessRow("docs", "cursor")]);
+  assert.equal(qualifiesAs(root, "claude"), false);
+  assert.equal(qualifiesAs(root, "cursor", "worker-proof", { workerAccessProof: { cursor: PROOF.codex } }), false);
+});
+
+test("mcp: a local-scope or both row never qualifies a worker, even under a proof that lists it; the coordinator takes any declared scope", (t: TestContext) => {
+  const root = mcpFixture(t, { implementation: ["codex"], rows: [] });
+  const loose = { codex: { scopes: ["project", "user", "local", "both"], home: "CODEX_HOME", sharedCheckoutOnly: false } };
+  for (const scope of ["local", "both"]) {
+    writeAccess(root, [accessRow("docs", "codex", "connected", scope), accessRow("docs", "claude-code", "connected", scope)]);
+    assert.equal(qualifiesAs(root, "codex", "worker-proof", { workerAccessProof: loose }), false, scope);
+    assert.equal(qualifiesAs(root, "claude", "coordinator", { env: { HOME: "/home/x" } }), true, scope);
+  }
+  writeAccess(root, [accessRow("docs", "codex", "connected", "user")]);
+  assert.equal(qualifiesAs(root, "codex", "worker-proof", { workerAccessProof: loose }), true);
+  writeAccess(root, [accessRow("docs", "opencode", "connected", "user")]);
+  assert.equal(qualifiesAs(root, "opencode"), false, "a scope the proof does not list");
+});
+
+test("mcp: the shipped proof table is frozen and empty, so no worker qualifies and an assigned needs scope is blocked", async (t: TestContext) => {
+  assert.equal(Object.isFrozen(WORKER_ACCESS_PROOF), true);
+  assert.deepEqual(Object.keys(WORKER_ACCESS_PROOF), []);
+  const root = mcpFixture(t, { implementation: ["codex", "opencode"], rows: [accessRow("docs", "codex"), accessRow("docs", "opencode")] });
+  assert.equal(qualifiesAs(root, "codex", "worker-proof", { workerAccessProof: undefined }), false);
+  const orca = fakeOrca();
+  const out = await dispatchScope(needing(root, orca.deps, "s1", { role: "implementation", planIndex: 0 }, { workerAccessProof: undefined }));
+  assert.deepEqual([out.route, out.reason], ["blocked", "mcp-no-access"]);
+  assert.equal(orca.state.starts.length, 0);
+  assert.equal(fs.existsSync(path.join(root, ".project/metrics/orca-ledger")), false);
+});
+
+test("mcp: a shared-checkout proof is void with placement.worktree; a worker home other than the proven one is no access", (t: TestContext) => {
+  const root = mcpFixture(t, { implementation: ["claude"], rows: [accessRow("docs", "claude-code"), accessRow("docs", "codex")] });
+  assert.equal(qualifiesAs(root, "claude", "worker-proof", { placement: { worktree: "wt-1" } }), false);
+  assert.equal(qualifiesAs(root, "codex", "worker-proof", { placement: { worktree: "wt-1" } }), true, "codex's proof is not shared-checkout-only");
+  writeAccess(root, [accessRow("docs", "codex")], { homes: { ...HOMES, codex: "HOME" } });
+  assert.equal(qualifiesAs(root, "codex"), false);
+});
+
+test("mcp: the coordinator qualifies only when its stored home label equals the label of the current env", (t: TestContext) => {
+  const root = mcpFixture(t, { implementation: ["codex"], rows: [accessRow("docs", "claude-code")] });
+  assert.equal(qualifiesAs(root, "claude", "coordinator", { env: { HOME: "/home/x" } }), true);
+  assert.equal(qualifiesAs(root, "claude", "coordinator", { env: { HOME: "/home/x", CLAUDE_CONFIG_DIR: "/elsewhere" } }), false);
+  assert.equal(qualifiesAs(root, "claude", "coordinator", { env: {} }), false);
+  writeAccess(root, [accessRow("docs", "claude-code")], { homes: { codex: "CODEX_HOME" } });
+  assert.equal(qualifiesAs(root, "claude", "coordinator", { env: { HOME: "/home/x" } }), false, "no stored label is no access");
+});
+
+test("mcp: unqualified members are filtered from the first pick, and the outcome carries the access evidence", async (t: TestContext) => {
+  const root = mcpFixture(t, { implementation: ["opencode", "codex"], rows: [accessRow("docs", "codex"), accessRow("docs", "opencode", "needs-auth")] });
+  const orca = fakeOrca();
+  const out = await dispatchScope(needing(root, orca.deps, "s1", { role: "implementation", planIndex: 0 }));
+  assert.equal(out.route, "launched", JSON.stringify(out));
+  assert.deepEqual(agentsOf(orca), ["codex"], "plan position 0 would pick opencode without the filter");
+  const checkedAt = (JSON.parse(fs.readFileSync(path.join(root, ".project/mcp/access.json"), "utf8")) as { checkedAt: string }).checkedAt;
+  assert.deepEqual(out.mcp, { servers: ["docs"], basis: "worker-proof", vendor: "codex", checkedAt, homeLabel: "CODEX_HOME", projectRealpath: fs.realpathSync(root) });
+  const plain = await dispatchScope(assigned(root, orca.deps, "s2", { role: "implementation", planIndex: 0 }) as never);
+  assert.deepEqual([plain.route, "mcp" in plain, agentsOf(orca)], ["launched", false, ["codex", "opencode"]], "a scope without needs is unchanged");
+});
+
+test("mcp: buildAdmit compares against the filtered pool, so a qualified pick with more load than an unqualified member is admitted at once (H5)", async (t: TestContext) => {
+  const root = mcpFixture(t, { implementation: ["codex", "opencode"], rows: [accessRow("docs", "opencode")] });
+  const runId = "run_mcpadmit1234";
+  seed(root, "busy", "busy-a", "opencode", "launched", { runId });
+  const orca = fakeOrca();
+  const run = probe();
+  const out = await dispatchScope({ ...needing(root, orca.deps, "s1", { role: "implementation", planIndex: 0 }, { runId }) as object, run: run.run } as never);
+  assert.equal(out.route, "launched", JSON.stringify(out));
+  assert.equal(vendorOf(root, "s1-a"), "opencode");
+  assert.equal(run.state.installedReads, 2, "one pick and the launch re-gate; a load-changed loop against unqualified codex would re-pick and read again");
+});
+
+test("mcp: access is re-read on every prepare pass, and the load-changed re-pick is filtered too (H6)", async (t: TestContext) => {
+  const root = mcpFixture(t, { implementation: ["codex", "opencode", "claude"], cap: 6, rows: [accessRow("docs", "codex"), accessRow("docs", "opencode")] });
+  const runId = "run_mcpreread123";
+  const orca = fakeOrca();
+  let injected = false;
+  const racing: RuntimeDeps = { ...orca.deps, fs: { ...orca.deps.fs,
+    openSync: (file: string, ...rest: unknown[]) => {
+      if (!injected && String(file).endsWith(".mutation-lock")) {
+        injected = true;
+        assert.equal(ledgerOf(root).reserve({ attemptKey: attemptKeyOf("rival"), taskKey: taskKeyOf("rival"), vendor: "codex", state: "claimed",
+          createdAt: 1000, authorizedPaths: ["rival.mjs"], runId }, 6).outcome, "claimed");
+        writeAccess(root, [accessRow("docs", "codex"), accessRow("docs", "claude-code")]);
+      }
+      return (orca.deps.fs.openSync as (f: string, ...r: unknown[]) => number)(file, ...rest);
+    },
+  } };
+  const out = await dispatchScope({ ...needing(root, racing, "s1", { role: "implementation", planIndex: 0 }, { runId }) as object, run: probe().run } as never);
+  assert.equal(out.route, "launched", JSON.stringify(out));
+  assert.equal(injected, true);
+  assert.equal(vendorOf(root, "s1-a"), "claude", "codex became loaded and opencode lost access between the passes");
+  assert.deepEqual([out.mcp?.vendor, out.mcp?.homeLabel], ["claude", "HOME"]);
+});
+
+test("mcp: a qualified member that fails before claim is skipped; when every qualified member fails, the first failure is reported (H2)", async (t: TestContext) => {
+  const root = mcpFixture(t, { implementation: ["opencode", "codex"], rows: [accessRow("docs", "opencode"), accessRow("docs", "codex")] });
+  const orca = fakeOrca();
+  const skipped = await dispatchScope({ ...needing(root, orca.deps, "s1", { role: "implementation", planIndex: 0 }) as object, run: probe(installedWith("codex")).run } as never);
+  assert.equal(skipped.route, "launched");
+  assert.equal(vendorOf(root, "s1-a"), "codex");
+  writeAccess(root, [accessRow("docs", "opencode")]);
+  const stuck = await dispatchScope({ ...needing(root, orca.deps, "s2", { role: "implementation", planIndex: 0 }) as object, run: probe(installedWith("codex")).run } as never);
+  assert.equal(stuck.route, "blocked", "a needs scope never routes normal");
+  assert.ok(!["pool-exhausted", "mcp-no-access"].includes(stuck.reason), stuck.reason);
+  assert.deepEqual(stuck.mcp?.servers, ["docs"]);
+  assert.equal(stateOf(root, attemptKeyOf("s2-a")), "missing");
+});
+
+test("mcp: a recorded owner is returned even when it no longer qualifies, flagged for a person, never reassigned", async (t: TestContext) => {
+  const root = mcpFixture(t, { implementation: ["codex", "opencode"], rows: [accessRow("docs", "codex", "needs-auth"), accessRow("docs", "opencode")] });
+  seed(root, "s1", "s1-old", "codex", "launched");
+  assert.deepEqual(resolveAssignment({ root, coordinator: "claude", scopeId: "s1", assign: { role: "implementation", planIndex: 1 }, deps: nodeDeps, qualified: (vendor) => vendor === "opencode" }),
+    { vendor: "codex", ownerUnqualified: true, attemptKey: attemptKeyOf("s1-old") });
+  const orca = fakeOrca();
+  const out = await dispatchScope(needing(root, orca.deps, "s1", { role: "implementation", planIndex: 1 }));
+  assert.deepEqual([out.route, out.reason, out.attemptKey, out.mcp?.ownerUnqualified, out.mcp?.vendor, out.mcp?.basis], ["resume", "task-already-owned", attemptKeyOf("s1-old"), true, "codex", undefined]);
+  assert.equal(attemptOf(root, "s1-a"), undefined, "nothing is claimed over an unqualified owner");
+  assert.match(out.humanAction ?? "", /never reassigned/);
+  assert.equal(orca.state.starts.length, 0);
+});
+
+test("mcp: a caller-named vendor without proven access is mcp-vendor-unqualified (no fallback); a qualified one launches", async (t: TestContext) => {
+  const root = mcpFixture(t, { implementation: ["codex", "opencode"], rows: [accessRow("docs", "opencode")] });
+  const orca = fakeOrca();
+  const named = (vendor: string, attemptId: string) => dispatchScope({ ...base(root, orca.deps), vendor, attemptId, needs: ["docs"], workerAccessProof: PROOF } as never);
+  const refused = await named("codex", "n1");
+  assert.deepEqual([refused.route, refused.reason, refused.mcp?.servers], ["blocked", "mcp-vendor-unqualified", ["docs"]]);
+  assert.equal(stateOf(root, attemptKeyOf("n1")), "missing");
+  const ok = await named("opencode", "n2");
+  assert.deepEqual([ok.route, ok.mcp?.vendor, ok.mcp?.basis], ["launched", "opencode", "worker-proof"]);
+  assert.deepEqual(agentsOf(orca), ["opencode"]);
+});
+
+// ---- MCP-aware routing (pitch 10, S3): failure report, exclusion, coordinator fallback ----
+
+const HOME_ENV = { PATH: "/usr/bin", ORCA_AGENT_SESSION_ID: "s1", AI_WORKFLOW_ORCA_MULTI_AGENT: "true", HOME: "/home/x" };
+/** A failed worker attempt that reported `servers` unavailable, claimed at `createdAt` (wall-clock ms). */
+function seedUnavailable(root: string, scopeId: string, attemptId: string, vendor: string, servers: string[], createdAt: number, runId?: string): void {
+  const ledger = ledgerOf(root);
+  assert.equal(ledger.claim({ attemptKey: attemptKeyOf(attemptId), taskKey: taskKeyOf(scopeId), vendor, state: "claimed", createdAt, authorizedPaths: [`${attemptId}.mjs`], needs: servers, ...(runId ? { runId } : {}) }).outcome, "claimed");
+  assert.equal(ledger.update(attemptKeyOf(attemptId), { state: "failed", mcpUnavailable: servers }).status, "ok");
+}
+const attemptOf = (root: string, attemptId: string): LedgerRecord | undefined => { const read = ledgerOf(root).read(attemptKeyOf(attemptId)); return read.status === "ok" ? read.record : undefined; };
+/** No worker row is connected; the coordinator's own (claude-code) row is. */
+const coordinatorOnly = (t: TestContext, cap?: number) => mcpFixture(t, { implementation: ["codex", "opencode"], cap, rows: [accessRow("docs", "codex", "needs-auth"), accessRow("docs", "claude-code")] });
+
+/** A launched worker attempt `s1-a` (dispatch id ctx_1) for a scope that needs `docs` and `db` (codex is proven for both). */
+async function launchedNeeding(t: TestContext): Promise<string> {
+  const root = mcpFixture(t, { implementation: ["codex"], rows: [accessRow("docs", "codex"), accessRow("db", "codex")] });
+  const out = await dispatchScope(needing(root, fakeOrca().deps, "s1", { role: "implementation", planIndex: 0 }, { needs: ["docs", "db"] }));
+  assert.equal(out.route, "launched", JSON.stringify(out));
+  assert.deepEqual(attemptOf(root, "s1-a")?.needs, ["docs", "db"], "the claim stores the needs");
+  return root;
+}
+
+test("mcp report: only failed + mcp-unavailable + needed unavailableServers + an explicit empty files list records mcpUnavailable (H1)", async (t: TestContext) => {
+  const exact = { outcome: "failed", failureReason: "mcp-unavailable", unavailableServers: ["docs"], filesModified: [] };
+  const cases: Array<[string, Obj, string[] | undefined]> = [
+    ["the exact shape", {}, ["docs"]],
+    ["every needed server", { unavailableServers: ["db", "docs"] }, ["db", "docs"]],
+    ["filesModified absent", { filesModified: undefined }, undefined],
+    ["filesModified not empty", { filesModified: ["b.mjs"] }, undefined],
+    ["filesModified a string", { filesModified: "none" }, undefined],
+    ["no unavailable servers", { unavailableServers: [] }, undefined],
+    ["an invalid server id", { unavailableServers: ["BAD id"] }, undefined],
+    ["a duplicate server id", { unavailableServers: ["docs", "docs"] }, undefined],
+    ["servers as a string", { unavailableServers: "docs" }, undefined],
+    ["a server the attempt did not need", { unavailableServers: ["other"] }, undefined],
+    ["a needed and an unneeded server", { unavailableServers: ["docs", "other"] }, undefined],
+    ["another failure reason", { failureReason: "SECRET-REASON-TEXT" }, undefined],
+    ["no failure reason", { failureReason: undefined }, undefined],
+  ];
+  // Each case is its own subtest, so one failure never hides the cases after it.
+  for (const [index, [label, change, want]] of cases.entries()) {
+    await t.test(label, async (st: TestContext) => {
+      const root = await launchedNeeding(st);
+      const report = collectReport({ root, attemptKey: attemptKeyOf("s1-a"), message: message(`m${index}`, "ctx_1", {}, { ...exact, ...change }) });
+      assert.deepEqual([report.accepted, report.state], [true, "failed"]);
+      assert.deepEqual([report.mcpUnavailable, attemptOf(root, "s1-a")?.mcpUnavailable], [want, want]);
+      assert.ok(!JSON.stringify(report).includes("SECRET-REASON-TEXT"), "the failure reason is never echoed");
+    });
+  }
+});
+
+test("mcp report: a worker dispatched without needs that reports mcp-unavailable for docs never excludes its vendor", async (t: TestContext) => {
+  const root = mcpFixture(t, { implementation: ["codex", "opencode"], rows: [accessRow("docs", "codex"), accessRow("docs", "opencode")] });
+  writeAccess(root, [accessRow("docs", "codex"), accessRow("docs", "opencode")], { checkedAt: new Date(Date.now() - 120_000).toISOString() });
+  const orca = fakeOrca();
+  assert.equal((await dispatchScope(assigned(root, orca.deps, "plain", { role: "implementation", planIndex: 0 }) as never)).route, "launched");
+  const report = collectReport({ root, attemptKey: attemptKeyOf("plain-a"), message: message("m-plain", "ctx_1", {}, { outcome: "failed", failureReason: "mcp-unavailable", unavailableServers: ["docs"], filesModified: [] }) });
+  assert.deepEqual([report.accepted, report.state, report.mcpUnavailable, attemptOf(root, "plain-a")?.mcpUnavailable], [true, "failed", undefined, undefined]);
+  const next = await dispatchScope(needing(root, orca.deps, "s1", { role: "implementation", planIndex: 0 }));
+  assert.deepEqual([next.route, vendorOf(root, "s1-a")], ["launched", "codex"], "plan position 0 is codex, still qualified");
+});
+
+test("mcp exclusion: a newer unavailable report excludes that vendor for that server in every task and Run, until a newer check", async (t: TestContext) => {
+  const root = mcpFixture(t, { implementation: ["codex", "opencode"], rows: [accessRow("docs", "codex"), accessRow("docs", "opencode"), accessRow("db", "codex")] });
+  writeAccess(root, [accessRow("docs", "codex"), accessRow("docs", "opencode"), accessRow("db", "codex")], { checkedAt: new Date(Date.now() - 120_000).toISOString() });
+  seedUnavailable(root, "other", "other-a", "codex", ["docs"], Date.now() - 60_000, "run_otherrun1");
+  const orca = fakeOrca();
+  const excluded = await dispatchScope(needing(root, orca.deps, "s1", { role: "implementation", planIndex: 0 }, { runId: "run_mineabc1" }));
+  assert.deepEqual([excluded.route, vendorOf(root, "s1-a")], ["launched", "opencode"], "plan position 0 is codex, excluded for docs");
+  const db = await dispatchScope(needing(root, orca.deps, "s2", { role: "implementation", planIndex: 0 }, { needs: ["db"] }));
+  assert.deepEqual([db.route, vendorOf(root, "s2-a")], ["launched", "codex"], "the exclusion is per server");
+  writeAccess(root, [accessRow("docs", "codex"), accessRow("docs", "opencode"), accessRow("db", "codex")]);
+  const lifted = await dispatchScope(needing(root, orca.deps, "s3", { role: "implementation", planIndex: 0 }));
+  assert.deepEqual([lifted.route, vendorOf(root, "s3-a")], ["launched", "codex"], "a newer check lifts it");
+});
+
+test("mcp rotation: a clean-failure rotation skips excluded and unqualified members", async (t: TestContext) => {
+  const root = mcpFixture(t, { implementation: ["codex", "claude", "opencode"], rows: [accessRow("docs", "codex"), accessRow("docs", "claude-code"), accessRow("docs", "opencode")] });
+  writeAccess(root, [accessRow("docs", "codex"), accessRow("docs", "claude-code"), accessRow("docs", "opencode")], { checkedAt: new Date(Date.now() - 120_000).toISOString() });
+  seed(root, "s1", "s1-old", "codex", "failed");
+  seedUnavailable(root, "other", "other-a", "claude", ["docs"], Date.now() - 60_000);
+  const qualified = await dispatchScope(needing(root, fakeOrca().deps, "s1", { role: "implementation", planIndex: 0 }));
+  assert.deepEqual([qualified.route, vendorOf(root, "s1-a")], ["launched", "opencode"], "claude is next in pool order but excluded");
+});
+
+test("mcp retries: dispatchWithRetries re-filters on each retry, and its early returns carry the evidence and never route normal", async (t: TestContext) => {
+  const root = mcpFixture(t, { implementation: ["codex", "claude", "opencode"], rows: [accessRow("docs", "codex"), accessRow("docs", "claude-code"), accessRow("docs", "opencode")] });
+  const orca = fakeOrca(["plain-fail", "ok"]);
+  const start = orca.deps.child.run;
+  orca.deps.child.run = async (command, args, options) => {
+    if (args[0] === "orchestration") writeAccess(root, [accessRow("docs", "codex"), accessRow("docs", "claude-code", "needs-auth"), accessRow("docs", "opencode")]);
+    return start(command, args, options);
+  };
+  const retried = await dispatchWithRetries({ ...retryBase(root, orca.deps), vendor: undefined, assign: { role: "implementation", planIndex: 0 }, baseAttemptId: "r1", maxRetries: 1, needs: ["docs"], workerAccessProof: PROOF } as never);
+  assert.deepEqual([retried.route, agentsOf(orca)], ["launched", ["codex", "opencode"]], "claude lost access during the first attempt");
+  assert.equal(retried.mcp?.vendor, "opencode");
+  const off = await dispatchWithRetries({ ...retryBase(root, orca.deps), env: { ...HOME_ENV, AI_WORKFLOW_ORCA_MULTI_AGENT: "false" }, baseAttemptId: "r2", maxRetries: 1, needs: ["docs"] } as never);
+  assert.deepEqual([off.route, off.reason, off.mcp], ["blocked", "orca-multi-agent-disabled", { servers: ["docs"] }]);
+  const late = await dispatchWithRetries({ ...retryBase(root, orca.deps), deadlineMs: 0, baseAttemptId: "r3", maxRetries: 1, needs: ["docs"] } as never);
+  assert.deepEqual([late.route, late.mcp?.servers], ["blocked", ["docs"]]);
+});
+
+test("mcp fallback: no qualified worker and a qualified coordinator claims a coordinator attempt, finished only by finishCoordinatorAttempt", async (t: TestContext) => {
+  const root = coordinatorOnly(t);
+  const orca = fakeOrca();
+  const out = await dispatchScope(needing(root, orca.deps, "s1", { role: "implementation", planIndex: 0 }, { env: HOME_ENV }));
+  assert.deepEqual([out.route, out.reason, out.attemptKey], ["coordinator", "mcp-coordinator-fallback", attemptKeyOf("s1-a")]);
+  assert.deepEqual([out.mcp?.basis, out.mcp?.vendor, out.mcp?.homeLabel], ["coordinator", "claude", "HOME"]);
+  assert.deepEqual([attemptOf(root, "s1-a")?.runner, attemptOf(root, "s1-a")?.vendor, attemptOf(root, "s1-a")?.state], ["coordinator", "claude", "claimed"]);
+  assert.equal(orca.state.starts.length, 0);
+  const replay = await dispatchScope(needing(root, orca.deps, "s1", { role: "implementation", planIndex: 0 }, { env: HOME_ENV }));
+  const again = await dispatchScope(needing(root, orca.deps, "s1", { role: "implementation", planIndex: 0 }, { env: HOME_ENV, attemptId: "s1-b" }));
+  assert.deepEqual([replay.route, again.route, again.reason], ["resume", "resume", "task-already-owned"]);
+  assert.equal(attemptOf(root, "s1-b"), undefined);
+  const { root: workerRoot, key } = await launched(t);
+  assert.deepEqual(finishCoordinatorAttempt({ root: workerRoot, attemptKey: key, outcome: "succeeded" }).reason, "not-a-coordinator-attempt");
+  assert.deepEqual(finishCoordinatorAttempt({ root, attemptKey: attemptKeyOf("nope"), outcome: "succeeded" }).reason, "ledger-missing");
+  assert.deepEqual(finishCoordinatorAttempt({ root, attemptKey: attemptKeyOf("s1-a"), outcome: "succeeded" }), { accepted: true, reason: "finished", state: "settled" });
+  assert.equal(finishCoordinatorAttempt({ root, attemptKey: attemptKeyOf("s1-a"), outcome: "failed" }).reason, "already-finished");
+  assert.equal((await dispatchScope(needing(root, orca.deps, "s2", { role: "implementation", planIndex: 1 }, { env: HOME_ENV }))).route, "coordinator");
+  assert.deepEqual(finishCoordinatorAttempt({ root, attemptKey: attemptKeyOf("s2-a"), outcome: "failed" }), { accepted: true, reason: "finished", state: "failed" });
+});
+
+test("mcp fallback: an unqualified coordinator is blocked mcp-no-access with the rows' fix ids", async (t: TestContext) => {
+  const root = mcpFixture(t, { implementation: ["codex", "opencode"], rows: [{ ...accessRow("docs", "codex", "needs-auth"), fix: "codex-login" }, { ...accessRow("docs", "claude-code", "needs-auth"), fix: "claude-login" }] });
+  const out = await dispatchScope(needing(root, fakeOrca().deps, "s1", { role: "implementation", planIndex: 0 }, { env: HOME_ENV }));
+  assert.deepEqual([out.route, out.reason, out.mcp?.fixes], ["blocked", "mcp-no-access", ["codex-login", "claude-login"]]);
+  assert.match(out.humanAction ?? "", /fix ids: codex-login, claude-login/);
+  assert.equal(fs.existsSync(path.join(root, ".project/metrics/orca-ledger")), false);
+});
+
+test("mcp fallback: a task with a claimed, launched or unknown-liveness attempt resumes and never falls back (H7)", async (t: TestContext) => {
+  for (const state of ["claimed", "launched", "unknown-liveness"] as const) {
+    const root = coordinatorOnly(t);
+    seed(root, "s1", "s1-old", "codex", state === "unknown-liveness" ? "launched" : state);
+    if (state === "unknown-liveness") assert.equal(ledgerOf(root).update(attemptKeyOf("s1-old"), { state }).status, "ok");
+    const out = await dispatchScope(needing(root, fakeOrca().deps, "s1", { role: "implementation", planIndex: 0 }, { env: HOME_ENV }));
+    assert.deepEqual([out.route, out.reason, out.attemptKey, out.mcp?.ownerUnqualified, out.mcp?.basis], ["resume", "task-already-owned", attemptKeyOf("s1-old"), true, undefined], state);
+    assert.equal(attemptOf(root, "s1-a"), undefined, state);
+  }
+});
+
+test("mcp fallback: a live attempt on overlapping paths refuses the coordinator claim", async (t: TestContext) => {
+  const root = coordinatorOnly(t);
+  seed(root, "other", "other-a", "codex", "launched", { authorizedPaths: ["s1.mjs"] });
+  const out = await dispatchScope(needing(root, fakeOrca().deps, "s1", { role: "implementation", planIndex: 0 }, { env: HOME_ENV }));
+  assert.deepEqual([out.route, out.reason], ["blocked", "authorized-paths-overlap"]);
+  assert.equal(attemptOf(root, "s1-a"), undefined);
+});
+
+test("mcp capacity: stale launched records at capacity give the fallback or blocked, never normal (H8)", async (t: TestContext) => {
+  const full = coordinatorOnly(t, 1);
+  seed(full, "stale", "stale-a", "opencode", "launched");
+  const fallback = await dispatchScope(needing(full, fakeOrca().deps, "s1", { role: "implementation", planIndex: 0 }, { env: HOME_ENV }));
+  assert.deepEqual([fallback.route, fallback.reason], ["coordinator", "mcp-coordinator-fallback"], "a coordinator attempt takes no worker slot");
+  const busy = mcpFixture(t, { implementation: ["codex", "opencode"], cap: 1, rows: [accessRow("docs", "codex")] });
+  seed(busy, "stale", "stale-a", "opencode", "launched");
+  const orca = fakeOrca();
+  const blocked = await dispatchScope(needing(busy, orca.deps, "s1", { role: "implementation", planIndex: 0 }));
+  assert.deepEqual([blocked.route, blocked.reason, blocked.mcp?.vendor], ["blocked", "max-concurrent-workers", "codex"]);
+  assert.equal(orca.state.starts.length, 0);
+  const refused = await dispatchScope(needing(busy, orca.deps, "s2", { role: "implementation", planIndex: 0 }, { run: () => ({ status: 1, signal: null, stdout: "", stderr: "" }) }));
+  assert.deepEqual([refused.route, refused.mcp?.servers], ["blocked", ["docs"]], "a launch-gate refusal is blocked too");
+});
+
+test("mcp load: loadOf and rotation ignore coordinator attempts", (t: TestContext) => {
+  const coordinatorAttempt = { attemptKey: attemptKeyOf("c1"), taskKey: taskKeyOf("c"), vendor: "codex", state: "claimed", createdAt: 1, runner: "coordinator", runId: "run_loadrun1" } as LedgerRecord;
+  const worker = { ...coordinatorAttempt, attemptKey: attemptKeyOf("w1"), runner: undefined, state: "launched" } as LedgerRecord;
+  assert.deepEqual([...loadOf([coordinatorAttempt, worker], undefined)], [["codex", 1]]);
+  assert.deepEqual([...loadOf([coordinatorAttempt], "run_loadrun1")], []);
+  const root = poolFixture(t, { implementation: ["codex", "opencode"], review: ["codex"] });
+  seed(root, "s1", "s1-c", "codex", "failed", { runner: "coordinator" });
+  assert.deepEqual(resolve(root, "s1", { role: "implementation", planIndex: 0 }), { vendor: "codex", balanced: true }, "a failed coordinator attempt is not a tried worker");
+});
+
+test("mcp brief: a needs dispatch carries the fixed MCP constraint line; a plain dispatch does not", async (t: TestContext) => {
+  assert.equal(mcpBriefLine(["docs", "db"]), 'MCP servers needed: ["docs","db"]. Before any edit, confirm their tools are available to you. '
+    + 'If any is missing, edit nothing and send worker_done with outcome "failed", failureReason "mcp-unavailable", unavailableServers listing the missing ids, and filesModified [].');
+  const root = mcpFixture(t, { implementation: ["codex"], rows: [accessRow("docs", "codex")] });
+  const orca = fakeOrca();
+  assert.equal((await dispatchScope(needing(root, orca.deps, "s1", { role: "implementation", planIndex: 0 }))).route, "launched");
+  assert.equal((await dispatchScope(assigned(root, orca.deps, "s2", { role: "implementation", planIndex: 0 }) as never)).route, "launched");
+  const specs = orca.state.starts.map(({ args }) => args[args.indexOf("--spec") + 1]);
+  assert.ok(specs[0].includes(mcpBriefLine(["docs"])));
+  assert.ok(!specs[1].includes("MCP servers needed"));
+});
+
+// ---- MCP-aware routing, audit cycle 1: settled owners, settled coordinator attempts, qualification guards ----
+
+test("holds is the ledger's ownsTask plus a settled attempt with a report, for every state", () => {
+  for (const state of STATES) {
+    for (const extra of [{}, { reportId: "r" }, { processOwnerPid: 42 }] as Obj[]) {
+      if (state === "completed" && !("reportId" in extra)) continue;
+      const record = { attemptKey: attemptKeyOf("a1"), taskKey: taskKeyOf("t1"), vendor: "codex", state, createdAt: 1, ...extra } as LedgerRecord;
+      assert.equal(holds(record), ownsTask(record) || (state === "settled" && "reportId" in extra), `${state} ${JSON.stringify(extra)}`);
+    }
+  }
+});
+
+test("mcp must-fix: a settled worker attempt is not an owner of a needs scope, so its unproven vendor is never launched", async (t: TestContext) => {
+  // Empty proof table: no worker qualifies; the coordinator's own row is connected.
+  const root = coordinatorOnly(t);
+  seed(root, "s1", "s1-old", "codex", "settled");
+  const resolved = resolveAssignment({ root, coordinator: "claude", scopeId: "s1", assign: { role: "implementation", planIndex: 0 }, deps: nodeDeps, qualified: () => false });
+  assert.equal("outcome" in resolved && resolved.outcome.reason, "mcp-no-access", "the settled codex attempt is not returned as an owner");
+  const orca = fakeOrca();
+  const out = await dispatchScope(needing(root, orca.deps, "s1", { role: "implementation", planIndex: 0 }, { env: HOME_ENV, workerAccessProof: undefined }));
+  assert.deepEqual([out.route, out.reason, out.mcp?.ownerUnqualified, out.mcp?.basis], ["coordinator", "mcp-coordinator-fallback", undefined, "coordinator"], JSON.stringify(out));
+  assert.equal(orca.state.starts.length, 0, "nothing launched to codex");
+  assert.deepEqual([attemptOf(root, "s1-a")?.runner, attemptOf(root, "s1-a")?.vendor, attemptOf(root, "s1-a")?.needs], ["coordinator", "claude", ["docs"]]);
+  const pooled = mcpFixture(t, { implementation: ["codex", "opencode"], rows: [accessRow("docs", "codex", "needs-auth"), accessRow("docs", "opencode")] });
+  seed(pooled, "s1", "s1-old", "codex", "settled");
+  const picked = await dispatchScope(needing(pooled, orca.deps, "s1", { role: "implementation", planIndex: 0 }));
+  assert.deepEqual([picked.route, vendorOf(pooled, "s1-a"), picked.mcp?.ownerUnqualified], ["launched", "opencode", undefined], "the filtered pool applies");
+  const none = mcpFixture(t, { implementation: ["codex"], rows: [accessRow("docs", "codex", "needs-auth")] });
+  seed(none, "s1", "s1-old", "codex", "settled");
+  const blocked = await dispatchScope(needing(none, orca.deps, "s1", { role: "implementation", planIndex: 0 }, { env: HOME_ENV }));
+  assert.deepEqual([blocked.route, blocked.reason], ["blocked", "mcp-no-access"]);
+  assert.equal(orca.state.starts.length, 1, "only the qualified opencode launch");
+});
+
+test("a settled worker attempt still keeps its vendor for a scope without needs (behaviour unchanged)", async (t: TestContext) => {
+  const root = poolFixture(t, { implementation: ["opencode", "codex"], review: ["codex"] });
+  seed(root, "s1", "s1-old", "codex", "settled");
+  assert.deepEqual(resolve(root, "s1", { role: "implementation", planIndex: 0 }), { vendor: "codex" });
+});
+
+test("mcp fallback: a settled coordinator attempt is finished work: no dispatch path relaunches it or calls it running", async (t: TestContext) => {
+  const root = coordinatorOnly(t);
+  const orca = fakeOrca();
+  assert.equal((await dispatchScope(needing(root, orca.deps, "s1", { role: "implementation", planIndex: 0 }, { env: HOME_ENV }))).route, "coordinator");
+  assert.equal(finishCoordinatorAttempt({ root, attemptKey: attemptKeyOf("s1-a"), outcome: "succeeded" }).state, "settled");
+  const again = await dispatchScope(needing(root, orca.deps, "s1", { role: "implementation", planIndex: 0 }, { env: HOME_ENV, attemptId: "s1-b" }));
+  assert.deepEqual([again.route, again.reason, again.attemptKey], ["resume", "task-already-settled", attemptKeyOf("s1-a")]);
+  assert.match(again.humanAction ?? "", /already finished/);
+  assert.doesNotMatch(again.humanAction ?? "", /coordinator-done/);
+  const replay = await dispatchScope(needing(root, orca.deps, "s1", { role: "implementation", planIndex: 0 }, { env: HOME_ENV }));
+  assert.deepEqual([replay.route, replay.reason], ["resume", "attempt-already-finished"]);
+  assert.doesNotMatch(replay.humanAction ?? "", /coordinator-done/);
+  const plain = await dispatchScope(assigned(root, orca.deps, "s1", { role: "implementation", planIndex: 0 }, { attemptId: "s1-c" }) as never);
+  assert.deepEqual([plain.route, plain.reason], ["resume", "task-already-settled"], "a re-dispatch without needs too");
+  for (const [attemptId, needs] of [["s1-d", ["docs"]], ["s1-e", undefined]] as const) {
+    const named = await dispatchScope({ ...base(root, orca.deps), scope: { ...scope, id: "s1", authorizedPaths: ["s1.mjs"] }, vendor: "codex", attemptId, env: HOME_ENV,
+      ...(needs ? { needs, workerAccessProof: PROOF } : {}) } as never);
+    assert.deepEqual([named.route, named.reason], ["resume", "task-already-settled"], `named vendor, needs ${String(needs)}`);
+    assert.equal(attemptOf(root, attemptId), undefined);
+  }
+  assert.equal(orca.state.starts.length, 0, "no worker launched for finished work");
+});
+
+test("a live attempt beside an older settled coordinator attempt is still the owner that is resumed", (t: TestContext) => {
+  const root = poolFixture(t, { implementation: ["opencode", "codex"], review: ["codex"] });
+  seed(root, "s1", "s1-c", "claude", "claimed", { runner: "coordinator" });
+  assert.equal(ledgerOf(root).update(attemptKeyOf("s1-c"), { state: "settled", reportId: "coordinator-1" }).status, "ok");
+  seed(root, "s1", "s1-w", "codex", "launched");
+  assert.deepEqual(resolve(root, "s1", { role: "implementation", planIndex: 0 }), { vendor: "codex" });
+});
+
+test("mcp fallback: a failed coordinator attempt is finished too; a new attempt id falls back again", async (t: TestContext) => {
+  const root = coordinatorOnly(t);
+  const orca = fakeOrca();
+  assert.equal((await dispatchScope(needing(root, orca.deps, "s1", { role: "implementation", planIndex: 0 }, { env: HOME_ENV }))).route, "coordinator");
+  assert.equal(finishCoordinatorAttempt({ root, attemptKey: attemptKeyOf("s1-a"), outcome: "failed" }).state, "failed");
+  const replay = await dispatchScope(needing(root, orca.deps, "s1", { role: "implementation", planIndex: 0 }, { env: HOME_ENV }));
+  assert.deepEqual([replay.route, replay.reason], ["resume", "attempt-already-finished"]);
+  assert.match(replay.humanAction ?? "", /new attempt id/);
+  const again = await dispatchScope(needing(root, orca.deps, "s1", { role: "implementation", planIndex: 0 }, { env: HOME_ENV, attemptId: "s1-b" }));
+  assert.deepEqual([again.route, again.reason], ["coordinator", "mcp-coordinator-fallback"]);
+});
+
+test("mcp fallback: invalid authorized paths are blocked authorized-paths-invalid before the coordinator claim", async (t: TestContext) => {
+  const root = coordinatorOnly(t);
+  const out = await dispatchScope(needing(root, fakeOrca().deps, "s1", { role: "implementation", planIndex: 0 }, { env: HOME_ENV, scope: { ...scope, id: "s1", authorizedPaths: ["../x"] } }));
+  assert.deepEqual([out.route, out.reason, out.mcp?.basis], ["blocked", "authorized-paths-invalid", "coordinator"]);
+  assert.equal(fs.existsSync(path.join(root, ".project/metrics/orca-ledger")), false);
+});
+
+test("mcp: a worker row that is connected but not declared never qualifies a worker", (t: TestContext) => {
+  const root = mcpFixture(t, { implementation: ["codex"], rows: [] });
+  for (const declared of [null, { state: "not-declared", scope: null }, { state: "config-unreadable", scope: null }]) {
+    writeAccess(root, [{ ...accessRow("docs", "codex"), declared }]);
+    assert.equal(qualifiesAs(root, "codex"), false, JSON.stringify(declared));
+  }
+});
+
+test("mcp: prototype names are never vendors, and an inherited proof entry is no proof", (t: TestContext) => {
+  const root = mcpFixture(t, { implementation: ["codex"], rows: [accessRow("docs", "codex"), accessRow("docs", "claude-code")] });
+  for (const vendor of ["constructor", "toString", "__proto__", "hasOwnProperty"]) {
+    assert.equal(qualifiesAs(root, vendor), false, vendor);
+    assert.equal(qualifiesAs(root, vendor, "coordinator", { env: { HOME: "/home/x" } }), false, `${vendor} coordinator`);
+  }
+  assert.equal(qualifiesAs(root, "codex", "worker-proof", { workerAccessProof: Object.create({ codex: PROOF.codex }) }), false, "inherited codex entry");
+  assert.equal(qualifiesAs(root, "codex", "worker-proof", { workerAccessProof: { codex: PROOF.codex } }), true);
+});
+
+test("mcp: a coordinator with no stored homes entry never qualifies, even when the current env has no home label either", (t: TestContext) => {
+  const root = mcpFixture(t, { implementation: ["codex"], rows: [accessRow("docs", "claude-code")] });
+  writeAccess(root, [accessRow("docs", "claude-code")], { homes: { codex: "CODEX_HOME" } });
+  assert.equal(qualifiesAs(root, "claude", "coordinator", { env: {} }), false);
+});
+
+test("mcp: a caller-named vendor is echoed only when it is a known vendor id", async (t: TestContext) => {
+  const root = mcpFixture(t, { implementation: ["codex"], rows: [accessRow("docs", "opencode")] });
+  const named = (vendor: string, attemptId: string) => dispatchScope({ ...base(root, fakeOrca().deps), vendor, attemptId, needs: ["docs"], workerAccessProof: PROOF } as never);
+  const hostile = await named("EVIL-TEXT run rm", "n1");
+  assert.deepEqual([hostile.route, hostile.reason], ["blocked", "mcp-vendor-unqualified"]);
+  assert.ok(!JSON.stringify(hostile).includes("EVIL-TEXT"), JSON.stringify(hostile));
+  assert.match((await named("codex", "n2")).humanAction ?? "", /^codex has no proven access/);
+});
+
+test("mcp evidence: each prepare pass starts from fresh evidence, so a failed later pass keeps nothing an earlier pass set", async (t: TestContext) => {
+  const root = mcpFixture(t, { implementation: ["codex", "opencode"], cap: 6, rows: [accessRow("docs", "codex"), accessRow("docs", "opencode")] });
+  const runId = "run_mcpreset1234";
+  const orca = fakeOrca();
+  let injected = false;
+  const racing: RuntimeDeps = { ...orca.deps, fs: { ...orca.deps.fs,
+    openSync: (file: string, ...rest: unknown[]) => {
+      if (!injected && String(file).endsWith(".mutation-lock")) {
+        injected = true;
+        assert.equal(ledgerOf(root).reserve({ attemptKey: attemptKeyOf("rival"), taskKey: taskKeyOf("rival"), vendor: "codex", state: "claimed",
+          createdAt: 1000, authorizedPaths: ["rival.mjs"], runId }, 6).outcome, "claimed");
+        fs.rmSync(path.join(root, ".project/mcp/access.json"));
+      }
+      return (orca.deps.fs.openSync as (f: string, ...r: unknown[]) => number)(file, ...rest);
+    },
+  } };
+  const out = await dispatchScope({ ...needing(root, racing, "s1", { role: "implementation", planIndex: 0 }, { runId }) as object, run: probe().run } as never);
+  assert.equal(injected, true);
+  assert.deepEqual([out.route, out.reason, out.mcp], ["blocked", "mcp-access-unreadable", { servers: ["docs"] }], "the first pass picked codex with worker-proof evidence");
+  assert.equal(orca.state.starts.length, 0);
+});

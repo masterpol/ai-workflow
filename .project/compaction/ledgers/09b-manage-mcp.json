@@ -1,0 +1,394 @@
+{
+  "schemaVersion": 2,
+  "slug": "09b-manage-mcp",
+  "sections": [
+    {
+      "source": "SHIPPED.md#summary",
+      "class": "behavior",
+      "disposition": "extracted",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "The five tracks, versions and what each shipped.",
+      "bodyHash": "sha256:7a2daa3d203f72fef82a6e5bc93861aadcdbc836acc52995535a15ca2dc75924"
+    },
+    {
+      "source": "pitch.md#no-gos",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "Secrets, OAuth, unapproved or unowned removal, shared list, starting servers.",
+      "bodyHash": "sha256:e82bd15354fb986b842904020a94e77a265bd4ef4565c8a288328923f14b5f89"
+    },
+    {
+      "source": "pitch.md#rabbit-holes",
+      "class": "decision",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "How R1-R11 were answered: absent input, writers, journal, toon block, registry, secrets.",
+      "bodyHash": "sha256:ebfeed9f4ea397ca19a3151ba6d24f4fcb49633688137bd303090994a77bca42"
+    },
+    {
+      "source": "deviations.md#a1-s1-2026-12-08-orca-worker-ctx9662a17555ef",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "Build note for this scope: codes, formats and invariants to keep when changing it.",
+      "bodyHash": "sha256:30bbe5ad78836f7b575a6bd13114383663f4863fec4d136e420b3aaa16334e76"
+    },
+    {
+      "source": "deviations.md#orca-off-for-the-rest-of-the-run-2026-12-08-owner",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:0ff0035cc90d488daec4c260fdfbd39d4c12a1d8400df74855e234ecbb96c898"
+    },
+    {
+      "source": "deviations.md#a1-s2-2026-12-08-orca-worker-ctxd70b98367f98-plus-a-coordinator-fix",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "Build note for this scope: codes, formats and invariants to keep when changing it.",
+      "bodyHash": "sha256:c2991333425b3969e69b20d5844099cbd1c5726d01760c9ee9656cba7810dbb7"
+    },
+    {
+      "source": "deviations.md#a1-s3-2026-12-08-coordinator-orca-off",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "Build note for this scope: codes, formats and invariants to keep when changing it.",
+      "bodyHash": "sha256:12f5f29f8f96e06fd7fd432e283c9e938afba1bc729ab5240153b353b26b0c88"
+    },
+    {
+      "source": "deviations.md#a1-audit-cycle-1-2026-12-08",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "Build note for this scope: codes, formats and invariants to keep when changing it.",
+      "bodyHash": "sha256:ab5d4f15685954a9fd7a68886e2d0bfb1d4a60f19e37f90be110b4dbb2b7df67"
+    },
+    {
+      "source": "deviations.md#a2-plan-2026-12-08-owner-approved",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:4d7bb26a77e6a99b0991c195089dfda0a541be9c84a9a54e549ea37886ed3fdd"
+    },
+    {
+      "source": "deviations.md#a2a-s1-2026-12-08-native-subagent",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "Build note for this scope: codes, formats and invariants to keep when changing it.",
+      "bodyHash": "sha256:c02cac8aeaecd93d6d56a37f5195dd4b8c5bb7490adcd8db4fc77fe7d2fe8bf2"
+    },
+    {
+      "source": "deviations.md#a2a-s2-2026-12-08-native-subagent",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "Build note for this scope: codes, formats and invariants to keep when changing it.",
+      "bodyHash": "sha256:73925198b07c2d5de321aff7310d7f30e066b07f0424a4bde66ed2e1160b44b9"
+    },
+    {
+      "source": "deviations.md#a2a-s3-2026-12-08-native-subagent",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "Build note for this scope: codes, formats and invariants to keep when changing it.",
+      "bodyHash": "sha256:35b4678a63474fe299612f0db00368f875d305d72398d1d52873a139fc83fcfd"
+    },
+    {
+      "source": "deviations.md#a2a-s5-2026-12-08-coordinator",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "Build note for this scope: codes, formats and invariants to keep when changing it.",
+      "bodyHash": "sha256:db281ca848e533ef71352b6d7b81ac348d28379e2d161a9a98056fc885ff7d0d"
+    },
+    {
+      "source": "deviations.md#a2b-plan-2026-12-08-owner-approved",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:8c3134079e154818c866f728e42c72207d82779513785d93233fa02f30015412"
+    },
+    {
+      "source": "deviations.md#a2b-s2-2026-12-08-native-subagent",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "Build note for this scope: codes, formats and invariants to keep when changing it.",
+      "bodyHash": "sha256:53008e71a885fc8b9ce0202b50b3cba939a21a4bb026b3f9c5895eb46f14da31"
+    },
+    {
+      "source": "deviations.md#a2b-s1-2026-12-08-native-subagent",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "Build note for this scope: codes, formats and invariants to keep when changing it.",
+      "bodyHash": "sha256:4144da8af4a5686d39085c17dc357419228dc742213bb1b1c30f613abd9893c0"
+    },
+    {
+      "source": "deviations.md#a2b-s3-2026-12-08-native-subagent",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "Build note for this scope: codes, formats and invariants to keep when changing it.",
+      "bodyHash": "sha256:acdf835bd7726ef59d30ef061ea7a7e560725d6e1a9860cb22838ea1381f62e6"
+    },
+    {
+      "source": "deviations.md#a2b-s4-2026-12-08-native-subagent",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "Build note for this scope: codes, formats and invariants to keep when changing it.",
+      "bodyHash": "sha256:46c3f8c7b65f830ac4acad6d7e04b559022365b01368e76527f5321232a4eb4f"
+    },
+    {
+      "source": "deviations.md#a2b-s5-2026-12-08-coordinator",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:6f9b467cf3fe7d59b12fdfef9719e9b0eef34b4f7b187aede17a44e47bac8824"
+    },
+    {
+      "source": "deviations.md#a2b-audit-cycle-1-fixes-2026-12-08",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "Build note for this scope: codes, formats and invariants to keep when changing it.",
+      "bodyHash": "sha256:f555767c31de79daed4cdbe15fdedd5eda5dfbf685a9a4e16980bb50b75babae"
+    },
+    {
+      "source": "deviations.md#track-b-plan-2026-12-08-owner-approved",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:a674f2d1d972b17c267f2114aec159aecc3c6ad575f0ff419752ecf61f65a11e"
+    },
+    {
+      "source": "deviations.md#b1-s1-2026-12-08-native-subagent",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "Build note for this scope: codes, formats and invariants to keep when changing it.",
+      "bodyHash": "sha256:b2e4956f35650c272234d0be00a792783153ce19ba872de971057e0274bd0625"
+    },
+    {
+      "source": "deviations.md#b1-s3-2026-12-08-native-subagent",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "Build note for this scope: codes, formats and invariants to keep when changing it.",
+      "bodyHash": "sha256:a366685d3e939d3a42fa97265c1974f85875c522748ac69f3fe77f8f6f46f24a"
+    },
+    {
+      "source": "deviations.md#b1-s2-2026-12-08-native-subagent",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "Build note for this scope: codes, formats and invariants to keep when changing it.",
+      "bodyHash": "sha256:f52e798066c1d44d5feee686f196d352ac5860bdb9da700a327ce6f7013a0b3c"
+    },
+    {
+      "source": "deviations.md#b1-s4-2026-12-08-native-subagent",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "Build note for this scope: codes, formats and invariants to keep when changing it.",
+      "bodyHash": "sha256:efdbbf6bf9b02591ed17953cc174cd22c43c3458edad39bfdf20e3e2b17fa7cd"
+    },
+    {
+      "source": "deviations.md#b1-s5-2026-12-08-coordinator",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:c0360c3401f78646363dcf2da32b92d4c429c9362591acdf887331691e2b3f7b"
+    },
+    {
+      "source": "deviations.md#b2-c1-2026-12-08-native-subagent",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "Build note for this scope: codes, formats and invariants to keep when changing it.",
+      "bodyHash": "sha256:7f1b256e939d083094c5963dcca908a8ac82b4c67e83805648b4d2400bc991fa"
+    },
+    {
+      "source": "deviations.md#b2-c2-2026-12-08-coordinator",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "Build note for this scope: codes, formats and invariants to keep when changing it.",
+      "bodyHash": "sha256:2c13e5ef959b8eb6172a039bbccb42be713d1466b62db29270acfd5e1823816d"
+    },
+    {
+      "source": "deviations.md#b2-c3-2026-12-08-coordinator",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:c6c805cc7a0de8948943edaeb25614964b2b286a391736a1a7be8fb406037871"
+    }
+  ],
+  "otherFiles": [
+    {
+      "path": "SHIPPED.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "Track index.",
+      "hash": "sha256:8e540bbad6d079d4196b8560899dc4f8bcf91903befd0cdc357f4c346a35fd86"
+    },
+    {
+      "path": "deviations.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "Per-scope deviations and owner decisions.",
+      "hash": "sha256:be7c8e8ffea24a58fec096972057cb2f1e978607fece5d9b6cd5210c9dff3418"
+    },
+    {
+      "path": "pitch.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "Problem, rabbit holes, no-gos, critique table and bet.",
+      "hash": "sha256:b8d0d571cec362b44ccb6c937d9ea5256c47b9979f1ef4e8f06fe5f1d7291cb3"
+    },
+    {
+      "path": "SHIPPED-A1.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "A1 summary, reconciliation, limits.",
+      "hash": "sha256:4d4def942f66f3f24b115fc1dcd4a108c6d19e98863fbe0eea940c5914102f16"
+    },
+    {
+      "path": "SHIPPED-A2a.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "A2a summary, rabbit holes, limits.",
+      "hash": "sha256:b184a9ec1d6c21ff5ce1133a6554f0f76b791af94f009c6b6cbc59da55ffd74b"
+    },
+    {
+      "path": "SHIPPED-A2b.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "A2b summary, removal rules, limits.",
+      "hash": "sha256:813b225d8c1108b265fce9f71b4d20aef8692bbc149269e2d1afaa1c9d66f419"
+    },
+    {
+      "path": "SHIPPED-B1.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "B1 registry bounds, supply chain, limits.",
+      "hash": "sha256:e59c03c1ab955eba9e753e8bd5bed763d7184c6b5dd382a3958358a9e3bf37ea"
+    },
+    {
+      "path": "SHIPPED-B2.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "B2 connect and skill, limits.",
+      "hash": "sha256:562e886e3e7593c57c6b246abbe51ce58df3ddc6eadba76f9bb551e245358eaa"
+    },
+    {
+      "path": "plan.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "A1 plan, superseded by what shipped.",
+      "hash": "sha256:ea857a0e1a3c01c05e1c89e333a03affdbb7f845014c5e0ed5ad620e9f2a6dbc"
+    },
+    {
+      "path": "plan-a2.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "A2 plan and split.",
+      "hash": "sha256:147150d6694a0c79eda73646abc6efadb6dd4878d37bb44db568caa49d81e667"
+    },
+    {
+      "path": "plan-a2b.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "A2b plan.",
+      "hash": "sha256:68a426219e3a9032657df4dd840ac5a6c4c89c99d49e46a93bb05ff7052a0b1f"
+    },
+    {
+      "path": "plan-b.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "Track B plan and B2 plan.",
+      "hash": "sha256:f20be0618798bcc0269537785ce65cc8bc59055d0679365a3ac266e3821d8763"
+    },
+    {
+      "path": "audit-a1.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "A1 cycle-1 findings and fixes.",
+      "hash": "sha256:cb06c61a9bd2cec5b4fc86e6afaf2df39a23f623921840dd0c202d2b62056578"
+    },
+    {
+      "path": "audit-a1-cycle-2.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "A1 cycle-2 hardening.",
+      "hash": "sha256:8d47c9636e21ac365c1214d296d9e0409ce32c9025c2d54c709bc08ae98c1614"
+    },
+    {
+      "path": "audit-a2a.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "A2a findings: non-private ledger, digest coverage.",
+      "hash": "sha256:dd5b452c52c34ce472faf0b43c2e2304bfc6b73bb98b989dc26b0378d972cbe0"
+    },
+    {
+      "path": "audit-a2b.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "A2b findings: project-at-home aliasing, journal writer.",
+      "hash": "sha256:4088040a03560b3fbc59588b7fa442a9e1e0a55c937992c6709a3a6cbd492cbd"
+    },
+    {
+      "path": "audit-b1.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "B1 findings: CLI failures, reread, semver, env deny-list.",
+      "hash": "sha256:0b1008fe63ab9fa48fa2f31f6bd6a29d46ae34233ec03782282a6a57b4216cb7"
+    },
+    {
+      "path": "audit-b2.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "B2 findings: Codex name scan, probe consent.",
+      "hash": "sha256:7096114eb8e65e207777e8ee202edd100b11cd36014d0f81df951eb0c152f946"
+    },
+    {
+      "path": "spike/",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "CLI write behavior and env reference syntax per vendor.",
+      "hash": "sha256:ca3dd8d5ec24cca83029f6f393e7e9c69ac91422d44444522a70a7befe8a049e",
+      "count": 2
+    },
+    {
+      "path": "critique-reports/",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "Skeptic, historian, cross-pitch and appetite findings, carried into the rabbit holes.",
+      "hash": "sha256:2b4058e785aae6050f173ee6d0fab5c25c703e83a19d850c8669c172f943249e",
+      "count": 4
+    },
+    {
+      "path": "audit-reports/",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/the-toon-mcp-list-is-the-control-for-every-vendor.md",
+      "helps": "Reviewer reports behind the audit fixes.",
+      "hash": "sha256:88ab22e0c240ee591edd06adaf3a64729f29963534890f2ca04f91db769259ab",
+      "count": 18
+    },
+    {
+      "path": "hill.md",
+      "disposition": "merged",
+      "destination": ".project/runs/2026-12-08-09b-manage-mcp.md",
+      "helps": "Final hill positions per track in the ship-time logs.",
+      "hash": "sha256:253ccc96d3eae54b1fcc1d8c1b5fe659437aec7483fa5f8308ce11aa9538d817"
+    }
+  ],
+  "coverage": 0.7586206896551724,
+  "gaps": [],
+  "acceptedGaps": [],
+  "committedAt": "2026-12-09T01:20:11.330Z"
+}

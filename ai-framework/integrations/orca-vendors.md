@@ -469,6 +469,56 @@ isolation. Not observed: Codex and OpenCode completion, and peer messaging. Thos
 - **Limits**: a path could be swapped for a symlink between the check and `git apply` (which itself refuses to write
   through one); snapshot directories are not pruned; a worker that leaves edits uncommitted keeps its tree.
 
+## MCP routing
+
+A scope can declare `needs: mcp:<id>, ...` (1 to 8 server ids from `integrations.mcp` in `ai-workflow.toon`), and the dispatch
+input carries them as the key `needs`. Such a scope is dispatched only to a vendor with proven access to every needed server;
+a scope without `needs` routes exactly as before. The rules, in order:
+
+1. `needs` must be 1 to 8 distinct server ids (`mcp-needs-invalid` otherwise; the CLI refuses it as a usage error first).
+   Every id must be listed in the coordinator's toon. Otherwise the dispatch is `blocked` with `mcp-unknown-server` (an id that
+   is not listed) or `mcp-list-unreadable` (the list is absent or unreadable). Rows for servers not in the toon, or for a vendor
+   outside that server's `vendors` list, are never read as access.
+2. `.project/mcp/access.json` must read, validate, be at most 24 hours old by `checkedAt` and be newer than the toon's
+   modification time. Otherwise the dispatch is `blocked` with `mcp-access-stale` or `mcp-access-unreadable`, and the fix is
+   `node ai-framework/scripts/mcp.mts check`. Stale data is no access for anyone, the coordinator included.
+3. A row qualifies only with `probe.state` `connected`; `unknown`, `needs-approval`, `needs-auth`, `failed`, `not-declared`
+   and `unsupported` never qualify. Only Claude Code can be `connected`, so under today's probes Codex and OpenCode never
+   qualify. The vendor ids map `claude` to the `claude-code` rows.
+4. The coordinator qualifies on its own row when the stored `homes` label equals the label computed from the current
+   environment. A worker qualifies only through `WORKER_ACCESS_PROOF`, a frozen per-vendor table in `orca-dispatch.mts`.
+   The table ships empty because the worker-environment spike (S0 of pitch 10) was not run from an Orca terminal, so today
+   no worker qualifies and every MCP scope runs on the coordinator or stops. One entry citing a spike that observed a Claude
+   worker's own tool list enables Claude workers. Local-scope and `both` rows never qualify a worker, and a proof that holds
+   only in the shared checkout is void under `placement.worktree`.
+5. A failed attempt that reported `mcp-unavailable` excludes that vendor for those servers, for every task, until a newer
+   full `check` makes the evidence fresh.
+6. The role pool is filtered by rules 3 to 5 before least load, rotation and the claim-time admit check, on every `prepare`
+   pass. For a `needs` scope only an attempt the ledger counts as owning the task (`ownsTask`) is its owner; a settled worker
+   attempt is not, so it never brings back an unproven vendor. An owner that no longer qualifies is never claimed over: the
+   dispatch returns `resume` with `mcp.ownerUnqualified: true`, the owner's attempt key and a `humanAction`. Once a coordinator
+   attempt is settled the task is finished (`task-already-settled`): plan a new scope id to redo it.
+7. When no worker qualifies and the coordinator does, dispatch claims a coordinator attempt through the ledger (it owns the
+   task and counts for overlap, not for worker slots) and returns route `coordinator` with reason `mcp-coordinator-fallback`.
+   The coordinator then does the scope itself and ends the attempt with
+   `node ai-framework/scripts/orca-run.mts coordinator-done --attempt <key> --outcome succeeded|failed`. When the coordinator
+   does not qualify either, the dispatch is `blocked` with `mcp-no-access` and the fix ids from the rows (`mcp.fixes`). A
+   `needs` scope never returns route `normal`: Orca off, a gate refusal, a launch failure before the claim and capacity are
+   reported as `blocked` with the same reason. A coordinator attempt never takes a worker slot, and a task whose attempt is
+   claimed, launched or of unknown liveness is resumed, never given the fallback.
+8. A caller-named `vendor` that does not qualify is `blocked` with `mcp-vendor-unqualified`, with no fallback.
+
+Every outcome of a `needs` dispatch carries `mcp: { servers, basis, vendor, checkedAt, homeLabel, projectRealpath }`, where
+`basis` is `worker-proof` or `coordinator`, for the run log.
+
+Workers get one fixed brief line: confirm the needed servers' tools are available before any edit, and if they are not, send
+`worker_done` with `outcome: "failed"`, `failureReason: "mcp-unavailable"`, `unavailableServers: [...]` and an explicit empty
+`filesModified: []`. Only that exact shape, naming a subset of the
+`needs` stored on the attempt's claim, is recorded on the ledger; any other failed report stays a plain `failed`. A `needs`
+dispatch never frees OpenCode's service port, since OpenCode cannot qualify under today's probes. Before
+acting on a coordinator fallback after a failed worker, the coordinator inspects the shared checkout for edits the worker
+left behind.
+
 ## CLI, grader and live-smoke status
 
 **CLI.** `node ai-framework/scripts/orca-run.mts <status|dispatch|collect|reconcile> --root <dir> [--input <file>] [--vendor <id>]... [--check <name>]...`

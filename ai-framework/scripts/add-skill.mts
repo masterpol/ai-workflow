@@ -20,13 +20,14 @@ interface SourceApi {
 }
 export interface AddSkillOptions extends SourceOptions {
   action?: string; root?: string; scope?: string; location?: string; skill?: string; phases?: string | string[];
-  apply?: boolean; transaction?: unknown; json?: boolean; help?: boolean;
+  apply?: boolean; transaction?: unknown; json?: boolean; help?: boolean; expectGitignore?: string;
 }
 export type AddSkillResult = Record<string, unknown>;
 interface ProjectLinks { schemaVersion: number; locations: unknown[] }
 
 const { identity, inspectSource } = sourceModule as SourceApi;
 const { discoverVendors, adapters } = vendorsModule as VendorsApi;
+const { skillIgnoreRules, missingSkillIgnoreRules } = vendorsModule;
 const { context, digest, json, snapshot, readRegistry, transact, recover, resolveFile } = registryModule as RegistryApi;
 
 let nodeDeps: RuntimeDeps | undefined;
@@ -109,6 +110,30 @@ function globalLink(ctx: RegistryContext, operations: Operation[]): void {
   }
 }
 
+function projectIgnoreRules(ctx: RegistryContext, registry: Registry, operations: Operation[], expected: string | undefined, deps: RuntimeDeps): { gitignore: string[]; gitignoreHash: string } {
+  const file = ".gitignore";
+  const old = registryModule.snapshot(ctx, file, "target", deps);
+  const gitignoreHash = old?.hash ?? "absent";
+  if (expected !== undefined && expected !== gitignoreHash) throw new Error(`Concurrent edit since preview: ${file}`);
+  const existing = Buffer.from(old?.data ?? "", "base64");
+  const missing = missingSkillIgnoreRules(existing.toString(), skillIgnoreRules(Object.values(registry.skills)));
+  if (missing.length) {
+    const separator = existing.length && existing[existing.length - 1] !== 0x0a ? "\n" : "";
+    const appended = Buffer.from(`${separator}# Installed skills (add-skill): local instance data, never commit\n${missing.join("\n")}\n`);
+    operations.unshift({
+      path: file,
+      expected: old?.hash ?? null,
+      expectedMode: old?.mode || null,
+      value: { data: Buffer.concat([existing, appended]), mode: old?.mode ?? 0o644 },
+    });
+  } else if (expected !== undefined && old) {
+    // Nothing to append, but the approved preview still binds: rewrite the same bytes so the transaction
+    // rechecks the file under its lock and refuses an edit made since planning.
+    operations.unshift({ path: file, expected: old.hash, expectedMode: old.mode || null, value: { data: existing, mode: old.mode } });
+  }
+  return { gitignore: missing, gitignoreHash };
+}
+
 export function run(options: AddSkillOptions = {}, deps: RuntimeDeps = defaultDeps()): AddSkillResult {
   const { fs, path } = deps;
   const action = options.action || "install";
@@ -160,14 +185,17 @@ export function run(options: AddSkillOptions = {}, deps: RuntimeDeps = defaultDe
     registry.skills[id] = toggled;
   }
   const operations = operationsFor(ctx, previous, files, registry, stored);
+  const ignore = action !== "remove" && ctx.scope === "project"
+    ? projectIgnoreRules(ctx, registry, operations, options.expectGitignore, deps)
+    : { gitignore: [] };
   if (action !== "remove") globalLink(ctx, operations);
   if (options.apply && operations.length) transact(ctx, operations, options.transaction);
-  return { action, id, applied: Boolean(options.apply), changed: operations.map((operation) => operation.path), vendors: Object.keys(entry?.adapters || previous.adapters), phases: entry?.phases || previous.phases, revision: entry?.source.revision || previous.source.revision, license: entry?.license || previous.license, runtime: entry?.runtime || previous.runtime };
+  return { action, id, applied: Boolean(options.apply), changed: operations.map((operation) => operation.path), ...ignore, vendors: Object.keys(entry?.adapters || previous.adapters), phases: entry?.phases || previous.phases, revision: entry?.source.revision || previous.source.revision, license: entry?.license || previous.license, runtime: entry?.runtime || previous.runtime };
 }
 
 export function cli(argv: string[], deps: RuntimeDeps = defaultDeps()): string | AddSkillResult {
   const options: Record<string, string | boolean> = {};
-  const valued = new Set(["root", "scope", "location", "phases", "repo", "ref", "path"]);
+  const valued = new Set(["root", "scope", "location", "phases", "repo", "ref", "path", "expect-gitignore"]);
   const flags = new Set(["apply", "json", "help"]);
   const positional: string[] = [];
   for (let index = 0; index < argv.length; index++) {
@@ -182,8 +210,8 @@ export function cli(argv: string[], deps: RuntimeDeps = defaultDeps()): string |
   if (positional.length > 2) throw new Error("Expected an action and at most one skill identity");
   options.action = positional[0] || "help";
   options.skill = positional[1];
-  if (options.help || options.action === "help") return "Usage: node ai-framework/scripts/add-skill.mts <inspect|install|update|list|enable|disable|remove|recover> [owner/repo/skill]\nChoose --scope project|global and --phases shape,build,... for install. Global also needs --location /absolute/user-root.\nDefault: preview. Use --apply to write. --root selects project; --repo selects an offline repository; --ref pins a commit; --path selects an exact repository SKILL.md.\n";
-  return run(options as AddSkillOptions, deps);
+  if (options.help || options.action === "help") return "Usage: node ai-framework/scripts/add-skill.mts <inspect|install|update|list|enable|disable|remove|recover> [owner/repo/skill]\nChoose --scope project|global and --phases shape,build,... for install. Global also needs --location /absolute/user-root.\nDefault: preview. Use --apply to write. --root selects project; --repo selects an offline repository; --ref pins a commit; --path selects an exact repository SKILL.md.\nFor project writes, pass --expect-gitignore <gitignoreHash from preview> to refuse edits made since preview.\n";
+  return run({ ...options, expectGitignore: options["expect-gitignore"] } as AddSkillOptions, deps);
 }
 
 /** CLI entry. `argv` excludes the script path. Returns the exit code. */

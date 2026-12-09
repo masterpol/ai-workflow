@@ -165,6 +165,165 @@ test("a failure mid-transaction rolls every write back and keeps the original by
   assert.equal(fs.existsSync(path.join(root, ".project")), false);
 });
 
+test("an edit landing while the temporary file syncs is refused and kept, and only earlier writes roll back", (t: TestContext) => {
+  for (const initial of ["original/\n", null]) {
+    const root = project(t);
+    const ctx = context(root, "project");
+    const target = path.join(root, "ignore.txt");
+    if (initial !== null) fs.writeFileSync(target, initial, { mode: 0o644 });
+    const deps = createNodeDeps();
+    const open = deps.fs.openSync, fsync = deps.fs.fsyncSync;
+    const handles = new Map<number, string>();
+    t.mock.method(deps.fs, "openSync", (file: string, flags: string, mode?: number) => {
+      const handle = open(file, flags, mode);
+      handles.set(handle, file);
+      return handle;
+    });
+    t.mock.method(deps.fs, "fsyncSync", (handle: number) => {
+      fsync(handle);
+      if (handles.get(handle)?.startsWith(`${target}.skill-`)) fs.writeFileSync(target, "user-edit/\n");
+    });
+    const operations: Operation[] = [
+      create("earlier.txt", "written first\n"),
+      { path: "ignore.txt", expected: initial === null ? null : sha(initial), value: { data: bytes(`${initial ?? ""}added/\n`), mode: 0o644 } },
+    ];
+    assert.throws(() => transact(ctx, operations, {}, deps), /^Error: Concurrent edit: ignore\.txt$/, String(initial));
+    assert.equal(read(root, "ignore.txt"), "user-edit/\n", "the other writer's bytes are kept");
+    assert.equal(fs.existsSync(path.join(root, "earlier.txt")), false, "the earlier write is rolled back");
+    assert.equal(fs.existsSync(path.join(root, ".project")), false, "no journal or lock is left");
+    assert.deepEqual(fs.readdirSync(root).filter((name) => name.includes(".skill-")), [], "no temporary file is left");
+  }
+});
+
+test("exclusive creation: a file appearing at link time is refused and kept; an unsupported link falls back to rename", (t: TestContext) => {
+  const root = project(t);
+  const ctx = context(root, "project");
+  const target = path.join(root, "new.txt");
+  const deps = createNodeDeps();
+  const link = deps.fs.linkSync;
+  t.mock.method(deps.fs, "linkSync", (from: string, to: string) => {
+    if (to === target) fs.writeFileSync(target, "other writer\n");
+    link(from, to);
+  });
+  assert.throws(() => transact(ctx, [create("earlier.txt", "one\n"), create("new.txt", "mine\n")], {}, deps), /^Error: Concurrent edit: new\.txt$/);
+  assert.equal(read(root, "new.txt"), "other writer\n");
+  assert.equal(fs.existsSync(path.join(root, "earlier.txt")), false);
+  fs.rmSync(target);
+  const plain = createNodeDeps();
+  t.mock.method(plain.fs, "linkSync", () => { throw errno("EPERM"); });
+  transact(ctx, [create("new.txt", "mine\n")], {}, plain);
+  assert.equal(read(root, "new.txt"), "mine\n");
+  const broken = createNodeDeps();
+  t.mock.method(broken.fs, "linkSync", () => { throw errno("EIO"); });
+  assert.throws(() => transact(ctx, [create("other.txt", "x\n")], {}, broken), /EIO/);
+  assert.equal(fs.existsSync(path.join(root, "other.txt")), false, "an unexpected link error never falls back to rename");
+});
+
+test("a removal is refused when the file changed after planning, and the edit is kept", (t: TestContext) => {
+  const root = project(t);
+  const ctx = context(root, "project");
+  fs.writeFileSync(path.join(root, "gone.txt"), "v1\n");
+  const deps = createNodeDeps();
+  const readBytes = deps.fs.readBytesSync;
+  let reads = 0;
+  // Reads of gone.txt: planning, the loop's check, then writeAtomic's last-moment check. Edit after the second.
+  t.mock.method(deps.fs, "readBytesSync", (file: string) => {
+    const data = readBytes(file);
+    if (file === path.join(root, "gone.txt") && ++reads === 2) fs.writeFileSync(file, "edited\n");
+    return data;
+  });
+  assert.throws(() => transact(ctx, [create("earlier.txt", "one\n"), { path: "gone.txt", expected: sha("v1\n"), value: null }], {}, deps), /Concurrent edit: gone\.txt/);
+  assert.equal(read(root, "gone.txt"), "edited\n");
+  assert.equal(fs.existsSync(path.join(root, "earlier.txt")), false);
+});
+
+test("recovery rechecks each restore: an edit landing during rollback is refused and kept", (t: TestContext) => {
+  const root = project(t);
+  const ctx = context(root, "project");
+  const target = path.join(root, "keep.txt");
+  fs.writeFileSync(target, "original\n");
+  const deps = createNodeDeps();
+  const open = deps.fs.openSync, fsync = deps.fs.fsyncSync;
+  const handles = new Map<number, string>();
+  let rollingBack = false;
+  t.mock.method(deps.fs, "openSync", (file: string, flags: string, mode?: number) => { const h = open(file, flags, mode); handles.set(h, file); return h; });
+  t.mock.method(deps.fs, "fsyncSync", (handle: number) => {
+    fsync(handle);
+    if (rollingBack && handles.get(handle)?.startsWith(`${target}.skill-`)) fs.writeFileSync(target, "editor\n");
+  });
+  const operation: Operation = { path: "keep.txt", expected: sha("original\n"), value: { data: bytes("changed\n"), mode: 0o644 } };
+  assert.throws(() => transact(ctx, [operation], { afterWrite: () => { rollingBack = true; throw new Error("boom"); } }, deps), /boom; rollback refused: Concurrent edit: keep\.txt/);
+  assert.equal(read(root, "keep.txt"), "editor\n");
+});
+
+test("the journal lists only operations that may have started", (t: TestContext) => {
+  const root = project(t);
+  const ctx = context(root, "project");
+  const seen: number[] = [];
+  transact(ctx, [create("a.txt", "a"), create("b.txt", "b"), create("c.txt", "c")], {
+    afterWrite: () => {
+      const journal = JSON.parse(fs.readFileSync(path.join(root, ".project/skills/transaction.json"), "utf8"));
+      seen.push(journal.operations.length);
+    },
+  });
+  assert.deepEqual(seen, [1, 2, 3]);
+});
+
+test("a temporary path already taken by another file is never removed", (t: TestContext) => {
+  const root = project(t);
+  const ctx = context(root, "project");
+  const deps = withKill(() => {}, () => "fixed-uuid");
+  const taken = path.join(root, "x.txt.skill-fixed-uuid");
+  fs.writeFileSync(taken, "someone else's\n");
+  assert.throws(() => transact(ctx, [create("x.txt", "mine\n")], {}, deps), /EEXIST/);
+  assert.equal(read(root, "x.txt.skill-fixed-uuid"), "someone else's\n");
+  assert.equal(fs.existsSync(path.join(root, "x.txt")), false);
+});
+
+test("a later destination that turns into a folder after planning keeps it and rolls back the earlier write", (t: TestContext) => {
+  const root = project(t);
+  const ctx = context(root, "project");
+  fs.writeFileSync(path.join(root, "later.txt"), "v1\n");
+  const operations: Operation[] = [create("earlier.txt", "one\n"), { path: "later.txt", expected: sha("v1\n"), value: { data: bytes("v2\n"), mode: 0o644 } }];
+  assert.throws(() => transact(ctx, operations, { afterWrite: (index) => { if (index === 0) { fs.rmSync(path.join(root, "later.txt")); fs.mkdirSync(path.join(root, "later.txt")); } } }), /Destination is not a file: later\.txt/);
+  assert.equal(fs.statSync(path.join(root, "later.txt")).isDirectory(), true);
+  assert.equal(fs.existsSync(path.join(root, "earlier.txt")), false);
+  assert.equal(fs.existsSync(path.join(root, ".project")), false);
+});
+
+test("a non-Error thrown before a write still rolls back earlier writes and keeps the untouched file", (t: TestContext) => {
+  const root = project(t);
+  const ctx = context(root, "project");
+  fs.writeFileSync(path.join(root, "next.txt"), "theirs\n");
+  const deps = createNodeDeps();
+  const open = deps.fs.openSync;
+  t.mock.method(deps.fs, "openSync", (file: string, flags: string, mode?: number) => {
+    if (file.startsWith(path.join(root, "next.txt.skill-"))) throw "open failed";
+    return open(file, flags, mode);
+  });
+  const operations: Operation[] = [create("earlier.txt", "one\n"), { path: "next.txt", expected: sha("theirs\n"), value: { data: bytes("mine\n"), mode: 0o644 } }];
+  assert.throws(() => transact(ctx, operations, {}, deps), /Write refused before next\.txt was changed/);
+  assert.equal(read(root, "next.txt"), "theirs\n");
+  assert.equal(fs.existsSync(path.join(root, "earlier.txt")), false);
+  assert.equal(fs.existsSync(path.join(root, ".project")), false);
+});
+
+test("after a rename, a file another process puts at the old temporary name is never removed", (t: TestContext) => {
+  const root = project(t);
+  const ctx = context(root, "project");
+  fs.writeFileSync(path.join(root, "x.txt"), "v1\n");
+  const deps = createNodeDeps();
+  const rename = deps.fs.renameSync;
+  let squatter = "";
+  t.mock.method(deps.fs, "renameSync", (from: string, to: string) => {
+    rename(from, to);
+    if (to === path.join(root, "x.txt")) { squatter = from; fs.writeFileSync(from, "someone else's\n"); }
+  });
+  transact(ctx, [{ path: "x.txt", expected: sha("v1\n"), value: { data: bytes("v2\n"), mode: 0o644 } }], {}, deps);
+  assert.equal(read(root, "x.txt"), "v2\n");
+  assert.equal(fs.readFileSync(squatter, "utf8"), "someone else's\n");
+});
+
 test("optimistic checks: a stale expected hash or mode, overlapping destinations and a pending journal are refused", (t: TestContext) => {
   const root = project(t);
   const ctx = context(root, "project");

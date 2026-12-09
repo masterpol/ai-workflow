@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "slug": "fix-mcp-data-gitignore",
+  "sourceRoot": ".project/pitches/fix-mcp-data-gitignore",
+  "archivedAt": "2026-12-09T01:46:34.090Z",
+  "files": {
+    "SHIPPED.md": {
+      "hash": "faa2bfb92dd6c8c002bedd7a46a2d18154980c6deb969d6f0fceb88f71f1144d",
+      "mode": 420
+    },
+    "audit.md": {
+      "hash": "4ff48cf041980f1627650af3bf40fee29e8709533dc54985c24981b718707a5b",
+      "mode": 420
+    },
+    "log.md": {
+      "hash": "3bec501eb01c7fe031a4e6014d887ab126a3face79f048667c55e4edc6fb3394",
+      "mode": 420
+    }
+  }
+}

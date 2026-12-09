@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 2,
+  "slug": "03-knowledge-distill",
+  "sections": [
+    {
+      "source": "SHIPPED.md#summary",
+      "class": "decision",
+      "disposition": "extracted",
+      "destination": ".project/knowledge/decisions/knowledge-distill-passed-condensing-loads-more-and-finding-cards-is-the-gap.md",
+      "helps": "Why the pitch was passed twice and never built.",
+      "bodyHash": "sha256:e89029406eb89d8574d442d2f46d3ae3f4d8f612ac6dd1a1321e08f68ae05c5c"
+    },
+    {
+      "source": "pitch.md#no-gos",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/knowledge-distill-passed-condensing-loads-more-and-finding-cards-is-the-gap.md",
+      "helps": "Constraints any retry of condensing must keep.",
+      "bodyHash": "sha256:e6875972fb2f4144e6e4fec71fffd2b2d57813218bec22a818de02ea854cd93e"
+    },
+    {
+      "source": "pitch.md#rabbit-holes",
+      "class": "decision",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/knowledge-distill-passed-condensing-loads-more-and-finding-cards-is-the-gap.md",
+      "helps": "Originals stay; ledger plus independent check; pilot first.",
+      "bodyHash": "sha256:d426c357b0df3ea3224a5ad0619ae2e5dd690ff0bb11f1d0e5ac732c8c8de547"
+    }
+  ],
+  "otherFiles": [
+    {
+      "path": "SHIPPED.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/knowledge-distill-passed-condensing-loads-more-and-finding-cards-is-the-gap.md",
+      "helps": "Closure index.",
+      "hash": "sha256:3f2fbb0667e4df3567b2f435f6746435f4e3fd26f39d798e68f7ea21650288ca"
+    },
+    {
+      "path": "pitch.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/knowledge-distill-passed-condensing-loads-more-and-finding-cards-is-the-gap.md",
+      "helps": "Problem, measurements, breadboard, critique and bet.",
+      "hash": "sha256:c632111256d44abb92a51ed8b6f4b9a58e37e6c8b8bead0626cc7411bdc62601"
+    },
+    {
+      "path": "plan.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/knowledge-distill-passed-condensing-loads-more-and-finding-cards-is-the-gap.md",
+      "helps": "Selective-loading plan, never approved.",
+      "hash": "sha256:18e32c702ad32ba3bc9869fc559fd7e543e2b2d3727880df6358aa6ce88d2bd9"
+    },
+    {
+      "path": "plan-summary-pilot.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/knowledge-distill-passed-condensing-loads-more-and-finding-cards-is-the-gap.md",
+      "helps": "Summary plan, spike results, stop rule.",
+      "hash": "sha256:dced09534d55214e55abc847ac3aee1cbae02522c1f9bf29bc6b1ed934b05ee6"
+    },
+    {
+      "path": "re-shape-retrieval.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/knowledge-distill-passed-condensing-loads-more-and-finding-cards-is-the-gap.md",
+      "helps": "Re-shape to selective loading, critique round 2, Pass.",
+      "hash": "sha256:c6547fefe430395df0d4f0e2fddf094b88dfb34bfad9da75b7a9fda1e9dc31eb"
+    },
+    {
+      "path": "parking-decision.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/knowledge-distill-passed-condensing-loads-more-and-finding-cards-is-the-gap.md",
+      "helps": "Both Pass decisions and why.",
+      "hash": "sha256:0203d0330a740b0d2d550f3e5f971b5020be51bd6d53d4d145478dc4a2b7ba17"
+    },
+    {
+      "path": "deviations.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/knowledge-distill-passed-condensing-loads-more-and-finding-cards-is-the-gap.md",
+      "helps": "Checker split into question writer and answerer.",
+      "hash": "sha256:e92639816dafedfa952c0a9935a31066608c8935d18b4a336ce7e0b643fae5f0"
+    },
+    {
+      "path": "hill.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/knowledge-distill-passed-condensing-loads-more-and-finding-cards-is-the-gap.md",
+      "helps": "Plan never approved; nothing built.",
+      "hash": "sha256:198bae7dc2a951ed9ad489bf3ef4cb24c29f5650a122f8c5760dfde3544ec14d"
+    },
+    {
+      "path": "hill-summary-pilot.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/knowledge-distill-passed-condensing-loads-more-and-finding-cards-is-the-gap.md",
+      "helps": "Summary pilot hill: stopped at S0.",
+      "hash": "sha256:44150ca52f15aef69396c9cc8a30cfcd2c7c46be78713abfd845dd9409408293"
+    },
+    {
+      "path": "pilot/",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/knowledge-distill-passed-condensing-loads-more-and-finding-cards-is-the-gap.md",
+      "helps": "Pilot evidence: result, loads, checks, gate comparison, replay, rejected draft.",
+      "hash": "sha256:4459f1421a95b05a9b98e51fd36c2ab2842487a547011127ba212ef4784d7b1d",
+      "count": 18
+    },
+    {
+      "path": "critique/",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/knowledge-distill-passed-condensing-loads-more-and-finding-cards-is-the-gap.md",
+      "helps": "Critique findings carried into the re-shape.",
+      "hash": "sha256:54049525196b7164b9073dd471b690a0dbd2fbea974a6d212acd2e38a85152e2",
+      "count": 5
+    }
+  ],
+  "coverage": 1,
+  "gaps": [],
+  "acceptedGaps": [],
+  "committedAt": "2026-12-09T01:48:29.261Z"
+}

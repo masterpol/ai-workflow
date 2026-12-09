@@ -120,7 +120,7 @@ const migrateConfig = (project: string) => {
   // Project-owned ignore rules are not overwritten by bundle-sync; model the required post-sync merge.
   const ignoreFile = join(project, ".gitignore");
   const ignoreText = readFileSync(ignoreFile, "utf8");
-  for (const rule of [".project/evals/runs/", ".project/evals/.cache/"]) {
+  for (const rule of [".project/evals/runs/", ".project/evals/.cache/", ".project/mcp/access.json", ".project/mcp/managed.json", ".project/mcp/journal.json"]) {
     if (!ignoreText.split(/\r?\n/).includes(rule)) appendFileSync(ignoreFile, `\n${rule}\n`);
   }
   // The sync's `scaffold` next step: a bundle that adds project-template files (here `.project/records/shipped/`) leaves them

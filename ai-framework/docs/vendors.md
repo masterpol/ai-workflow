@@ -44,6 +44,34 @@ implies; setup-validator warns when a Cursor copy differs from its canonical fil
 validates it automatically on the next run — nothing to register by hand. Run it after adding or
 changing any skill or agent to confirm all four vendors would actually work.
 
+## MCP servers: which vendor can reach what
+
+Each vendor keeps its own MCP configuration, so a server can work for one vendor and be missing for another. A project lists the
+servers it expects under `integrations.mcp` in `ai-workflow.toon` (Git-ignored, per machine; names only);
+`mcp.mts migrate` moves a 09a `.project/mcp/registry.json` there. `node ai-framework/scripts/mcp.mts list` shows, offline,
+which vendor configs declare each server. `node ai-framework/scripts/mcp.mts check` asks each installed vendor CLI for its own
+status and saves one state per server and vendor (`connected`, `needs-auth`, `failed`, `unknown`, …) in `.project/mcp/access.json`
+(Git-ignored, machine-local). The doctor's `MCP access` check reads only the toon and `access.json`: it warns when results are missing, older
+than 7 days or miss a server, and never runs a vendor command. Contract and per-vendor probe rules: `integrations/mcp.md`.
+
+Today only Claude Code can report `connected`: Codex reports stored credentials, not a live connection, so its rows stay
+`unknown`, and so do OpenCode's and Cursor's.
+
+The toon list is also the control for changing vendor configs. Each write below previews first and applies only with the
+preview's `--plan <digest>`:
+
+- `mcp.mts sync` adopts servers added by hand into the toon. It removes the entries the workflow owns whose line was deleted,
+  through the Claude and Codex CLIs or a guarded JSON edit for OpenCode and Cursor, and rereads each config to confirm. The
+  ownership ledger `.project/mcp/managed.json` keeps only fingerprints and is Git-ignored. An interrupted removal is settled by
+  `mcp.mts recover`.
+- `mcp.mts find`, `inspect` and `install` read the official MCP registry and add a pinned npm, PyPI or remote server to the toon
+  and every listed vendor. Secrets are written only as environment variable references.
+- `mcp.mts connect <id>` probes one server and prints, per vendor, the fix and the names of unset variables its entry
+  references. It never runs a login.
+
+`/manage-mcp` walks all of these with your approval before every write. Orca uses the same access data to route a plan scope
+that declares `needs: mcp:<id>` (see `integrations/orca-vendors.md`, "MCP routing").
+
 ---
 
 See also: [versioning-and-sync](versioning-and-sync.md) · [pipeline](pipeline.md) · [extending](extending.md)

@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "slug": "09a-mcp-access-check",
+  "sourceRoot": ".project/pitches/09a-mcp-access-check",
+  "archivedAt": "2026-12-08T16:37:14.578Z",
+  "files": {
+    "SHIPPED.md": {
+      "hash": "f80c46570c89472f402cfb756578a7b602328398b7b42c236005be4fcafb7288",
+      "mode": 420
+    },
+    "audit-cycle-2.md": {
+      "hash": "229cd19a5cb2f681dbccc27d0aa2784da273ef1edf32502d105aaf1b9f74a019",
+      "mode": 420
+    },
+    "audit-cycle-3.md": {
+      "hash": "e04e5aec0a3cefaa4f484b0f60f47e12b981cab3fefdcfe4d42e9ad59228b80f",
+      "mode": 420
+    },
+    "audit-reports/code.md": {
+      "hash": "04414bf62daf7d0735669d04c491fd804dfda975584cc2d8f897e3122e5e1b98",
+      "mode": 420
+    },
+    "audit-reports/cycle-2/code.md": {
+      "hash": "f36ddea8ad7e36eb6966e48e0f7ce15449cd66c2a21ccee0637e90ddc707331f",
+      "mode": 420
+    },
+    "audit-reports/cycle-2/security.md": {
+      "hash": "0678f3b0b720e5c010474855b3d611cd1e9e907aee4f0ce5e2b033f5ebd29b00",
+      "mode": 420
+    },
+    "audit-reports/cycle-2/tests.md": {
+      "hash": "c109d465baa7b01bf9aa4d16547a01247fc8a748c4dbc950d6b3dc2bcf5f9faa",
+      "mode": 420
+    },
+    "audit-reports/cycle-3/code.md": {
+      "hash": "a54c08c1356e8f5ef5722b8f4c08eb1512127c93457e33631c5b9e75777c6601",
+      "mode": 420
+    },
+    "audit-reports/cycle-3/security.md": {
+      "hash": "9b3668af7d99c24c513e26efefd9e3cbde5a1398a956c7633198da05f2ca5e34",
+      "mode": 420
+    },
+    "audit-reports/cycle-3/tests.md": {
+      "hash": "ad40df8a099599020ad622e709de83000119d051bb96920a9d18791f8fc6dac1",
+      "mode": 420
+    },
+    "audit-reports/security.md": {
+      "hash": "8b657143d51cfb25a2ce811eec25099300b07d954618454ef23e2b99d4faff85",
+      "mode": 420
+    },
+    "audit-reports/tests.md": {
+      "hash": "1f8d59d291e1824769df1d14ea58b4082d4df86ba11e89a29110e0fd7d891093",
+      "mode": 420
+    },
+    "audit.md": {
+      "hash": "200f3bc10155c2769f1c6e390a339689e9d287a26a09d309fa2d60a3721cf721",
+      "mode": 420
+    },
+    "critique-reports/appetite-auditor.md": {
+      "hash": "0022fed71eb4d748041fd4878ed0aaf9c8e90efb45cc160ea01cc9f76d720fa8",
+      "mode": 420
+    },
+    "critique-reports/cross-pitch-projector.md": {
+      "hash": "8f7167e85bd2ffc638c5f0b0c9011d66f2028513dbe4a8fe15e592c91e92073a",
+      "mode": 420
+    },
+    "critique-reports/knowledge-historian.md": {
+      "hash": "b036fc36cd4f22a36a0b0d9ba41ce7fd645f654a1258541d6dec708637bc7508",
+      "mode": 420
+    },
+    "critique-reports/skeptic.md": {
+      "hash": "5f5b922b8825396d9ceb387a3e45112dd7028bfe4be9169c9a75af5aa5124532",
+      "mode": 420
+    },
+    "deviations.md": {
+      "hash": "28eb620a5a75e42ddc59d4c0ff64381d0aa76ab961b3e754960a6751caee2f23",
+      "mode": 420
+    },
+    "hill.md": {
+      "hash": "0964887901045042ea164a2b6ccbc547cbc4ca341c0669a2e7857a2977d44540",
+      "mode": 420
+    },
+    "pitch-v1-before-split.md": {
+      "hash": "f105ec74a5b51a58ef881b7d80f06522d58149eb7259d5d8f4fab3f22ddd4e86",
+      "mode": 420
+    },
+    "pitch.md": {
+      "hash": "5d8288a4674ec1265db55313265978cf77d38da8c1e033337510dede224450b6",
+      "mode": 420
+    },
+    "plan.md": {
+      "hash": "038a7b259005afea07cf9be5cae67140e12a3c09815fd8171a52eea2669c410d",
+      "mode": 420
+    },
+    "spike/probes.md": {
+      "hash": "0cdb6a72a372cd24f189f827fcc8d22dff19cdfeb38ba5a7e44a1e59b4023762",
+      "mode": 420
+    }
+  }
+}

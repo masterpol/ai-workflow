@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { TestContext } from "node:test";
 
-import { authorizedPathsOverlap, ATTEMPT_PREFIX, MAX_RECORD_BYTES, TASK_PREFIX, SCHEMA_VERSION, MUTATION_LOCK, INTEGRATION_LOCK, pathAuthorized, validAuthorizedPaths, attemptKeyOf, computeArgsDigest, createLedger, idOf, taskKeyOf, validateRecord } from "./orca-ledger.mts";
+import { authorizedPathsOverlap, countsTowardCapacity, isLiveAttempt, ownsTask, STATES, ATTEMPT_PREFIX, MAX_RECORD_BYTES, TASK_PREFIX, SCHEMA_VERSION, MUTATION_LOCK, INTEGRATION_LOCK, pathAuthorized, validAuthorizedPaths, attemptKeyOf, computeArgsDigest, createLedger, idOf, taskKeyOf, validateRecord } from "./orca-ledger.mts";
 import type { LedgerRecord } from "./orca-ledger.mts";
 import { createNodeDeps } from "./runtime/node.mts";
 import { createTestDeps, listTree, orcaPolicyToonText } from "./runtime/test-helpers.mts";
@@ -658,6 +658,104 @@ test("mutant: dropping the admit callback from reserve claims instead of returni
   // The intact reserve returns "load-changed" here (see the test above); the mutant claims instead, which is what that test would catch.
   const outcome = ledger.reserve(rec("b", { taskKey: taskKeyOf("t2"), authorizedPaths: ["b.mjs"] }), 2, () => false);
   assert.equal(outcome.outcome, "claimed", "without the guard, admit is ignored and the second attempt is claimed");
+});
+
+test("mcpUnavailable is valid only on failed/settled, 1-8 unique server ids, set once by a failed patch", (t) => {
+  const root = fixture(t);
+  const ledger = createLedger(root, deps);
+  for (const bad of [[], ["Up"], ["a", "a"], ["-x"], ["x".repeat(65)], Array.from({ length: 9 }, (_, i) => `s${i}`), "gh" as never])
+    assert.equal(validateRecord(rec("a1", { state: "failed", mcpUnavailable: bad as never })), false, JSON.stringify(bad));
+  assert.equal(validateRecord(rec("a1", { state: "failed", mcpUnavailable: Array.from({ length: 8 }, (_, i) => `s${i}`) })), true);
+  for (const state of ["claimed", "launched", "unknown-liveness"] as const) assert.equal(validateRecord(rec("a1", { state, mcpUnavailable: ["gh"] })), false, state);
+  assert.equal(validateRecord(rec("a1", { state: "completed", reportId: "r", mcpUnavailable: ["gh"] })), false, "completed");
+  assert.equal(ledger.claim(rec("a1", { mcpUnavailable: ["gh"] } as never)).outcome, "invalid");
+  assert.equal(ledger.claim(rec("a1", { needs: ["gh", "db"] })).outcome, "claimed");
+  assert.equal(ledger.update("attempt:a1", { mcpUnavailable: ["gh"] }).status, "rejected", "needs a failed state in the same patch");
+  assert.equal(ledger.update("attempt:a1", { mcpUnavailable: [] }).status, "invalid", "a bad shape is invalid before any transition rule");
+  assert.equal(ledger.update("attempt:a1", { state: "failed", mcpUnavailable: ["Bad"] }).status, "invalid");
+  assert.equal(ledger.update("attempt:a1", { state: "failed", mcpUnavailable: ["gh", "db"] }).status, "ok");
+  assert.equal(ledger.update("attempt:a1", { mcpUnavailable: ["gh"] }).status, "rejected", "once");
+  assert.equal(ledger.update("attempt:a1", { state: "settled" }).status, "ok");
+  assert.deepEqual((ledger.read("attempt:a1") as { record: LedgerRecord }).record.mcpUnavailable, ["gh", "db"], "settled keeps it");
+  assert.equal(ledger.claim(rec("a2", { needs: ["gh"] })).outcome, "claimed");
+  assert.equal(ledger.update("attempt:a2", { state: "launched", dispatchId: "d" }).status, "ok");
+  assert.equal(ledger.update("attempt:a2", { state: "completed", reportId: "r", mcpUnavailable: ["gh"] }).status, "rejected", "not on completed");
+});
+
+test("needs is 1-8 unique server ids, set once at claim, never patched; mcpUnavailable must be a subset of it", (t) => {
+  const ledger = createLedger(fixture(t), deps);
+  for (const bad of [[], ["Up"], ["a", "a"], Array.from({ length: 9 }, (_, i) => `s${i}`), "gh" as never])
+    assert.equal(validateRecord(rec("a1", { needs: bad as never })), false, JSON.stringify(bad));
+  assert.equal(ledger.claim(rec("n1", { needs: ["docs", "db"] })).outcome, "claimed");
+  assert.equal(ledger.update("attempt:n1", { needs: ["gh"] } as never).status, "invalid", "never patched");
+  assert.equal(ledger.update("attempt:n1", { state: "failed", mcpUnavailable: ["docs", "gh"] }).status, "rejected", "gh was not needed");
+  assert.equal(ledger.update("attempt:n1", { state: "failed", mcpUnavailable: ["db"] }).status, "ok");
+  assert.deepEqual((ledger.read("attempt:n1") as { record: LedgerRecord }).record.needs, ["docs", "db"]);
+  assert.equal(ledger.claim(rec("n2")).outcome, "claimed");
+  assert.equal(ledger.update("attempt:n2", { state: "failed", mcpUnavailable: ["docs"] }).status, "rejected", "an attempt without needs records no unavailable server");
+  assert.equal((ledger.read("attempt:n2") as { record: LedgerRecord }).record.state, "claimed");
+});
+
+test("runner accepts only coordinator, is set at claim and can never be patched", (t) => {
+  const ledger = createLedger(fixture(t), deps);
+  assert.equal(validateRecord(rec("a1", { runner: "worker" as never })), false);
+  assert.equal(ledger.claim(rec("a1", { runner: "coordinator" })).outcome, "claimed");
+  assert.equal(ledger.update("attempt:a1", { runner: "coordinator" } as never).status, "invalid");
+  assert.equal(ledger.claim(rec("a2")).outcome, "claimed");
+  assert.equal(ledger.update("attempt:a2", { runner: "coordinator" } as never).status, "invalid");
+  assert.equal((ledger.read("attempt:a2") as { record: LedgerRecord }).record.runner, undefined);
+});
+
+test("a coordinator attempt goes claimed to settled (with reportId) or failed, never launched; a worker never claimed to settled", (t) => {
+  const ledger = createLedger(fixture(t), deps);
+  const make = (id: string, extra: Partial<LedgerRecord> = {}): void => { assert.equal(ledger.claim(rec(id, extra)).outcome, "claimed"); };
+  make("c1", { runner: "coordinator" });
+  for (const state of ["launched", "unknown-liveness"] as const) assert.equal(ledger.update("attempt:c1", { state }).status, "rejected", state);
+  assert.equal(ledger.update("attempt:c1", { state: "completed", reportId: "r" }).status, "rejected");
+  assert.equal(ledger.update("attempt:c1", { state: "settled" }).status, "rejected", "settling needs the report");
+  assert.equal(ledger.update("attempt:c1", { state: "settled", reportId: "r1" }).status, "ok");
+  make("c2", { runner: "coordinator" });
+  assert.equal(ledger.update("attempt:c2", { state: "failed" }).status, "ok");
+  make("w1");
+  assert.equal(ledger.update("attempt:w1", { state: "settled", reportId: "r" }).status, "rejected");
+  assert.equal(ledger.update("attempt:w1", { state: "settled" }).status, "rejected");
+  assert.equal(ledger.update("attempt:w1", { state: "launched", dispatchId: "d" }).status, "ok");
+  assert.equal(ledger.update("attempt:w1", { state: "settled" }).status, "ok", "a launched worker may still settle as before");
+});
+
+test("a live coordinator attempt owns its task and blocks overlapping paths but takes no worker slot", (t) => {
+  const ledger = createLedger(fixture(t), deps);
+  const coordinator = rec("c", { runner: "coordinator", authorizedPaths: ["src/"] });
+  assert.equal(ledger.reserve(coordinator, 1).outcome, "claimed");
+  assert.equal(ledger.reserve(rec("same", { authorizedPaths: ["x.mts"] }), 1).outcome, "task-owned");
+  assert.equal(ledger.reserve(rec("clash", { taskKey: taskKeyOf("t2"), authorizedPaths: ["src/b.mts"] }), 1).outcome, "path-overlap");
+  assert.equal(ledger.reserve(rec("w", { taskKey: taskKeyOf("t3"), authorizedPaths: ["docs/"] }), 1).outcome, "claimed", "capacity 1 is still free for a worker");
+  assert.equal(ledger.reserve(rec("w2", { taskKey: taskKeyOf("t4"), authorizedPaths: ["lib/"] }), 1).outcome, "at-capacity", "the worker does count");
+});
+
+test("ownership, liveness and capacity predicates agree with reserve for every state", () => {
+  const owning: readonly string[] = ["claimed", "launched", "unknown-liveness", "completed"];
+  const live: readonly string[] = ["claimed", "launched", "unknown-liveness"];
+  for (const state of STATES) {
+    const extra: Partial<LedgerRecord> = state === "completed" ? { reportId: "r" } : {};
+    const worker = rec("a1", { state, ...extra });
+    assert.equal(ownsTask(worker), owning.includes(state), state);
+    assert.equal(isLiveAttempt(worker), live.includes(state), state);
+    assert.equal(countsTowardCapacity(worker), live.includes(state), state);
+    assert.equal(countsTowardCapacity({ ...worker, runner: "coordinator" }), false, `coordinator ${state}`);
+    assert.equal(isLiveAttempt({ ...worker, runner: "coordinator" }), live.includes(state), `coordinator ${state}`);
+  }
+  assert.equal(ownsTask(rec("a1", { state: "failed", processOwnerPid: 42 })), true, "an unconfirmed child owns");
+});
+
+test("records without runner, needs or mcpUnavailable read unchanged and serialize without the new keys", (t) => {
+  const root = fixture(t);
+  const ledger = createLedger(root, deps);
+  assert.equal(ledger.claim(rec("old")).outcome, "claimed");
+  assert.equal(Object.keys(JSON.parse(fs.readFileSync(slot(root, "old"), "utf8"))).some((key) => ["runner", "needs", "mcpUnavailable"].includes(key)), false);
+  assert.deepEqual(ledger.read("attempt:old"), { status: "ok", record: rec("old") });
+  assert.equal(ledger.update("attempt:old", { state: "failed" }).status, "ok");
+  assert.equal((ledger.read("attempt:old") as { record: LedgerRecord }).record.schemaVersion, SCHEMA_VERSION);
 });
 
 /** Imports mutated module source on Bun and Node alike: written as a temporary .mts (Node strips types natively). */

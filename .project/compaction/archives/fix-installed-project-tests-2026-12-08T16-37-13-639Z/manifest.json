@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "slug": "fix-installed-project-tests",
+  "sourceRoot": ".project/pitches/fix-installed-project-tests",
+  "archivedAt": "2026-12-08T16:37:13.640Z",
+  "files": {
+    "SHIPPED.md": {
+      "hash": "1b4ab2d7f6bf66d629e3aa5c5916711ffce166e8cf524cd9e63287eafc136d47",
+      "mode": 420
+    },
+    "audit-cycle-1.md": {
+      "hash": "de32ea0ec3e3aa4ff49bde05723d8d7822349bd637d50beb9611099352e51f7a",
+      "mode": 420
+    },
+    "audit-cycle-2.md": {
+      "hash": "e8d0fb1df12ad3a94debcf95903c368eee3ee96d1d1a85a31cc2454917d32314",
+      "mode": 420
+    },
+    "audit-cycle-3.md": {
+      "hash": "ae871ccf8b1a361df067f4af3f64bba6c38ff46f610e1aa7c33ff667fdaf5677",
+      "mode": 420
+    },
+    "audit-reports/code.md": {
+      "hash": "46f4e9ea1f5c5c60ea8a42e8a64d99b0853b04e14c6872a5075ade678d688077",
+      "mode": 420
+    },
+    "audit-reports/cycle2-code.md": {
+      "hash": "973ad5cd1e59aeb83d42235e5e39c8c47f063caec51394d31c02972b509e0048",
+      "mode": 420
+    },
+    "audit-reports/cycle2-security.md": {
+      "hash": "3aeb44a1b1ed95910266d1b07a019c67278ea45637a8c4f092cd659bb4977680",
+      "mode": 420
+    },
+    "audit-reports/cycle2-tests.md": {
+      "hash": "cd864125ed850d3be8e4c54e5e44e259937a30de5c85e7290818c466318bf668",
+      "mode": 420
+    },
+    "audit-reports/cycle3-code.md": {
+      "hash": "6ea8dcb77548b3135669486a8e0966c279623162a327539788bbb90c51bb2cc1",
+      "mode": 420
+    },
+    "audit-reports/cycle3-security.md": {
+      "hash": "6057ec875ac144f0c6026425899f328b25220ced89c1591d9c0359457aa7f59b",
+      "mode": 420
+    },
+    "audit-reports/cycle3-tests.md": {
+      "hash": "8402529efd036cd7b0c9b0944dc95355a17d9b040cc73bdd96d6f855b6234931",
+      "mode": 420
+    },
+    "audit-reports/security.md": {
+      "hash": "f8e5913caf77f51b836610332225347078b4f22a7b1376039dd4c43616f155d4",
+      "mode": 420
+    },
+    "audit-reports/tests.md": {
+      "hash": "c9dd7059dbb27bb188b0c2edab98c92df085aa982f42ceeca520b7750e5bc74a",
+      "mode": 420
+    },
+    "build/brief.md": {
+      "hash": "79d41b0c844f9e7015f1a3860cee7dbed19876194d6955a5603a5549690a53dc",
+      "mode": 420
+    },
+    "build/fix-brief.md": {
+      "hash": "b4581d06f84212ade477d093367fe39ed0c9f408459ab0c83411c4f7df28d2ae",
+      "mode": 420
+    },
+    "build/fix2-brief.md": {
+      "hash": "5dd1282011eb0b26e49fdc37b896073c83a17ede96b97cef5e2198b38afff199",
+      "mode": 420
+    },
+    "deviations.md": {
+      "hash": "b5dea1e4fb192c14ab2904b867444f1d8802bee5ec7cac83b94cd40eccfe486c",
+      "mode": 420
+    },
+    "log.md": {
+      "hash": "2b7c98c8ce6a18eede754e908729b2ba6547daec50b08d8aca0400ad574d55db",
+      "mode": 420
+    }
+  }
+}

@@ -1,9 +1,13 @@
 import { nextMember, pickImplementer, pickReviewer } from "./orca-assign.mts";
-import { RUN_ID_PATTERN, attemptKeyOf, createLedger, taskKeyOf, validAuthorizedPaths } from "./orca-ledger.mts";
+import { RUN_ID_PATTERN, attemptKeyOf, createLedger, isLiveAttempt, ownsTask, taskKeyOf, validAuthorizedPaths, validServerIds } from "./orca-ledger.mts";
 import type { Ledger, LedgerRecord } from "./orca-ledger.mts";
 import { evaluateLaunch, launchWorker, readInstalledAgents, workerBrief } from "./orca-launch-gate.mts";
 import type { BriefSpec, LaunchOptions } from "./orca-launch-gate.mts";
-import { report as policyReport, resolveOpenCodeAgentId } from "./orca-policy.mts";
+import { VENDORS, report as policyReport, resolveOpenCodeAgentId } from "./orca-policy.mts";
+import { ACCESS_PATH, MAX_ACCESS_BYTES, isMcpAccessData, readRegistry } from "./mcp.mts";
+import type { RegistryServer } from "./mcp.mts";
+import { homeLabel, readGuarded } from "./mcp-vendors.mts";
+import { CONFIG_FILE } from "./runtime/config.mts";
 import { createNodeDeps } from "./runtime/node.mts";
 import { orcaMultiAgentEnabled } from "./runtime/select.mts";
 import type { RuntimeDeps } from "./runtime/types.mts";
@@ -25,7 +29,8 @@ import type { RuntimeDeps } from "./runtime/types.mts";
  *   receipts, events and unknown message types never complete an attempt. Mail is parsed against a grammar.
  */
 
-export type Route = "normal" | "launched" | "resume" | "blocked";
+/** `coordinator`: no worker has proven MCP access, so the coordinator claimed the scope and runs it itself (finish with `finishCoordinatorAttempt`). */
+export type Route = "normal" | "launched" | "resume" | "blocked" | "coordinator";
 export interface ScopeSpec extends BriefSpec {
   id: string;
   /** Coordinator-approved exact files or directory prefixes ending `/`; never inferred from worker text. */
@@ -58,9 +63,21 @@ export interface DispatchOptions extends Omit<LaunchOptions, "vendor"> {
   placement?: Placement;
   /** The Run this dispatch belongs to. When present, load is scoped to this Run. */
   runId?: string;
+  /** MCP server ids (1-8, listed in the toon) the scope needs: only a vendor with proven access to every one may run it (see `readMcpAccess`). */
+  needs?: readonly string[];
+  /** Tests only: replaces `WORKER_ACCESS_PROOF`. The CLI never passes it. */
+  workerAccessProof?: Readonly<Record<string, Readonly<WorkerAccessProof>>>;
+}
+/** Run-log evidence carried by every outcome of a `needs` dispatch; fields are filled as far as the dispatch got. */
+export interface McpEvidence {
+  servers: string[]; basis?: "worker-proof" | "coordinator"; vendor?: string; checkedAt?: string; homeLabel?: string | null; projectRealpath?: string;
+  /** The task's recorded owner no longer qualifies; it is returned anyway (resume never reassigns) and a person decides. */
+  ownerUnqualified?: true;
+  /** On `mcp-no-access`: the fix ids the access rows name for the needed servers (fixed tokens, never vendor text). */
+  fixes?: string[];
 }
 export interface DispatchOutcome {
-  route: Route; reason: string; attemptKey?: string; retryable?: boolean; humanAction?: string; dispatchId?: string; requestId?: string; ownerPid?: number;
+  route: Route; reason: string; attemptKey?: string; retryable?: boolean; humanAction?: string; dispatchId?: string; requestId?: string; ownerPid?: number; mcp?: McpEvidence;
 }
 
 /** Let Orca finish its own bounded wait before our process kill deadline. */
@@ -77,6 +94,25 @@ const PLACEMENT_FLAGS: Readonly<Record<keyof Placement, string>> = Object.freeze
 /** Longest base attempt id that still leaves room for the `-r<n>` retry suffix inside the 64-character id grammar. */
 const MAX_BASE_ID = 60;
 const MAX_RETRIES = 5;
+/** What a live spike proved an Orca worker sees of the coordinator's MCP rows (routing rule 5). */
+export interface WorkerAccessProof {
+  /** Declared scopes the proof covers. Local and `both` rows never qualify a worker, whatever a proof says. */
+  scopes: readonly ("project" | "user")[];
+  /** The access.json `homes` label the worker was proven to read its user config from. */
+  home: string;
+  /** The proof holds only in the coordinator's checkout: a `placement.worktree` voids it. */
+  sharedCheckoutOnly: boolean;
+}
+/** Keyed by Orca vendor id. empty: S0 not run; see decision mcp-routing-sends-a-needs-scope-only-to-proven-access. No worker qualifies until a spike proves one. */
+export const WORKER_ACCESS_PROOF: Readonly<Record<string, Readonly<WorkerAccessProof>>> = Object.freeze({}); // empty: S0 not run; see deviations.md
+/** Orca vendor id to access.json vendor id. Cursor is never an Orca worker. */
+const ACCESS_VENDOR: Readonly<Record<string, string>> = Object.freeze({ claude: "claude-code", codex: "codex", opencode: "opencode" });
+const WORKER_SCOPES: readonly string[] = ["project", "user"];
+const ACCESS_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+/** The fixed brief line of every `needs` dispatch (D5): check before any edit, and report the one exact failure shape. */
+export const mcpBriefLine = (needs: readonly string[]): string => `MCP servers needed: ${JSON.stringify(needs)}. Before any edit, confirm their tools are available to you. `
+  + `If any is missing, edit nothing and send worker_done with outcome "failed", failureReason "mcp-unavailable", unavailableServers listing the missing ids, and filesModified [].`;
+const MCP_REFRESH = "run node ai-framework/scripts/mcp.mts check (it asks the human first), then dispatch again";
 let nodeDeps: RuntimeDeps | undefined;
 const defaultDeps = (): RuntimeDeps => (nodeDeps ??= createNodeDeps());
 
@@ -127,28 +163,34 @@ const REFUSAL_CODE = /^[a-z][a-z0-9_]{1,63}$/;
 /** A failed stage is reported the same way: a lower-case token of at most 64 characters. */
 const STAGE_CODE = /^[a-z][a-z0-9_-]{0,63}$/;
 const REVIEW_STATES = ["completed", "settled"];
+const COORDINATOR_OWNS = "the coordinator is running this scope itself; finish it with coordinator-done before dispatching it again";
 const blockedAssignment = (reason: string, humanAction: string): DispatchOutcome => ({ route: "blocked", reason, humanAction });
 
-const OWNING_STATES = ["claimed", "launched", "unknown-liveness", "completed"] as const;
-const LIVE_STATES = ["claimed", "launched", "unknown-liveness"] as const;
+const COORDINATOR_SETTLED = "the coordinator already finished this scope (its attempt is settled); it needs no new dispatch. To redo the work, plan it as a new scope id";
 
-/** Ownership predicate used by both `reserve()` (task-owned) and `resolveAssignment` (recorded owner). */
-function holds(record: LedgerRecord): boolean {
-  return record.processOwnerPid !== undefined
-    || OWNING_STATES.includes(record.state as typeof OWNING_STATES[number])
-    || (record.state === "settled" && record.reportId !== undefined);
-}
+/**
+ * The recorded owner of a scope without `needs`, and a Run's load: the ledger's `ownsTask` (what `reserve()` refuses as task-owned)
+ * plus a settled attempt with a report, whose vendor a re-dispatch keeps. `reserve()` does not count that settled attempt, so a
+ * `needs` scope never treats it as an owner (`resolveAssignment`).
+ */
+export const holds = (record: LedgerRecord): boolean => ownsTask(record) || (record.state === "settled" && record.reportId !== undefined);
 
-/** Live-only predicate for load when no Run id is provided. */
-function live(record: LedgerRecord): boolean {
-  return record.processOwnerPid !== undefined
-    || LIVE_STATES.includes(record.state as typeof LIVE_STATES[number]);
+/** Live-only predicate for load when no Run id is provided: the ledger's own. */
+const live = isLiveAttempt;
+
+/** A task the coordinator finished itself (coordinator-done succeeded) and nothing owns now: never dispatched again, to anyone. */
+function coordinatorFinished(attempts: readonly LedgerRecord[]): DispatchOutcome | undefined {
+  if (attempts.some(ownsTask)) return undefined;
+  const settled = attempts.find((record) => record.runner === "coordinator" && record.state === "settled");
+  return settled ? { route: "resume", reason: "task-already-settled", attemptKey: settled.attemptKey, humanAction: COORDINATOR_SETTLED } : undefined;
 }
 
 /** Per-vendor load for the given Run scope. Mirrors `holds`: other Runs and no-runId records never count toward a Run. */
 export function loadOf(records: readonly LedgerRecord[], runId: string | undefined): Map<string, number> {
   const load = new Map<string, number>();
   for (const record of records) {
+    // A coordinator attempt is not a worker: it never adds load to its vendor.
+    if (record.runner === "coordinator") continue;
     if (runId !== undefined) {
       if (record.runId !== runId) continue;
       if (!holds(record)) continue;
@@ -158,6 +200,61 @@ export function loadOf(records: readonly LedgerRecord[], runId: string | undefin
     load.set(record.vendor, (load.get(record.vendor) ?? 0) + 1);
   }
   return load;
+}
+
+export type McpAccessRead = { ok: false; outcome: DispatchOutcome }
+  | { ok: true; checkedAt: string; projectRealpath: string; fixes: string[]; qualifies: (vendor: string, basis: "worker-proof" | "coordinator") => boolean; homeOf: (vendor: string) => string | null };
+
+/**
+ * Reads the access evidence for a `needs` scope (routing rules 1-5). Ids must be listed in the toon; `access.json` must validate,
+ * be at most 24 h old and newer than the toon. A row qualifies only when `connected`, for a vendor the server's toon entry lists.
+ * The coordinator qualifies when its stored home label matches the current env; a worker only through a proof entry.
+ */
+export function readMcpAccess(options: { root: string; needs: readonly string[]; deps: RuntimeDeps; env?: Record<string, string | undefined>; placement?: Placement; workerAccessProof?: Readonly<Record<string, Readonly<WorkerAccessProof>>> }): McpAccessRead {
+  const { root, needs, deps } = options;
+  const blocked = (reason: string, humanAction: string): McpAccessRead => ({ ok: false, outcome: { route: "blocked", reason, humanAction } });
+  if (!validServerIds(needs)) return blocked("mcp-needs-invalid", "needs must list 1 to 8 distinct MCP server ids");
+  const unlisted = `list every needed server under integrations.mcp.servers in ${CONFIG_FILE} (node ai-framework/scripts/mcp.mts list)`;
+  const registry = readRegistry(root, deps);
+  if (registry.status !== "ok") return blocked("mcp-list-unreadable", unlisted);
+  const listed = new Map<string, RegistryServer>(registry.servers.map((server) => [server.id, server]));
+  if (!needs.every((id) => listed.has(id))) return blocked("mcp-unknown-server", unlisted);
+  const read = readGuarded(root, ACCESS_PATH, MAX_ACCESS_BYTES, deps);
+  let data: unknown;
+  try { data = read.status === "read" ? JSON.parse(read.text) : undefined; } catch { data = undefined; }
+  if (!isMcpAccessData(data)) return blocked("mcp-access-unreadable", MCP_REFRESH);
+  let listMtime: number;
+  let projectRealpath: string;
+  try { listMtime = deps.fs.statSync(deps.path.join(root, CONFIG_FILE)).mtimeMs; projectRealpath = deps.fs.realpathSync(root); }
+  catch { return blocked("mcp-list-unreadable", unlisted); }
+  const checked = Date.parse(data.checkedAt);
+  const age = deps.clock.now() - checked;
+  // Stale data is no access for anyone, coordinator included.
+  if (!(age >= 0 && age <= ACCESS_MAX_AGE_MS)) return blocked("mcp-access-stale", MCP_REFRESH);
+  if (checked < listMtime) return blocked("mcp-access-stale", MCP_REFRESH);
+  const access = data;
+  const env = options.env ?? deps.proc.env;
+  const proof = options.workerAccessProof ?? WORKER_ACCESS_PROOF;
+  const accessVendorOf = (vendor: string): string | undefined => Object.hasOwn(ACCESS_VENDOR, vendor) ? ACCESS_VENDOR[vendor] : undefined;
+  const homeOf = (vendor: string): string | null => { const id = accessVendorOf(vendor); return id && Object.hasOwn(access.homes, id) ? access.homes[id] : null; };
+  const qualifies = (vendor: string, basis: "worker-proof" | "coordinator"): boolean => {
+    const id = accessVendorOf(vendor);
+    if (!id) return false;
+    const entry = basis === "worker-proof" && Object.hasOwn(proof, vendor) ? proof[vendor] : undefined;
+    if (basis === "coordinator" ? homeOf(vendor) === null || homeOf(vendor) !== homeLabel(id, env, deps)
+      : !entry || homeOf(vendor) !== entry.home || (entry.sharedCheckoutOnly && options.placement?.worktree !== undefined)) return false;
+    return needs.every((server) => {
+      const vendors = (listed.get(server) as RegistryServer).vendors;
+      // A row for a vendor outside the server's toon `vendors` list is never read as access.
+      if (vendors !== "all" && !vendors.includes(id)) return false;
+      const row = access.results.find((candidate) => candidate.server === server && candidate.vendor === id);
+      if (!row || row.probe.state !== "connected") return false;
+      if (basis === "coordinator") return true;
+      return row.declared?.state === "declared" && WORKER_SCOPES.includes(row.declared.scope) && (entry as WorkerAccessProof).scopes.includes(row.declared.scope as "project" | "user");
+    });
+  };
+  const fixes = [...new Set(access.results.flatMap((row) => needs.includes(row.server) && row.fix !== null ? [row.fix] : []))];
+  return { ok: true, checkedAt: access.checkedAt, projectRealpath, fixes, qualifies, homeOf };
 }
 
 /** Builds the optimistic admission callback for an assignment: the chosen vendor must still have the minimum load. */
@@ -178,11 +275,12 @@ function buildAdmit(assign: Assignment, runId: string | undefined, chosenVendor:
 
 /**
  * Picks the worker for an assignment from the ledger and the policy pools. Pure reads: no claim, no spawn.
- * - A task that already has a live or completed attempt keeps that attempt's vendor (resume never reassigns).
+ * - A task that already has a live or completed attempt keeps that attempt's vendor (resume never reassigns). For a `needs` scope only an
+ *   attempt the ledger says owns the task counts; a coordinator attempt is resumed while claimed and ends the task once settled.
  * - A task whose earlier attempts all failed rotates to the next pool member (pool order, after the last one tried).
  * - Otherwise the least-loaded eligible member wins, with plan position as the tie-break; a reviewer is never the scope's implementer.
  */
-export function resolveAssignment(options: { root: string; coordinator: string; scopeId: string; assign: Assignment; runId?: string; deps?: RuntimeDeps }): { vendor: string; balanced?: true } | { outcome: DispatchOutcome } {
+export function resolveAssignment(options: { root: string; coordinator: string; scopeId: string; assign: Assignment; runId?: string; deps?: RuntimeDeps; qualified?: (vendor: string) => boolean }): { vendor: string; balanced?: true; ownerUnqualified?: true; attemptKey?: string } | { outcome: DispatchOutcome } {
   const deps = options.deps ?? defaultDeps();
   const { assign, scopeId } = options;
   const shapeOk = obj(assign) === assign && (assign.role === "implementation" || assign.role === "review") && Number.isSafeInteger(assign.planIndex) && assign.planIndex >= 0
@@ -190,8 +288,8 @@ export function resolveAssignment(options: { root: string; coordinator: string; 
     && (assign.role === "review" ? typeof assign.reviewOf === "string" && ID.test(assign.reviewOf) : assign.reviewOf === undefined);
   if (!shapeOk || !ID.test(scopeId)) return { outcome: { route: "normal", reason: "invalid-assignment" } };
   const policy = policyReport(options.root, options.coordinator, deps) as { pools?: unknown };
-  const pool = obj(policy.pools)[assign.role];
-  if (!Array.isArray(pool) || !pool.length || !pool.every((member) => typeof member === "string")) return { outcome: { route: "normal", reason: "role-pool-unconfigured" } };
+  const configured = obj(policy.pools)[assign.role];
+  if (!Array.isArray(configured) || !configured.length || !configured.every((member) => typeof member === "string")) return { outcome: { route: "normal", reason: "role-pool-unconfigured" } };
   const listed = createLedger(options.root, deps).list();
   // No ledger directory yet is the first dispatch of the Run: an empty history, not an error. A refused one blocks.
   if (listed.status === "refused") return { outcome: { route: "blocked", reason: "ledger-refused" } };
@@ -199,8 +297,17 @@ export function resolveAssignment(options: { root: string; coordinator: string; 
   const records = listed.entries.flatMap(({ result }) => result.status === "ok" ? [result.record] : [])
     .sort((a, b) => a.createdAt - b.createdAt || (a.attemptKey < b.attemptKey ? -1 : 1));
   const attempts = records.filter((record) => record.taskKey === taskKeyOf(scopeId));
-  const owner = attempts.find(holds);
-  if (owner) return { vendor: owner.vendor };
+  // A `needs` scope (`qualified` given) has an owner only while the ledger says so: a settled attempt is finished work, not an
+  // owner, so its unproven vendor is never returned for a new claim; the filtered pick and the fallback apply instead.
+  const owner = attempts.find(ownsTask) ?? (options.qualified ? undefined : attempts.find(holds));
+  if (owner?.runner === "coordinator" && ownsTask(owner)) return { outcome: { route: "resume", reason: "task-already-owned", attemptKey: owner.attemptKey, humanAction: COORDINATOR_OWNS } };
+  const finished = coordinatorFinished(attempts);
+  if (finished) return { outcome: finished };
+  if (owner) return options.qualified && !options.qualified(owner.vendor) ? { vendor: owner.vendor, ownerUnqualified: true, attemptKey: owner.attemptKey } : { vendor: owner.vendor };
+  // A `needs` scope picks only among members with proven access, before least load and rotation (routing rule 7).
+  const pool = options.qualified ? (configured as string[]).filter(options.qualified) : configured as string[];
+  // `prepare` turns this stop into the coordinator fallback when the coordinator itself qualifies (rule 8).
+  if (!pool.length) return { outcome: blockedAssignment("mcp-no-access", `no ${assign.role} pool member has proven access to every needed MCP server; ${MCP_REFRESH}, or run the scope where access is proven`) };
 
   const load = loadOf(records, options.runId);
   let implementer: string | undefined;
@@ -208,7 +315,7 @@ export function resolveAssignment(options: { root: string; coordinator: string; 
     const reviewed = records.filter((record) => record.taskKey === taskKeyOf(assign.reviewOf as string) && REVIEW_STATES.includes(record.state));
     implementer = reviewed.length ? reviewed[reviewed.length - 1].vendor : undefined;
   }
-  const failed = attempts.filter((record) => !holds(record)).map((record) => record.vendor);
+  const failed = attempts.filter((record) => !holds(record) && record.runner !== "coordinator").map((record) => record.vendor);
   const skip = [...(assign.skip ?? []), ...(implementer ? [implementer] : [])];
   const pick = failed.length ? nextMember(pool, failed, skip)
     : assign.role === "review" ? pickReviewer({ pool, planIndex: assign.planIndex, implementer, skip: assign.skip, load })
@@ -221,7 +328,62 @@ export function resolveAssignment(options: { root: string; coordinator: string; 
   return { outcome: blockedAssignment(pick.reason === "exhausted" ? "pool-exhausted" : pick.reason, "every usable pool member has been tried or skipped; a person must decide the next step") };
 }
 
+/**
+ * Every outcome of a `needs` dispatch carries its evidence (rule 10) and never routes `normal`: the normal workflow would run the
+ * scope on whoever happens to be the coordinator, without proven access, so it becomes `blocked` with the same reason.
+ */
+function needsOutcome(needs: unknown, outcome: DispatchOutcome, evidence?: McpEvidence): DispatchOutcome {
+  if (needs === undefined) return outcome;
+  const mcp = evidence ?? { servers: validServerIds(needs) ? [...needs] : [] };
+  if (outcome.route !== "normal") return { ...outcome, mcp };
+  return { ...outcome, route: "blocked", humanAction: outcome.humanAction ?? `this scope needs MCP servers, so it never falls back to the normal workflow; resolve ${outcome.reason} and dispatch again`, mcp };
+}
+
 export async function dispatchScope(options: DispatchOptions): Promise<DispatchOutcome> {
+  if (options.needs === undefined) return dispatchCore(options, undefined);
+  const evidence: McpEvidence = { servers: validServerIds(options.needs) ? [...options.needs] : [] };
+  return needsOutcome(options.needs, await dispatchCore(options, evidence), evidence);
+}
+
+type AccessPass = { ok: false; outcome: DispatchOutcome } | { ok: true; access: Extract<McpAccessRead, { ok: true }>; qualified: (vendor: string) => boolean };
+
+/**
+ * The `needs` part of one `prepare` pass (routing rules 1-6, 9): re-read access (it may have changed since the last pass, H6), reset
+ * the pass's evidence, and build the worker filter with the per-server exclusions. A caller-named vendor must qualify itself.
+ */
+function accessPass(options: DispatchOptions, evidence: McpEvidence, ledger: Ledger, deps: RuntimeDeps): AccessPass {
+  const needs = options.needs as readonly string[];
+  for (const key of Object.keys(evidence)) if (key !== "servers") delete (evidence as Partial<McpEvidence>)[key as keyof McpEvidence];
+  const read = readMcpAccess({ root: options.root, needs, deps, env: options.env, placement: options.placement, workerAccessProof: options.workerAccessProof });
+  if (!read.ok) return read;
+  Object.assign(evidence, { checkedAt: read.checkedAt, projectRealpath: read.projectRealpath });
+  // Rule 6: a worker that reported a needed server unavailable after the last check is out for that server, in every task and Run,
+  // until a newer check (a later checkedAt) is fresh evidence again.
+  const history = ledger.list().entries.flatMap(({ result }) => result.status === "ok" ? [result.record] : []);
+  const checkedMs = Date.parse(read.checkedAt);
+  const excluded = (member: string): boolean => history.some((record) => record.vendor === member && record.runner !== "coordinator"
+    && record.createdAt > checkedMs && (record.mcpUnavailable ?? []).some((server) => needs.includes(server)));
+  const qualified = (member: string): boolean => read.qualifies(member, "worker-proof") && !excluded(member);
+  const named = options.vendor;
+  if (!options.assign && !qualified(named as string)) {
+    // Only a known vendor id is echoed; other caller text is never repeated.
+    const who = typeof named === "string" && VENDORS.includes(named) ? named : "the named vendor";
+    return { ok: false, outcome: blockedAssignment("mcp-vendor-unqualified", `${who} has no proven access to every needed MCP server; name another vendor or ${MCP_REFRESH}`) };
+  }
+  return { ok: true, access: read, qualified };
+}
+
+/** Rule 8, after the filtered pool came up empty: the coordinator runs the scope on its own proven access, or the dispatch stops with the fixes. */
+function noWorkerQualifies(outcome: DispatchOutcome, access: Extract<McpAccessRead, { ok: true }>, coordinator: string, evidence: McpEvidence): { outcome: DispatchOutcome; fallback?: true } {
+  if (access.qualifies(coordinator, "coordinator")) {
+    Object.assign(evidence, { basis: "coordinator", vendor: coordinator, homeLabel: access.homeOf(coordinator) });
+    return { outcome, fallback: true };
+  }
+  evidence.fixes = access.fixes;
+  return { outcome: { ...outcome, humanAction: `${outcome.humanAction}; fix ids: ${access.fixes.join(", ") || "none recorded"}` } };
+}
+
+async function dispatchCore(options: DispatchOptions, evidence: McpEvidence | undefined): Promise<DispatchOutcome> {
   const deps = options.deps ?? defaultDeps();
   const { scope, coordinator } = options;
   if (!ID.test(scope?.id ?? "") || !ID.test(options.attemptId ?? "")) return { route: "normal", reason: "invalid-id" };
@@ -255,19 +417,31 @@ export async function dispatchScope(options: DispatchOptions): Promise<DispatchO
   let agentArg = vendor;
   let admit: ((records: readonly LedgerRecord[]) => boolean) | undefined;
   type Prepared = { ok: true; vendor: string; agentArg: string; admit?: (records: readonly LedgerRecord[]) => boolean }
-    | { ok: false; outcome: DispatchOutcome; vendor?: string; balanced?: boolean };
+    | { ok: false; outcome: DispatchOutcome; vendor?: string; balanced?: boolean; fallback?: true };
   // One pass of: pick the worker (a pool pick, or the caller's vendor), build the claim-time load check, resolve the OpenCode agent id,
   // and confirm the worker is configured. Nothing is claimed here.
   const prepare = (skipped: readonly string[]): Prepared => {
     let chosen = options.vendor as string;
     let check: ((records: readonly LedgerRecord[]) => boolean) | undefined;
     let balanced = false;
+    const pass = evidence ? accessPass(options, evidence, ledger, deps) : undefined;
+    if (pass && !pass.ok) return { ok: false, outcome: pass.outcome };
+    const qualified = pass?.qualified;
     if (options.assign) {
       // Resolved after the gate (no side effects before it) and before the claim; a recorded owner wins, so resume never reassigns.
       const assign: Assignment = skipped.length ? { ...options.assign, skip: [...(options.assign.skip ?? []), ...skipped] } : options.assign;
-      const resolved = resolveAssignment({ root: options.root, coordinator, scopeId: scope.id, assign, runId: options.runId, deps });
-      if ("outcome" in resolved) return { ok: false, outcome: resolved.outcome };
+      const resolved = resolveAssignment({ root: options.root, coordinator, scopeId: scope.id, assign, runId: options.runId, deps, ...(qualified ? { qualified } : {}) });
+      if ("outcome" in resolved) {
+        if (!evidence || !pass?.ok || resolved.outcome.reason !== "mcp-no-access") return { ok: false, outcome: resolved.outcome };
+        return { ok: false, ...noWorkerQualifies(resolved.outcome, pass.access, coordinator, evidence) };
+      }
       chosen = resolved.vendor;
+      // A recorded owner that lost its access is never claimed over and never reassigned: a person inspects that attempt (rule 7).
+      if (evidence && resolved.ownerUnqualified) {
+        Object.assign(evidence, { vendor: chosen, ownerUnqualified: true });
+        return { ok: false, outcome: { route: "resume", reason: "task-already-owned", attemptKey: resolved.attemptKey,
+          humanAction: `the recorded owner ${chosen} no longer has proven access to every needed MCP server; inspect the attempt before anything else (it is never reassigned)` } };
+      }
       balanced = resolved.balanced === true;
       const poolPolicy = policyReport(options.root, coordinator, deps) as { pools?: unknown };
       const pool = obj(poolPolicy.pools)[assign.role];
@@ -276,9 +450,11 @@ export async function dispatchScope(options: DispatchOptions): Promise<DispatchO
       // A refused or unreadable one leaves the check unset (balancing fails open; reserve still refuses ownership, capacity and overlap).
       if (balanced && (listed.status === "ok" || listed.status === "missing") && Array.isArray(pool)) {
         const records = listed.entries.flatMap(({ result }) => result.status === "ok" ? [result.record] : []);
-        check = buildAdmit(assign, options.runId, chosen, pool as string[], records);
+        // The claim-time check compares against the same filtered pool the pick used (H5).
+        check = buildAdmit(assign, options.runId, chosen, (pool as string[]).filter(qualified ?? (() => true)), records);
       }
     }
+    if (evidence && pass?.ok) Object.assign(evidence, { basis: "worker-proof", vendor: chosen, homeLabel: pass.access.homeOf(chosen) });
     let agent = chosen;
     // OpenCode launches by its resolved installed agent id (opencode or opencode2), resolved before anything is claimed.
     // launchWorker re-gates with this id, which re-reads the installed list immediately before the spawn.
@@ -310,15 +486,33 @@ export async function dispatchScope(options: DispatchOptions): Promise<DispatchO
     }
     return prepared;
   };
+  // The coordinator's own attempt: it owns the task and counts for path overlap, but takes no worker slot (capacity is not checked).
+  const needsField = options.needs !== undefined ? { needs: [...options.needs] } : {};
+  const claimForCoordinator = (): DispatchOutcome => {
+    if (!validAuthorizedPaths(scope.authorizedPaths)) return { route: "blocked", reason: "authorized-paths-invalid" };
+    const claimed = ledger.reserve({ attemptKey, taskKey: taskKeyOf(scope.id), vendor: coordinator, state: "claimed", createdAt: Math.trunc(deps.clock.now()),
+      authorizedPaths: [...scope.authorizedPaths], runner: "coordinator", ...(options.runId !== undefined ? { runId: options.runId } : {}), ...needsField }, Number.MAX_SAFE_INTEGER);
+    if (claimed.outcome === "claimed") return { route: "coordinator", reason: "mcp-coordinator-fallback", attemptKey, humanAction: `run the scope here, then ${COORDINATOR_OWNS.slice(COORDINATOR_OWNS.indexOf("finish"))}` };
+    if (claimed.outcome === "task-owned" || claimed.outcome === "replayed") return { route: "resume", reason: "task-already-owned", attemptKey: claimed.record.attemptKey,
+      humanAction: "inspect the existing attempt before dispatching this task again" };
+    return { route: "blocked", reason: claimed.outcome === "path-overlap" ? "authorized-paths-overlap" : `ledger-claim-${claimed.outcome}`, attemptKey };
+  };
+  if (!options.assign) {
+    // A caller-named vendor never relaunches work the coordinator finished itself (the pool path checks this in resolveAssignment).
+    const listed = ledger.list();
+    const finished = coordinatorFinished(listed.entries.flatMap(({ result }) => result.status === "ok" && result.record.taskKey === taskKeyOf(scope.id) ? [result.record] : []));
+    if (finished) return finished;
+  }
   const skipped: string[] = [];
   const first = prepareSkipping(skipped);
-  if (!first.ok) return first.outcome;
+  if (!first.ok) return first.fallback ? claimForCoordinator() : first.outcome;
   vendor = first.vendor;
   agentArg = first.agentArg;
   admit = first.admit;
   if (!validAuthorizedPaths(scope.authorizedPaths)) return { route: "normal", reason: "authorized-paths-invalid" };
   const brief = workerBrief({ ...scope, ownership: [...(Array.isArray(scope.ownership) ? scope.ownership : [scope.ownership]),
-    `Authorized paths (exact files or directory prefixes): ${JSON.stringify(scope.authorizedPaths)}`] });
+    `Authorized paths (exact files or directory prefixes): ${JSON.stringify(scope.authorizedPaths)}`],
+  ...(evidence ? { constraints: [...(Array.isArray(scope.constraints) ? scope.constraints : [scope.constraints]), mcpBriefLine(options.needs as readonly string[])] } : {}) });
   if (!brief.ok) return { route: "normal", reason: brief.reason };
   if (options.launcher !== undefined && options.launcher !== decision.executable) return { route: "normal", reason: "launcher-refused" };
 
@@ -327,14 +521,14 @@ export async function dispatchScope(options: DispatchOptions): Promise<DispatchO
   const maxWorkers = (policyReport(options.root, coordinator, deps) as { maxConcurrentWorkers?: unknown }).maxConcurrentWorkers;
   const cap = typeof maxWorkers === "number" ? maxWorkers : 0;
   const claimBase: LedgerRecord = { attemptKey, taskKey, vendor, state: "claimed", createdAt: Math.trunc(deps.clock.now()),
-    authorizedPaths: [...scope.authorizedPaths], ...(options.runId !== undefined ? { runId: options.runId } : {}) };
+    authorizedPaths: [...scope.authorizedPaths], ...(options.runId !== undefined ? { runId: options.runId } : {}), ...needsField };
   let claim = ledger.reserve(claimBase, cap, admit);
   // A competing claim changed the load between the pick and the claim: pick again from the new ledger and check again.
   // The last try claims without the check, so a busy Run cannot loop; reserve still refuses ownership, capacity and overlap.
   for (let retry = 0; claim.outcome === "load-changed"; retry++) {
     if (!options.assign) return { route: "blocked", reason: "ledger-claim-load-changed", attemptKey };
     const again = prepareSkipping(skipped);
-    if (!again.ok) return again.outcome;
+    if (!again.ok) return again.fallback ? claimForCoordinator() : again.outcome;
     vendor = again.vendor;
     agentArg = again.agentArg;
     claim = ledger.reserve({ ...claimBase, vendor }, cap, retry < LOAD_RETRIES - 1 ? again.admit : undefined);
@@ -422,6 +616,10 @@ export async function dispatchScope(options: DispatchOptions): Promise<DispatchO
 }
 
 function resumeExisting(ledger: Ledger, record: LedgerRecord, attemptKey: string): DispatchOutcome {
+  // Only a claimed coordinator attempt is still running here; a settled or failed one is finished and says so.
+  if (record.runner === "coordinator") return ownsTask(record) ? { route: "resume", reason: "attempt-already-owned", attemptKey, humanAction: COORDINATOR_OWNS }
+    : { route: "resume", reason: "attempt-already-finished", attemptKey,
+      humanAction: record.state === "settled" ? COORDINATOR_SETTLED : "the coordinator's own attempt failed; dispatch the scope again under a new attempt id" };
   // A claim with no launch recorded may have crashed between the claim and the spawn: unknown, so inspect, never relaunch.
   if (record.state === "claimed") ledger.update(attemptKey, { state: "unknown-liveness" });
   return { route: "resume", reason: "attempt-already-owned", attemptKey, ...(record.dispatchId ? { dispatchId: record.dispatchId } : {}), ...(record.requestId ? { requestId: record.requestId } : {}) };
@@ -431,17 +629,18 @@ function resumeExisting(ledger: Ledger, record: LedgerRecord, attemptKey: string
 export async function dispatchWithRetries(options: Omit<DispatchOptions, "attemptId"> & { maxRetries: number; baseAttemptId: string }): Promise<DispatchOutcome> {
   const deps = options.deps ?? defaultDeps();
   const now = options.now ?? (() => deps.clock.perfNowMs());
-  if (!orcaMultiAgentEnabled(options.root, deps, options.env ?? deps.proc.env)) return { route: "normal", reason: "orca-multi-agent-disabled" };
-  if (!ID.test(options.baseAttemptId ?? "") || options.baseAttemptId.length > MAX_BASE_ID) return { route: "normal", reason: "invalid-id" };
+  const early = (reason: string): DispatchOutcome => needsOutcome(options.needs, { route: "normal", reason });
+  if (!orcaMultiAgentEnabled(options.root, deps, options.env ?? deps.proc.env)) return early("orca-multi-agent-disabled");
+  if (!ID.test(options.baseAttemptId ?? "") || options.baseAttemptId.length > MAX_BASE_ID) return early("invalid-id");
   let policy: { maxRetriesPerTask?: unknown };
   try { policy = policyReport(options.root, options.coordinator, deps) as { maxRetriesPerTask?: unknown }; }
-  catch { return { route: "normal", reason: "invalid-vendor" }; }
+  catch { return early("invalid-vendor"); }
   const ceiling = typeof policy.maxRetriesPerTask === "number" ? policy.maxRetriesPerTask : 0;
   const requested = Number.isFinite(options.maxRetries) ? Math.max(0, Math.trunc(options.maxRetries)) : 0;
   const retries = Math.min(requested, ceiling, MAX_RETRIES);
   let outcome: DispatchOutcome = { route: "normal", reason: "no-attempt" };
   for (let attempt = 0; attempt <= retries; attempt++) {
-    if (!(options.deadlineMs - now() >= 1)) return { route: "normal", reason: "time-budget" };
+    if (!(options.deadlineMs - now() >= 1)) return early("time-budget");
     outcome = await dispatchScope({ ...options, attemptId: attempt === 0 ? options.baseAttemptId : `${options.baseAttemptId}-r${attempt}` });
     if (!outcome.retryable) return outcome;
   }
@@ -449,7 +648,7 @@ export async function dispatchWithRetries(options: Omit<DispatchOptions, "attemp
 }
 
 export interface MailMessage { id?: unknown; type?: unknown; subject?: unknown; body?: unknown; payload?: unknown }
-export interface ReportOutcome { accepted: boolean; reason: string; state?: string; replayed?: boolean; summary?: string; filesModified?: string[] }
+export interface ReportOutcome { accepted: boolean; reason: string; state?: string; replayed?: boolean; summary?: string; filesModified?: string[]; mcpUnavailable?: string[] }
 
 const SAFE_PATH = /^(?!\/)(?!.*(?:^|\/)\.\.(?:\/|$))[A-Za-z0-9._@/-]{1,200}$/;
 const PROTECTED_SEGMENT = /(?:^|\/)(?:\.git|\.project)(?:\/|$)/;
@@ -497,6 +696,13 @@ export function collectReport(options: { root: string; attemptKey: string; messa
   if (record.dispatchId !== dispatchId) return { accepted: false, reason: "dispatch-mismatch" };
   const data = { summary: plainText(message.body, 500), filesModified: files as string[] };
   const want = outcome === "succeeded" ? "completed" : "failed";
+  // D5/H1: only the exact shape frees the servers' vendor for exclusion: an explicit empty files list is the proof nothing was edited.
+  // The failure reason is matched, never echoed.
+  // Only servers this attempt was dispatched to need count: a worker cannot exclude its vendor for other servers.
+  const needs = record.needs;
+  const unavailable = want === "failed" && payload.failureReason === "mcp-unavailable" && Array.isArray(payload.filesModified)
+    && payload.filesModified.length === 0 && validServerIds(payload.unavailableServers) && needs !== undefined
+    && payload.unavailableServers.every((server) => needs.includes(server)) ? [...payload.unavailableServers] : undefined;
 
   if (record.state === "completed") {
     if (want !== "completed") return { accepted: false, reason: "outcome-conflict" };
@@ -512,12 +718,30 @@ export function collectReport(options: { root: string; attemptKey: string; messa
     if (want === "completed" && record.reportId === message.id) return { accepted: true, reason: "replayed", state: record.state, replayed: true, ...data };
     return { accepted: false, reason: "already-settled" };
   }
-  const update = ledger.update(options.attemptKey, want === "completed" ? { state: "completed", reportId: message.id } : { state: "failed" });
+  const update = ledger.update(options.attemptKey, want === "completed" ? { state: "completed", reportId: message.id }
+    : { state: "failed", ...(unavailable ? { mcpUnavailable: unavailable } : {}) });
   if (update.status !== "ok") return { accepted: false, reason: `ledger-${update.status}` };
   // Verify the write survived: a concurrent writer could have replaced the record after our rename.
   const after = ledger.read(options.attemptKey);
   if (after.status !== "ok" || after.record.state !== want || (want === "completed" && after.record.reportId !== message.id)) return { accepted: false, reason: "lost-update" };
-  return { accepted: true, reason: "accepted", state: update.record.state, ...data };
+  return { accepted: true, reason: "accepted", state: update.record.state, ...data, ...(unavailable ? { mcpUnavailable: unavailable } : {}) };
+}
+
+/**
+ * Ends the coordinator's own attempt (route `coordinator`): `succeeded` settles it with a coordinator report id, `failed` fails it.
+ * Refuses a worker attempt, a missing record, and one that is no longer `claimed` (already settled or failed).
+ */
+export function finishCoordinatorAttempt(options: { root: string; attemptKey: string; outcome: "succeeded" | "failed"; deps?: RuntimeDeps }): { accepted: boolean; reason: string; state?: string } {
+  const deps = options.deps ?? defaultDeps();
+  if (options.outcome !== "succeeded" && options.outcome !== "failed") return { accepted: false, reason: "invalid-outcome" };
+  const ledger = createLedger(options.root, deps);
+  const read = ledger.read(options.attemptKey);
+  if (read.status !== "ok") return { accepted: false, reason: `ledger-${read.status}` };
+  if (read.record.runner !== "coordinator") return { accepted: false, reason: "not-a-coordinator-attempt" };
+  if (read.record.state !== "claimed") return { accepted: false, reason: "already-finished", state: read.record.state };
+  const update = ledger.update(options.attemptKey, options.outcome === "succeeded" ? { state: "settled", reportId: `coordinator-${Math.trunc(deps.clock.now())}` } : { state: "failed" });
+  if (update.status !== "ok") return { accepted: false, reason: `ledger-${update.status}` };
+  return { accepted: true, reason: "finished", state: update.record.state };
 }
 
 export interface WorkerRow { projection?: { liveness?: { verdict?: unknown }; stage?: { dispatch?: unknown } } }

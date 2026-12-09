@@ -13,7 +13,7 @@ import type { RuntimeDeps } from "./runtime/types.mts";
 import { createNodeDeps } from "./runtime/node.mts";
 import { loadConfig } from "./runtime/config.mts";
 import { isBundleSetup } from "./entry-import.mts";
-import { main, discoverVendors as discoverWithDeps } from "./skill-vendors.mts";
+import { main, discoverVendors as discoverWithDeps, missingSkillIgnoreRules, skillIgnoreRules, vendorsFromConfig } from "./skill-vendors.mts";
 
 // The old CommonJS call forms are kept on purpose: these suites go through the direct TypeScript commands, as every unmigrated caller does.
 const require = moduleRequire(import.meta.url);
@@ -67,6 +67,35 @@ function fixture(t: TestContext, vendors: string[] = [".claude", ".opencode", ".
   return { directory, root, repo, options: { root, repo, skill: ID, scope: "project", phases: "build,audit", apply: true } };
 }
 const statusOf = (report: Report, name: string): string[] => report.results.filter((result) => result.name === name).map((result) => result.status).sort();
+
+test("skill ignore rules deduplicate and sort recorded project wrapper directories", () => {
+  const entries: { scope: string; adapters: Record<string, string>; enabled: boolean }[] = [
+    { scope: "global", adapters: { codex: ".codex/skills/global/SKILL.md" }, enabled: true },
+    { scope: "project", adapters: { cursor: ".cursor/skills/sample/SKILL.md", claude: ".claude/skills/sample/SKILL.md" }, enabled: false },
+    { scope: "project", adapters: { mirror: ".claude/skills/sample/SKILL.md", codex: ".agents/skills/sample/SKILL.md" }, enabled: true },
+  ];
+  const expected = [".project/skills/packages/", ".agents/skills/sample/", ".claude/skills/sample/", ".cursor/skills/sample/"];
+  assert.deepEqual(skillIgnoreRules(entries), expected);
+  assert.deepEqual(skillIgnoreRules([...entries].reverse()), expected);
+  assert.deepEqual(skillIgnoreRules(entries.slice(0, 1)), [".project/skills/packages/"]);
+});
+
+test("skill ignore coverage accepts normalized literal paths and their parents", () => {
+  const required = [".project/skills/packages/", ".agents/skills/sample/", ".claude/skills/sample/", ".cursor/skills/sample/"];
+  // CR and unescaped trailing spaces are stripped, as Git does; a leading slash anchors the same path.
+  const ignore = " \r\n# .cursor/skills/sample/\r\n/.project/skills/  \r\n.agents/skills/sample  \r\n/.claude/skills/sample/\r\n.cursor/skills/samples/\n";
+  assert.deepEqual(missingSkillIgnoreRules(ignore, required), [".cursor/skills/sample/"]);
+  // Leading whitespace, a trailing tab and an escaped trailing space are part of Git's pattern: no coverage.
+  assert.deepEqual(missingSkillIgnoreRules(" .project/skills/packages/\n.agents/skills/sample/\t\n.claude/skills/sample/\\ \n", required), required);
+  assert.deepEqual(missingSkillIgnoreRules(".project/skills\n", required), required.slice(1));
+});
+
+test("skill ignore coverage skips globs and negations", () => {
+  const required = [".project/skills/packages/", ".agents/skills/sample/", ".claude/skills/sample/"];
+  const ignore = "**/packages/\n.agents/skills/sampl?/\n.claude/skills/[s]ample/\n!.claude/skills/sample/\n";
+  assert.deepEqual(missingSkillIgnoreRules(ignore, required), required);
+  assert.deepEqual(missingSkillIgnoreRules(`${ignore}.claude/skills/\n`, required), required.slice(0, 2));
+});
 
 test("every bundled vendor entry point exposes add-skill from one canonical playbook", () => {
   const canonical = read(BUNDLE, ".claude/skills/add-skill/SKILL.md");
@@ -317,4 +346,32 @@ test("discoverVendors works on in-memory deps with no real file system", () => {
     },
   };
   assert.deepEqual(discoverWithDeps("/p", deps).map((vendor) => vendor.id), ["claude-code"]);
+});
+
+test("vendorsFromConfig uses the text it is given and never rereads the override", (t: TestContext) => {
+  const { root } = fixture(t);
+  fs.mkdirSync(path.join(root, ".claude"), { recursive: true });
+  fs.mkdirSync(path.join(root, ".project/skills"), { recursive: true });
+  fs.writeFileSync(path.join(root, ".project/skills/vendors.json"), "{ not the text that was vetted");
+  const real = createNodeDeps();
+  const deps: RuntimeDeps = { ...real, fs: { ...real.fs, readFileSync: () => { throw new Error("must not read"); } } };
+  const text = JSON.stringify({ schemaVersion: 1, vendors: [{ id: "extra", detect: [".extra"], project: ".extra/skills", global: null }] });
+  assert.ok(vendorsFromConfig(root, text, deps).some((vendor) => vendor.id === "extra"));
+  const defaults = vendorsFromConfig(root, null, deps).map((vendor) => vendor.id);
+  assert.ok(defaults.includes("claude-code") && !defaults.includes("extra"));
+});
+
+test("a vendor id that is not a string is refused, not coerced", (t: TestContext) => {
+  const { root } = fixture(t);
+  for (const id of [["codex"], 7, null]) {
+    const text = JSON.stringify({ schemaVersion: 1, vendors: [{ id, detect: [".x"], project: ".x/skills", global: null }] });
+    assert.throws(() => vendorsFromConfig(root, text), /Invalid or duplicate vendor id/, JSON.stringify(id));
+  }
+});
+
+test("skill ignore rules refuse wrapper directories with Git pattern characters", () => {
+  for (const directory of ["!dev", "#dev", "[dev]", "de*v", "de v", "de?v"]) {
+    const entries = [{ scope: "project", adapters: { custom: `${directory}/skills/sample/SKILL.md` }, enabled: true }];
+    assert.throws(() => skillIgnoreRules(entries), /cannot be written as a literal \.gitignore rule/, directory);
+  }
 });
