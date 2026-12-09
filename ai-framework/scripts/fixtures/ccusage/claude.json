@@ -1,0 +1,150 @@
+{
+  "sessions": [
+    {
+      "cacheCreationTokens": 10030897,
+      "cacheReadTokens": 564762551,
+      "firstActivity": "2026-09-25T00:41:08.312Z",
+      "inputTokens": 6243,
+      "lastActivity": "2026-09-28T03:41:40.176Z",
+      "modelBreakdowns": [
+        {
+          "cacheCreation1hTokens": 4546992,
+          "cacheCreationTokens": 6324756,
+          "cacheReadTokens": 499523961,
+          "cost": 136.3183601999999,
+          "inputTokens": 3105,
+          "modelName": "claude-sonnet-5",
+          "outputTokens": 1377498
+        },
+        {
+          "cacheCreation1hTokens": 1689890,
+          "cacheCreationTokens": 2020531,
+          "cacheReadTokens": 53128985,
+          "cost": 28.67653399999998,
+          "inputTokens": 438,
+          "modelName": "claude-opus-5-5",
+          "outputTokens": 143833
+        },
+        {
+          "cacheCreation1hTokens": 0,
+          "cacheCreationTokens": 1685610,
+          "cacheReadTokens": 12109605,
+          "cost": 3.6446779999999985,
+          "inputTokens": 2700,
+          "modelName": "claude-haiku-4-5-20251001",
+          "outputTokens": 64801
+        }
+      ],
+      "modelsUsed": [
+        "claude-opus-5-5",
+        "claude-sonnet-5",
+        "claude-haiku-4-5-20251001"
+      ],
+      "outputTokens": 1586132,
+      "projectPath": "-synthetic-home-project-alpha",
+      "sessionId": "11111111-1111-4111-8111-111111111111",
+      "totalCost": 168.63957219999972,
+      "totalTokens": 576385823
+    },
+    {
+      "cacheCreationTokens": 5696779,
+      "cacheReadTokens": 596674318,
+      "firstActivity": "2026-11-23T13:49:00.628Z",
+      "inputTokens": 3550,
+      "lastActivity": "2026-11-25T21:14:29.317Z",
+      "modelBreakdowns": [
+        {
+          "cacheCreation1hTokens": 4178295,
+          "cacheCreationTokens": 4746934,
+          "cacheReadTokens": 505535596,
+          "cost": 82.8761250999999,
+          "inputTokens": 2844,
+          "modelName": "claude-sonnet-5-5",
+          "outputTokens": 1418210
+        },
+        {
+          "cacheCreation1hTokens": 494612,
+          "cacheCreationTokens": 494612,
+          "cacheReadTokens": 89182957,
+          "cost": 25.521999399999995,
+          "inputTokens": 548,
+          "modelName": "claude-opus-5-5",
+          "outputTokens": 186316
+        },
+        {
+          "cacheCreation1hTokens": 0,
+          "cacheCreationTokens": 455233,
+          "cacheReadTokens": 1955765,
+          "cost": 0.14141107499999994,
+          "inputTokens": 158,
+          "modelName": "claude-haiku-5-5",
+          "outputTokens": 129867
+        }
+      ],
+      "modelsUsed": [
+        "claude-sonnet-5-5",
+        "claude-opus-5-5",
+        "claude-haiku-5-5"
+      ],
+      "outputTokens": 1734393,
+      "projectPath": "-synthetic-home-project-alpha",
+      "sessionId": "22222222-2222-4222-8222-222222222222",
+      "totalCost": 108.53953557499986,
+      "totalTokens": 604109040
+    },
+    {
+      "cacheCreationTokens": 11639883,
+      "cacheReadTokens": 1210626201,
+      "firstActivity": "2026-07-13T14:50:18.100Z",
+      "inputTokens": 127953,
+      "lastActivity": "2026-07-20T21:31:48.166Z",
+      "modelBreakdowns": [
+        {
+          "cacheCreation1hTokens": 8703642,
+          "cacheCreationTokens": 8703642,
+          "cacheReadTokens": 1098018314,
+          "cost": 266.06177880000007,
+          "inputTokens": 98934,
+          "modelName": "claude-sonnet-5",
+          "outputTokens": 1144568
+        },
+        {
+          "cacheCreation1hTokens": 1647129,
+          "cacheCreationTokens": 1718388,
+          "cacheReadTokens": 87860852,
+          "cost": 64.99930475,
+          "inputTokens": 254,
+          "modelName": "claude-opus-4-8",
+          "outputTokens": 166038
+        },
+        {
+          "cacheCreation1hTokens": 1217853,
+          "cacheCreationTokens": 1217853,
+          "cacheReadTokens": 24747035,
+          "cost": 54.440395,
+          "inputTokens": 28765,
+          "modelName": "claude-fable-5",
+          "outputTokens": 100973
+        }
+      ],
+      "modelsUsed": [
+        "claude-sonnet-5",
+        "claude-fable-5",
+        "claude-opus-4-8"
+      ],
+      "outputTokens": 1411579,
+      "projectPath": "-synthetic-home-project-beta",
+      "sessionId": "33333333-3333-4333-8333-333333333333",
+      "totalCost": 385.50147855000034,
+      "totalTokens": 1223805616
+    }
+  ],
+  "totals": {
+    "cacheCreationTokens": 27367559,
+    "cacheReadTokens": 2372063070,
+    "inputTokens": 137746,
+    "outputTokens": 4732104,
+    "totalCost": 662.680586,
+    "totalTokens": 2404300479
+  }
+}

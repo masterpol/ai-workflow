@@ -1,7 +1,7 @@
 # Graph Report - ai-workflow-portable  (2026-12-09)
 
 ## Corpus Check
-- 829 files · ~961,055 words
+- 832 files · ~961,805 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 31 file(s) not represented in the graph (top: .toml 18, (none) 9, .toon 4)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `794e819a`
+- Built from commit: `823ce696`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -1855,7 +1855,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `skill-registry.mts` be split into smaller, more focused modules?**
   _Cohesion score 0.08695652173913043 - nodes in this community are weakly interconnected._
 - **Why does `connected-memory-consolidation` connect `connected-memory-consolidation` to `ledger-schema.mts`, `legacy-upgrade.mts`, `Closing criteria requiring an owner decision`, `graphify-relations.mts`, `Issue: a live evidence consumer outlived its retired pitch path`, `README.md`, `Entity: Graphify (knowledge-graph front end)`, `.project/knowledge/patterns/a-gate-must-not-trust-its-own-author.md`, `Audit cycle1 — P2d and P2c (separate from completed P1/P2a audit)`, `_followups.md`?**
-  _High betweenness centrality (0.047) - this node is a cross-community bridge._
+  _High betweenness centrality (0.046) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `createNodeDeps()` (e.g. with `readStdin()` and `Build decisions and deviations`) actually correct?**
   _`createNodeDeps()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **Should `mcp.mts` be split into smaller, more focused modules?**

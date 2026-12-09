@@ -287,6 +287,9 @@ ai-framework/scripts/facts-project.mts
 ai-framework/scripts/facts-project.test.mts
 ai-framework/scripts/facts-sql.mts
 ai-framework/scripts/facts-sql.test.mts
+ai-framework/scripts/fixtures/ccusage/claude.json
+ai-framework/scripts/fixtures/ccusage/codex.json
+ai-framework/scripts/fixtures/ccusage/opencode.json
 ai-framework/scripts/flow-join.mts
 ai-framework/scripts/flow-join.test.mts
 ai-framework/scripts/flow-render.mts
