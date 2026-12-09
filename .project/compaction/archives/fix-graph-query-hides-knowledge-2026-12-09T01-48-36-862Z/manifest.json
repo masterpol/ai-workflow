@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "slug": "fix-graph-query-hides-knowledge",
+  "sourceRoot": ".project/pitches/fix-graph-query-hides-knowledge",
+  "archivedAt": "2026-12-09T01:48:36.863Z",
+  "files": {
+    "SHIPPED.md": {
+      "hash": "f66a7a5e55e21fa08bb64c192984958579d3fc49b86dfe9dafb6741291278bc5",
+      "mode": 420
+    },
+    "log.md": {
+      "hash": "ca0682916c160e16b014fd5c276cc58862bc61296295ac9752f61303dcf77880",
+      "mode": 420
+    },
+    "questions.json": {
+      "hash": "08ba68e9b89ea50d1761fc32e857540fa09534362d8d79323eeddffcd3b0ebc4",
+      "mode": 420
+    }
+  }
+}

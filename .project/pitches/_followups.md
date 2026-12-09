@@ -736,7 +736,7 @@ Moved to the `01-review-bench-hardening` pitch, shipped and compacted ([record](
 
 - **A default `graphify query` can return no knowledge** (high, observed): for two of three realistic questions, none of the 55 nodes shown at the default budget was a knowledge entry (617 and 402 found; 7 and 3 knowledge entries appeared at `--budget 60000`). The shape, search and fix gates query this way. Rank knowledge first, filter to knowledge nodes, or tell the gates to raise the budget; measure on more questions first.
   Closed in v2.59.2 by [fix-graphify-knowledge-query](../records/shipped/fix-graphify-knowledge-query.md). Both previously empty queries now emit five knowledge paths at the default budget.
-- **Cooldown rule destination** (observed): `/cooldown` names `ai-framework/rules/` for promotions. Shape a small change to route project-specific lessons to `.project/rules/` and reusable bundle lessons to `ai-framework/rules/`. See [the knowledge distill pitch](03-knowledge-distill/pitch.md).
+- **Cooldown rule destination** (observed): `/cooldown` names `ai-framework/rules/` for promotions. Shape a small change to route project-specific lessons to `.project/rules/` and reusable bundle lessons to `ai-framework/rules/`. See [the knowledge distill decision](../knowledge/decisions/knowledge-distill-passed-condensing-loads-more-and-finding-cards-is-the-gap.md) (pitch archived at `compaction/archives/03-knowledge-distill-2026-12-09T01-48-36-172Z/`).
 
 ## From greenfield-kickoff part A build (2026-11-27)
 
@@ -756,7 +756,7 @@ Moved to the `01-review-bench-hardening` pitch, shipped and compacted ([record](
 
 ## From knowledge-distill re-shape (2026-11-27)
 
-- **Ranked knowledge query misses cited cards** (high, observed): on five `/shape` gate questions from pitches 01, 02, 04, 06 and 07, `graphify.mts query` ranked 4 of the 9 cards those pitches cited into its top five, and none for the 04, 06 and 07 questions. Candidate `/shape-lite` fix; use [the gate questions](03-knowledge-distill/pilot/gate-questions.json) as a test set with fresh held-out questions, and report recall separately from words loaded. See [the gate comparison](03-knowledge-distill/pilot/gate-comparison.md). The untracked `fix-graph-query-hides-knowledge/` folder may be a start on this; owner to confirm.
+- **Ranked knowledge query misses cited cards** (high, observed): on five `/shape` gate questions from pitches 01, 02, 04, 06 and 07, `graphify.mts query` ranked 4 of the 9 cards those pitches cited into its top five, and none for the 04, 06 and 07 questions. Candidate `/shape-lite` fix; use [the gate questions](../compaction/archives/03-knowledge-distill-2026-12-09T01-48-36-172Z/files/pilot/gate-questions.json) as a test set with fresh held-out questions, and report recall separately from words loaded. See [the gate comparison](../compaction/archives/03-knowledge-distill-2026-12-09T01-48-36-172Z/files/pilot/gate-comparison.md). `fix-graph-query-hides-knowledge` was closed as superseded and archived (`compaction/archives/fix-graph-query-hides-knowledge-2026-12-09T01-48-36-862Z/`).
 
 ## From fix-graphify-knowledge-query (2026-11-26)
 
@@ -977,3 +977,6 @@ recovered under another.
   unbounded `.gitignore` read and does not consider later negations; share the linear, negation-aware line reader with
   `missingFileIgnoreRules` in `workflow-doctor.mts`.
 - Two reviewers cited the planted defect at the wrong line (25 instead of 44) in the same audit; tune the reviewer prompt at `/cooldown`.
+- `orca-dispatch.test.mts` "concurrent coordinators cannot double-own a task or exceed the worker cap" failed once in a full-suite run
+  (2026-12-09, after archive-only changes) and passed 3 of 3 reruns of its file; likely timing under full-suite load. Same shape as the
+  unidentified one-off failure recorded in pitch 10's deviations.

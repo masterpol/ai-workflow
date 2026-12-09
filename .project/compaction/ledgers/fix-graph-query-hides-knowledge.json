@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 2,
+  "slug": "fix-graph-query-hides-knowledge",
+  "sections": [
+    {
+      "source": "SHIPPED.md#summary",
+      "class": "decision",
+      "disposition": "extracted",
+      "destination": ".project/knowledge/issues/default-graphify-query-can-hide-knowledge-entries.md",
+      "helps": "Closed as superseded by 2.59.2.",
+      "bodyHash": "sha256:4d1d1c8a550c8147ff272d86aa4a8278a930a1a1150926dd50ae58022eed2d64"
+    },
+    {
+      "source": "log.md#measurement-2026-11-26-this-repository",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/default-graphify-query-can-hide-knowledge-entries.md",
+      "helps": "Before-fix recall on 17 questions, budget trade-off.",
+      "bodyHash": "sha256:4e7deffed3113aa0985777493b948d606ae1643aeab49d776740c67a6bdaa2b3"
+    },
+    {
+      "source": "log.md#closed-as-superseded-2026-12-08",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/default-graphify-query-can-hide-knowledge-entries.md",
+      "helps": "Remeasured recall with the shipped ranked list.",
+      "bodyHash": "sha256:d96f53c0936143d1f150f8833d6e5875d8fb7124b99ff1d111b2ff4eb109c2c5"
+    }
+  ],
+  "otherFiles": [
+    {
+      "path": "SHIPPED.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/default-graphify-query-can-hide-knowledge-entries.md",
+      "helps": "Closure index.",
+      "hash": "sha256:47e6dbe4adca3d8fc68017d892c197e58a1aed7eb9b51fa66c9f277da9a3deb0"
+    },
+    {
+      "path": "log.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/default-graphify-query-can-hide-knowledge-entries.md",
+      "helps": "Root cause, measurement and closure.",
+      "hash": "sha256:8c89d044228e32c9a30b078dd321c21b02f06ab62b791dd2e83e19d61e9139a0"
+    },
+    {
+      "path": "questions.json",
+      "disposition": "merged",
+      "destination": ".project/evals/datasets/knowledge-query-recall.json",
+      "helps": "17-question dev set, listed in devSets and kept in the archive.",
+      "hash": "sha256:08ba68e9b89ea50d1761fc32e857540fa09534362d8d79323eeddffcd3b0ebc4"
+    }
+  ],
+  "coverage": 1,
+  "gaps": [],
+  "acceptedGaps": [],
+  "committedAt": "2026-12-09T01:48:29.552Z"
+}

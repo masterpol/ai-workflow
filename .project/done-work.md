@@ -242,3 +242,24 @@ is not connected; `/manage-mcp` walks all of it with approval before every write
 [[a-project-config-can-be-the-user-config-when-the-project-is-home]],
 [[a-pinned-package-is-only-pinned-if-its-environment-cannot-redirect-it]] and
 [[read-names-from-a-validated-structure-never-from-a-line-scan]]. Open work is in `pitches/_followups.md`.
+
+## fix-mcp-data-gitignore — shipped 2026-12-09
+
+Shipped as 2.73.1 (2026-12-09). Installed projects could commit `.project/mcp/access.json`, `managed.json` and `journal.json`,
+because they were ignored only in the bundle's own `.gitignore` and `bundle-sync` never edits a project's. The doctor check
+`.gitignore (MCP data)` now fails until each file has a literal ignore rule with no later negation that could re-include it; the
+matcher is linear and was compared with `git check-ignore` (0 false passes). See
+[[local-data-ignored-only-in-the-bundle-reaches-git-in-installed-projects]] and [[local-eval-data-is-gitignored]].
+
+## 03-knowledge-distill — shipped 2026-12-09
+
+Passed and never built (2026-11-25 to 2026-11-27); no version. Condensing knowledge entries without loss shortened a batch only 26% and
+raised loaded words 17%, and a complete block ledger still let a qualification drop that only an independent check caught. On the owner's
+real `/shape` gate questions the ranked query surfaced 4 of 9 needed cards: the gap is finding cards, not words. See
+[[knowledge-distill-passed-condensing-loads-more-and-finding-cards-is-the-gap]] and [[default-graphify-query-can-hide-knowledge-entries]].
+
+## fix-graph-query-hides-knowledge — shipped 2026-12-09
+
+Closed as superseded on 2026-12-08, never built: its planned fix shipped in 2.59.2 as `fix-graphify-knowledge-query`. Its 17-question
+measurement (9 of 17 targets before the fix; 13 of 17 in the first five after it) is kept in
+[[default-graphify-query-can-hide-knowledge-entries]], and the question set stays a dev set in the knowledge-query-recall dataset.
