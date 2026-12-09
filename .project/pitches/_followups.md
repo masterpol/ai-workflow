@@ -913,7 +913,7 @@ Found 2026-12-08 in the `09b-manage-mcp` track A1 audit, cycle 1 (security-revie
 `true` and `123` pass `parseLegacyRegistry` and `validateMcp`, but `mcpBlockLines` writes them as bare TOON scalars that read
 back as another type. The writer's candidate check refuses the write (`CONFIG-MCP-WRITE-CANDIDATE-INVALID`), so nothing is
 corrupted, but the code does not name the cause. Candidate fix: refuse literal-looking ids in the shared grammar, or quote them
-when rendering. Record: `pitches/09b-manage-mcp/audit-a1.md`.
+when rendering. Record: `compaction/archives/09b-manage-mcp-2026-12-09T01-20-11-511Z/files/audit-a1.md`.
 
 ## Recovery refuses a journal written at another project path
 
@@ -965,7 +965,7 @@ recovered under another.
 
 - Run S0 from a live Orca terminal: one read-only Claude worker dispatch reporting cwd and toplevel, home variable names,
   `.mcp.json` presence and whether a user-scope and a project-scope server's tools are in its own tool list; then add the Claude
-  entry to `WORKER_ACCESS_PROOF` citing `pitches/10-mcp-aware-routing/spike/worker-env.md`. Until then MCP scopes never go to workers.
+  entry to `WORKER_ACCESS_PROOF` citing the spike's recorded evidence. Until then MCP scopes never go to workers.
 - D1-C: research a Codex command that proves a live MCP connection (none found in 09a); OpenCode likewise.
 - Split `dispatchCore` (~228 lines) when the dispatch core next changes (cohesive-module exception recorded in deviations.md).
 - Exclusion compares the claim time with `checkedAt`; a stored failure time would close the window.

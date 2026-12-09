@@ -103,7 +103,7 @@ export interface WorkerAccessProof {
   /** The proof holds only in the coordinator's checkout: a `placement.worktree` voids it. */
   sharedCheckoutOnly: boolean;
 }
-/** Keyed by Orca vendor id. empty: S0 not run; see .project/pitches/10-mcp-aware-routing/deviations.md. No worker qualifies until a spike proves one. */
+/** Keyed by Orca vendor id. empty: S0 not run; see decision mcp-routing-sends-a-needs-scope-only-to-proven-access. No worker qualifies until a spike proves one. */
 export const WORKER_ACCESS_PROOF: Readonly<Record<string, Readonly<WorkerAccessProof>>> = Object.freeze({}); // empty: S0 not run; see deviations.md
 /** Orca vendor id to access.json vendor id. Cursor is never an Orca worker. */
 const ACCESS_VENDOR: Readonly<Record<string, string>> = Object.freeze({ claude: "claude-code", codex: "codex", opencode: "opencode" });

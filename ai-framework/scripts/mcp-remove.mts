@@ -1,6 +1,6 @@
 /**
  * Removes one owned MCP server entry from one vendor config location (pitch 09b track A2b, S2).
- * Contract: `ai-framework/integrations/mcp.md`; vendor behavior: `.project/pitches/09b-manage-mcp/spike/cli-writes.md`.
+ * Contract: `ai-framework/integrations/mcp.md`; vendor behavior: decision `the-toon-mcp-list-is-the-control-for-every-vendor` ("Writers by vendor", build notes).
  *
  * The target is the ledger record: vendor, scope, config label, resolved home, Claude project key
  * and the entry fingerprint. Nothing is done unless the live location resolves to the same home and

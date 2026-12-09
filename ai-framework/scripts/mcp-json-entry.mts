@@ -1,6 +1,6 @@
 /**
  * The guarded JSON entry editor for OpenCode and Cursor configs (pitch 09b: A2b remover, B1 S3 adder).
- * Contract: `ai-framework/integrations/mcp.md`; vendor behavior: `.project/pitches/09b-manage-mcp/spike/cli-writes.md`.
+ * Contract: `ai-framework/integrations/mcp.md`; vendor behavior: decision `the-toon-mcp-list-is-the-control-for-every-vendor` ("Writers by vendor", build notes).
  *
  * Both operations edit one server key of one config location and publish through the same path: the
  * directories from the root down are pinned, the file is read through the guarded reader, the parsed

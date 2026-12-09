@@ -1,7 +1,7 @@
 /**
  * `install` (pitch 09b B1 S4): one registry server into the toon, each vendor config and the ledger.
- * Contract: `ai-framework/integrations/mcp.md`; vendor forms: `.project/pitches/09b-manage-mcp/spike/env-references.md`
- * and `spike/cli-writes.md`.
+ * Contract: `ai-framework/integrations/mcp.md`; vendor forms and CLI writes: decision
+ * `the-toon-mcp-list-is-the-control-for-every-vendor` ("Writers by vendor", build notes).
  *
  * The preview re-fetches the server, picks one installable form (the first package form, else the first
  * remote: a package is pinned to an exact version and never blocks on OAuth), builds each vendor's entry

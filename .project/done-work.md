@@ -230,3 +230,15 @@ ends in route `normal`. A worker's exact `mcp-unavailable` report excludes that 
 The worker proof table ships empty because the worker-environment spike could not run, so today every MCP scope runs on the
 coordinator or stops. See [[mcp-routing-sends-a-needs-scope-only-to-proven-access]] and
 [[two-ownership-predicates-let-a-finished-attempt-reopen-a-gated-task]]. Open work is in `pitches/_followups.md`.
+
+## 09b-manage-mcp — shipped 2026-12-09
+
+Shipped 2026-12-08 in five tracks (2.68.0–2.72.0). The MCP servers a machine expects live under `integrations.mcp` in
+`ai-workflow.toon`, and that list is the control for every vendor: `sync` previews and, with an approved digest, adopts
+hand-added servers and removes the entries the workflow owns whose line was deleted (ownership ledger, intent-only journal,
+`recover`); `find`, `inspect` and `install` add pinned servers from the official MCP registry; `connect` shows how to fix one that
+is not connected; `/manage-mcp` walks all of it with approval before every write. See
+[[the-toon-mcp-list-is-the-control-for-every-vendor]], [[a-machine-local-ownership-file-proves-its-writer-by-mode]],
+[[a-project-config-can-be-the-user-config-when-the-project-is-home]],
+[[a-pinned-package-is-only-pinned-if-its-environment-cannot-redirect-it]] and
+[[read-names-from-a-validated-structure-never-from-a-line-scan]]. Open work is in `pitches/_followups.md`.
