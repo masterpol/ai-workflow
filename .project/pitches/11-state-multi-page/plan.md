@@ -169,3 +169,8 @@ never read secret files) apply to S3–S5 and are part of their test lists above
   found") rather than a page of the workflow's ship gates; the incident page already draws those gates.
 - 2026-12-09 S3: CI jobs that deploy to a named environment form their own "CI deploy environments" group; they are not wired to
   services, because nothing in the files says which service a job deploys. A root Dockerfile counts only when nothing else is found.
+- 2026-12-09 S6: layout repair is report-only. Archify's repair edits node positions in the draft, but drafts are collector output that
+  `/state` never hand-edits, and every page uses auto layout; the playbook names a crossing-lines signal instead. The reports README in
+  this checkout already differed from the template and was left alone.
+- 2026-12-09 S6: the manual browser check (open `state.html`, drill into each page and back) was not run: the browser pane refused both
+  `file://` and a loopback server. The run on an installed project was not done either, to avoid writing into another repository.

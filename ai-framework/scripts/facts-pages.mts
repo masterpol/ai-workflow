@@ -6,6 +6,27 @@
  * control from the `?from=` parameter the map adds; the Overview (an explainer) has none, so readers use the browser's Back.
  */
 
+/**
+ * Every draft /state may write, with the page Archify delivers it to. A draft is owned through the receipt Archify writes beside
+ * that page (`<page stem>.delivery.json`). `state.explainer.json` is the pre-multi-page single-page draft, kept so existing
+ * callers of `--explainer` and older deliveries keep working.
+ */
+export const PAGE_DRAFTS: Readonly<Record<string, string>> = Object.freeze({
+  "state.architecture.json": "state.html",
+  "state-overview.explainer.json": "state-overview.html",
+  "state-deploy.architecture.json": "state-deploy.html",
+  "state-delivery.workflow.json": "state-delivery.html",
+  "state-agents.workflow.json": "state-agents.html",
+  "state-incident.workflow.json": "state-incident.html",
+  "state.explainer.json": "state.html",
+});
+/** Every delivered page with its receipt and the drafts its receipt may vouch for (bundle-sync's reset reads this). */
+export function stateDeliveries(): { page: string; receipt: string; drafts: string[] }[] {
+  const byPage = new Map<string, string[]>();
+  for (const [draft, page] of Object.entries(PAGE_DRAFTS)) byPage.set(page, [...(byPage.get(page) ?? []), draft]);
+  return [...byPage].map(([page, drafts]) => ({ page, receipt: `${page.slice(0, -".html".length)}.delivery.json`, drafts }));
+}
+
 /** One page of the report. `spec` is the Archify draft; it is present only when the page was built. */
 export interface PageResult {
   key: string;

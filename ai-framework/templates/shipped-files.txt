@@ -272,8 +272,14 @@ ai-framework/scripts/done-work-index.mts
 ai-framework/scripts/done-work-index.test.mts
 ai-framework/scripts/entry-import.mts
 ai-framework/scripts/entry-import.test.mts
+ai-framework/scripts/facts-ci.mts
+ai-framework/scripts/facts-ci.test.mts
+ai-framework/scripts/facts-deploy.mts
+ai-framework/scripts/facts-deploy.test.mts
 ai-framework/scripts/facts-gather.mts
 ai-framework/scripts/facts-gather.test.mts
+ai-framework/scripts/facts-pages.mts
+ai-framework/scripts/facts-pages.test.mts
 ai-framework/scripts/facts-project.mts
 ai-framework/scripts/facts-project.test.mts
 ai-framework/scripts/facts-sql.mts

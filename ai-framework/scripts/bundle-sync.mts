@@ -39,6 +39,7 @@ import { migrateInstanceEntries } from "./runtime/migrate.mts";
 
 import { ownedPaths } from "./skill-sync.mts";
 import { resolveClaudeEntry } from "./entry-import.mts";
+import { stateDeliveries } from "./facts-pages.mts";
 import { CONSOLIDATION_COMMAND, legacyInventory } from "./consolidation-migrate.mts";
 import type { RuntimeDeps } from "./runtime/types.mts";
 
@@ -357,23 +358,13 @@ export function makeSync(argv: string[], deps: RuntimeDeps) {
   async function resetStateReports(updated = true): Promise<NextStep[]> {
     const steps: NextStep[] = [];
     const reports = path.join(root, ".project/reports");
-    const receipt = path.join(reports, "state.delivery.json");
-    const targets = [
-      { name: "state.html", field: "artifact", limit: 16 * 1024 * 1024 },
-      { name: "state.explainer.json", field: "specification", limit: 2 * 1024 * 1024 },
-    ];
     const hint = (message: string): void => { steps.push({ kind: "reports", message }); };
     if (!updated) return steps;
+    let directory: Awaited<ReturnType<typeof fs.lstat>>;
     try {
       await assertNoSymlinkPath(reports, root, true);
-      let directory;
       try { directory = await fs.lstat(reports); } catch (error) { if (codeOf(error) === "ENOENT") return steps; throw error; }
       if (!directory.isDirectory()) throw new Error("report-not-regular");
-      const checkDirectory = async (): Promise<void> => {
-        await assertNoSymlinkPath(reports, root, true);
-        const current = await fs.lstat(reports);
-        if (!current.isDirectory() || current.dev !== directory.dev || current.ino !== directory.ino) throw new Error("report-directory-changed");
-      };
       // Historical pages have no ownership receipt and are always kept.
       for (const name of ["index.html", "state.json", "theme.json"]) {
         const file = path.join(reports, name);
@@ -381,49 +372,74 @@ export function makeSync(argv: string[], deps: RuntimeDeps) {
         try { await fs.lstat(file); hint(`Legacy .project/reports/${name} kept; review manually.`); }
         catch (error) { if (codeOf(error) !== "ENOENT") throw error; }
       }
-      let receiptBytes;
-      try { receiptBytes = await readBounded(receipt, 64 * 1024); }
-      catch (error) { if (codeOf(error) === "ENOENT") return steps; throw error; }
-      let delivery;
-      try { delivery = JSON.parse(new TextDecoder().decode(receiptBytes)); } catch { throw new Error("report-invalid-receipt"); }
-      if (!targets.every(({ field }) => typeof delivery?.[field]?.sha256 === "string" && /^[a-f0-9]{64}$/.test(delivery[field].sha256))) throw new Error("report-invalid-receipt");
-      const removals: { file: string; digest: string; limit: number }[] = [];
-      let kept = false;
-      // Preflight every target before the first removal: a refused input removes nothing.
-      for (const target of targets) {
-        const file = path.join(reports, target.name);
-        let bytes;
-        try { bytes = await readBounded(file, target.limit); }
-        catch (error) { if (codeOf(error) === "ENOENT") continue; throw error; }
-        const digest = hash(bytes);
-        if (digest === delivery[target.field].sha256) removals.push({ file, digest, limit: target.limit });
-        else { kept = true; hint(`Kept .project/reports/${target.name}: report-not-owned.`); }
-      }
-      await checkDirectory();
-      if (!kept) removals.push({ file: receipt, digest: hash(receiptBytes), limit: 64 * 1024 });
-      for (const item of removals) {
-        if (apply) {
-          await checkDirectory();
-          await assertNoSymlinkPath(item.file, root, true);
-          let hashed = { dev: -1, ino: -1 };
-          // Pin the descriptor that was hashed; a file renamed over it before the unlink is refused, never removed.
-          if (hash(await readBounded(item.file, item.limit, root, (identity) => { hashed = identity; })) !== item.digest) throw new Error("report-changed");
-          await checkDirectory();
-          // No await between the final identity/path check and unlink.
-          await assertNoSymlinkPath(item.file, root, true);
-          const current = fs.lstatSync(reports);
-          if (current.dev !== directory.dev || current.ino !== directory.ino) throw new Error("report-directory-changed");
-          const file = fs.lstatSync(item.file);
-          if (file.isSymbolicLink() || !file.isFile() || file.dev !== hashed.dev || file.ino !== hashed.ino) throw new Error("report-changed");
-          fs.unlinkSync(item.file);
-        }
-        hint(`${apply ? "Removed" : "Would remove"} .project/reports/${path.basename(item.file)}; re-run /state after syncing.`);
-      }
     } catch (error) {
-      const reason = ["report-not-regular", "report-oversize", "report-changed", "report-directory-changed", "report-invalid-receipt"].includes(messageOf(error)) ? messageOf(error) : "report-path-refused";
-      hint(`Report reset refused: ${reason}; kept remaining files. Review before re-running /state.`);
+      hint(`Report reset refused: ${resetReason(error)}; kept remaining files. Review before re-running /state.`);
+      return steps;
+    }
+    const checkDirectory = async (): Promise<void> => {
+      await assertNoSymlinkPath(reports, root, true);
+      const current = await fs.lstat(reports);
+      if (!current.isDirectory() || current.dev !== directory.dev || current.ino !== directory.ino) throw new Error("report-directory-changed");
+    };
+    // One delivery per page of the multi-page report; each is proved by its own receipt, and a refusal stops only that page.
+    for (const delivery of stateDeliveries()) {
+      try { await resetDelivery(delivery, reports, checkDirectory, directory, hint); }
+      catch (error) { hint(`Report reset refused: ${resetReason(error)} for ${delivery.page}; kept its files. Review before re-running /state.`); }
     }
     return steps;
+  }
+
+  function resetReason(error: unknown): string {
+    return ["report-not-regular", "report-oversize", "report-changed", "report-directory-changed", "report-invalid-receipt"].includes(messageOf(error)) ? messageOf(error) : "report-path-refused";
+  }
+
+  async function resetDelivery(
+    delivery: { page: string; receipt: string; drafts: string[] }, reports: string, checkDirectory: () => Promise<void>,
+    directory: { dev: number; ino: number }, hint: (message: string) => void,
+  ): Promise<void> {
+    const receipt = path.join(reports, delivery.receipt);
+    const targets = [
+      { name: delivery.page, field: "artifact", limit: 16 * 1024 * 1024 },
+      ...delivery.drafts.map((name) => ({ name, field: "specification", limit: 2 * 1024 * 1024 })),
+    ];
+    let receiptBytes;
+    try { receiptBytes = await readBounded(receipt, 64 * 1024); }
+    catch (error) { if (codeOf(error) === "ENOENT") return; throw error; }
+    let record;
+    try { record = JSON.parse(new TextDecoder().decode(receiptBytes)); } catch { throw new Error("report-invalid-receipt"); }
+    if (!["artifact", "specification"].every((field) => typeof record?.[field]?.sha256 === "string" && /^[a-f0-9]{64}$/.test(record[field].sha256))) throw new Error("report-invalid-receipt");
+    const removals: { file: string; digest: string; limit: number }[] = [];
+    let kept = false;
+    // Preflight every target before the first removal: a refused input removes nothing.
+    for (const target of targets) {
+      const file = path.join(reports, target.name);
+      let bytes;
+      try { bytes = await readBounded(file, target.limit); }
+      catch (error) { if (codeOf(error) === "ENOENT") continue; throw error; }
+      const digest = hash(bytes);
+      if (digest === record[target.field].sha256) removals.push({ file, digest, limit: target.limit });
+      else { kept = true; hint(`Kept .project/reports/${target.name}: report-not-owned.`); }
+    }
+    await checkDirectory();
+    if (!kept) removals.push({ file: receipt, digest: hash(receiptBytes), limit: 64 * 1024 });
+    for (const item of removals) {
+      if (apply) {
+        await checkDirectory();
+        await assertNoSymlinkPath(item.file, root, true);
+        let hashed = { dev: -1, ino: -1 };
+        // Pin the descriptor that was hashed; a file renamed over it before the unlink is refused, never removed.
+        if (hash(await readBounded(item.file, item.limit, root, (identity) => { hashed = identity; })) !== item.digest) throw new Error("report-changed");
+        await checkDirectory();
+        // No await between the final identity/path check and unlink.
+        await assertNoSymlinkPath(item.file, root, true);
+        const current = fs.lstatSync(reports);
+        if (current.dev !== directory.dev || current.ino !== directory.ino) throw new Error("report-directory-changed");
+        const file = fs.lstatSync(item.file);
+        if (file.isSymbolicLink() || !file.isFile() || file.dev !== hashed.dev || file.ino !== hashed.ino) throw new Error("report-changed");
+        fs.unlinkSync(item.file);
+      }
+      hint(`${apply ? "Removed" : "Would remove"} .project/reports/${path.basename(item.file)}; re-run /state after syncing.`);
+    }
   }
 
   async function archifyPinStep(sourceRoot: string): Promise<NextStep[]> {

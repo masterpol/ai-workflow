@@ -12,19 +12,21 @@ skill. This bundle owns only the fact collector, `ai-framework/scripts/facts-gat
 ```sh
 node ai-framework/scripts/facts-gather.mts                                  # preview: counts by status, writes nothing
 node ai-framework/scripts/facts-gather.mts --json                           # full facts on stdout
-node ai-framework/scripts/facts-gather.mts --explainer state.explainer.json # write the Archify draft
+node ai-framework/scripts/facts-gather.mts --pages                          # write every page draft and the report map
+node ai-framework/scripts/facts-gather.mts --explainer state.explainer.json # the old single-page draft only
 ```
 
-Then, with Archify installed at the pinned revision (below):
+Then, with Archify installed at the pinned revision (below), validate every written draft before delivering any, and deliver
+the pages before the map (`<type>` is the draft name's middle part: `explainer`, `architecture` or `workflow`):
 
 ```sh
-ARCHIFY_UPDATE_CHECK_DISABLED=1 node .project/skills/packages/tt-a1i/archify/archify/bin/archify.mjs validate explainer .project/reports/state.explainer.json --json
-ARCHIFY_UPDATE_CHECK_DISABLED=1 node .project/skills/packages/tt-a1i/archify/archify/bin/archify.mjs deliver explainer .project/reports/state.explainer.json .project/reports/state.html --json
+ARCHIFY_UPDATE_CHECK_DISABLED=1 node .project/skills/packages/tt-a1i/archify/archify/bin/archify.mjs validate <type> .project/reports/<draft> --json
+ARCHIFY_UPDATE_CHECK_DISABLED=1 node .project/skills/packages/tt-a1i/archify/archify/bin/archify.mjs deliver <type> .project/reports/<draft> .project/reports/<page>.html --json
 ```
 
 `--depth simple|project` (default `auto`): `project` depth is used when `.project/.bundle-sync.json` exists, so a
 project with the workflow installed gets it and this bundle's own checkout stays `simple`. `--root <dir>` targets another project; `--now <ISO time>` fixes the stamp. Generated files in
-`.project/reports/` are git-ignored. `--explainer` takes a plain file name ending in `.explainer.json` and
+`.project/reports/` are git-ignored. `--explainer` takes a draft name from the page list below and
 writes only inside `.project/reports/`, creating `.project` and `reports` only after checking that any existing one is a plain directory (never a link).
 
 ## Pinned Archify
@@ -56,12 +58,37 @@ local mirror first and point the install at it without changing the recorded sou
 ### How it is run here
 
 - `ARCHIFY_UPDATE_CHECK_DISABLED=1` always: the only default network call Archify makes is a daily update check.
-- Only `validate` and `deliver` for `explainer`. Not `preview`, `start`, `code-analysis`, `pr`, `story`, `finalize`
+- Only `validate` and `deliver`, for `explainer`, `architecture` and `workflow`. Not `preview`, `start`, `code-analysis`, `pr`, `story`, `finalize`
   (`finalize` is fine for an owner who wants a receipt; the playbook does not use it).
 - Archify's own `SKILL.md` defaults to making explainer pages unasked (`proactive`) and tells the agent to edit
   a global rules file. Neither applies to `/state`; the playbook says so, and the wrapper is `manual`-phase only.
 - Archify rejects instead of sanitizing: raw HTML and `javascript:` links fail `validate`. A failing `validate`
   is a failed `/state`.
+
+## Pages (pitch `11-state-multi-page`)
+
+`--pages` writes one draft per page, flat in `.project/reports/` because Archify drilldown links are same-folder only
+(`relativeHtmlHref`). The entry page is a native architecture "report map": one node per page, a built page drills down to its
+HTML, a skipped page is a plain node whose sublabel gives the reason. The explainer cannot link local pages, which is why the map,
+not the Overview, is the entry. Workflow and architecture pages get a Back control from the `?from=` parameter the map adds
+(workflow has no authored `parentHref`); the Overview has none, so readers use the browser's Back. Spike evidence:
+`.project/analysis/2026-12-09-state-multi-page-spike.md`.
+
+| Page | Collector | Reads (names, kinds and counts only) | Skipped when |
+|---|---|---|---|
+| Report map | `facts-pages.mts` `buildMap` | the other pages' results | never |
+| Overview | `facts-gather.mts` `explainer` | the facts contract below, unchanged | never |
+| Deployment ownership | `facts-deploy.mts` | root `compose*.y(a)ml`/`docker-compose*.y(a)ml` (services, image names without registry or tag, `depends_on`), `fly.toml` (`app`, `primary_region`), `vercel.json`/`netlify.toml` (presence), `render.yaml`/`app.yaml` (service names), `Procfile` (process names), `k8s/`, `kubernetes/`, `deploy/`, `manifests/` (`kind`, `metadata.name`), `charts/` (chart folder names), a root `Dockerfile` when nothing else, and CI jobs' `environment` names | no deploy evidence ("No deployments found") |
+| Delivery workflow | `facts-ci.mts` | `.github/workflows/*.y(a)ml`: workflow name, `on` triggers, job ids and names, `needs`, `environment`, whether a job expands at run time (`strategy`, `uses`) | no workflow with jobs |
+| Agent tool-call loop | `facts-pages.mts` `createWorkflowPages().agents` | `ai-framework/workflow/relations.toon` and `.project/relations.toon` (phase skills and the agents they dispatch), `.claude/settings.json` (counts of allow, ask and deny rules; hook event names). Never `settings.local.json` | relations not readable |
+| Incident runbook | `facts-pages.mts` `createWorkflowPages().incident` | the hotfix and bug-fix columns of the adaptive gate matrix in `ai-framework/workflow/overview.md`; runbook docs (`RUNBOOK*.md`, `incident*`, `on-call*`, `postmortem*` at the root, `docs/`, `docs/runbooks/`, `runbooks/`) listed by path, never read | gate matrix not readable |
+
+Readers are line-based subsets, never a YAML or TOML library, and never evaluate expressions. They never copy a value of `env`, `with`,
+`run`, `environment.url`, ports or registry hosts. Anchors, aliases, merge keys and Helm templates are counted as not understood; a count
+above zero, a budget hit (20 workflow files, 100 jobs, 40 services or manifests, 24 drawn workloads) or a file not read makes the page
+subtitle say "at least". Owners are never guessed: every deployment group says "owner not recorded". Evidence paths are each node's hover
+text (`explanation`); Archify's structured node `sources` need a pinned git revision, which the collector does not read. Labels are cut to
+fit Archify's node boxes (22 and 30 characters on workflow nodes).
 
 ## Facts contract (`schemaVersion: 1`)
 
@@ -136,13 +163,13 @@ Counts in the page come from the collector. Any analysis a model adds is chat-on
 
 ## Ownership and reset
 
-- `--explainer` replaces an existing draft only when its SHA-256 equals `specification.sha256` in a bounded, non-symlink
-  `.project/reports/state.delivery.json` (Archify's receipt; `artifact.sha256` is the page), or the hash it recorded itself in
+- A draft replaces an existing one only when its SHA-256 equals `specification.sha256` in that page's own bounded, non-symlink
+  `.project/reports/<page>.delivery.json` (Archify's receipt; `artifact.sha256` is the page; `state.delivery.json` belongs to `state.html`), or the hash it recorded itself in
   `<name>.written-sha256` when it last wrote the draft (so a draft whose `validate` failed stays replaceable). Otherwise it fails with
   `report-not-owned: <name>`. A new draft is published with a hard link, so a file that appears meanwhile is never overwritten; an
   owned draft is re-checked (identity and bytes) immediately before the rename.
-- `bundle-sync --apply` runs the reset only when the sync applies or prunes files. It removes `state.html` and `state.explainer.json` when they match the receipt, then removes the receipt
-  if nothing was kept. It pins the reports folder's identity and each file's identity after its final hash, and rechecks both before each removal. It never touches legacy
+- `bundle-sync --apply` runs the reset only when the sync applies or prunes files. For each page it removes the HTML and its drafts when they
+  match that page's receipt, then removes the receipt if nothing of that page was kept; a refused receipt stops only its own page. It pins the reports folder's identity and each file's identity after its final hash, and rechecks both before each removal. It never touches legacy
   pages or any other `.project/` file. A NEXT STEPS line asks for a `/state` re-run. A second line prints the `add-skill`
   command when the pinned Archify commit above differs from the installed one.
 

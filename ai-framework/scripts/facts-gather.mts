@@ -8,7 +8,8 @@ import { runDirect } from "./runtime/cli.mts";
 import { createNodeDeps } from "./runtime/node.mts";
 import type { RuntimeDeps } from "./runtime/types.mts";
 import { SECRET_PATTERNS, createProjectFacts } from "./facts-project.mts";
-import { MAP_DRAFT, PAGES, buildMap, createWorkflowPages, pageResult } from "./facts-pages.mts";
+import { MAP_DRAFT, PAGE_DRAFTS, PAGES, buildMap, createWorkflowPages, pageResult } from "./facts-pages.mts";
+export { PAGE_DRAFTS };
 import { loadManifest } from "./graphify-relations.mts";
 import { deliveryPage, readCi } from "./facts-ci.mts";
 import { deployPage, readDeploy } from "./facts-deploy.mts";
@@ -35,20 +36,6 @@ const MARKDOWN_LIMIT = 64 * 1024;
 const FIELD_LIMIT = 200;
 const MAX_ROWS = 100;
 export const REPORT_DIRECTORY = ".project/reports";
-/**
- * Every draft /state may write, with the page Archify delivers it to. A draft is owned through the receipt Archify writes beside
- * that page (`<page stem>.delivery.json`). `state.explainer.json` is the pre-multi-page single-page draft, kept so existing
- * callers of `--explainer` and older deliveries keep working.
- */
-export const PAGE_DRAFTS: Readonly<Record<string, string>> = Object.freeze({
-  "state.architecture.json": "state.html",
-  "state-overview.explainer.json": "state-overview.html",
-  "state-deploy.architecture.json": "state-deploy.html",
-  "state-delivery.workflow.json": "state-delivery.html",
-  "state-agents.workflow.json": "state-agents.html",
-  "state-incident.workflow.json": "state-incident.html",
-  "state.explainer.json": "state.html",
-});
 /** The receipt Archify's `deliver` writes beside the page a draft is delivered to. */
 export function receiptFor(draft: string): string {
   const page = Object.prototype.hasOwnProperty.call(PAGE_DRAFTS, draft) ? PAGE_DRAFTS[draft] : undefined;

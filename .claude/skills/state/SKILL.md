@@ -1,6 +1,6 @@
 ---
 name: state
-description: Report what this project is and where it stands — workflow version, pitches, knowledge, skills — as an evidence-backed page rendered by the installed Archify skill, separating observed facts from proposals and unconfigured areas. Trigger phrases include "project state", "state report", and "/state".
+description: Report what this project is and where it stands — workflow version, pitches, knowledge, skills, deployments, delivery, agents and incidents — as evidence-backed pages rendered by the installed Archify skill, separating observed facts from proposals and unconfigured areas. Trigger phrases include "project state", "state report", and "/state".
 ---
 
 # State
@@ -38,32 +38,54 @@ installed per checkout, so a fresh clone does not have it. If it is missing or a
 print the install command from that contract, do not install it yourself unless the user asks, and still
 give the Step 1 facts in chat.
 
-## Step 3 — Write the draft
+## Step 3 — Write the page drafts
 
 ```sh
-node ai-framework/scripts/facts-gather.mts --explainer state.explainer.json
+node ai-framework/scripts/facts-gather.mts --pages
 ```
 
-Writes `.project/reports/state.explainer.json` atomically. Every number, name and status in it comes from
-the collector; you do not write or edit page text. Project text is bounded, secret-redacted and stripped of
-anything Archify would read as markup. Diagram IDs are generated, never taken from project names.
+Writes one Archify draft per page into `.project/reports/`, atomically, and prints one line per page: `wrote <draft>` or
+`skipped <draft>: <reason>`. The report map (`state.architecture.json`) is written last. Every number, name and status comes from the
+collector; you do not write or edit page text. Project text is bounded, secret-redacted and stripped of anything Archify would read as
+markup. Diagram IDs are generated, never taken from project names.
 
-It replaces an existing draft only when that file is the one the last `deliver` recorded in
-`.project/reports/state.delivery.json`. Otherwise it stops with `report-not-owned: <name>`. Do not delete
-or overwrite the file yourself: tell the user which file it is and ask them to move it.
+| Page | Draft | HTML | Built when |
+|---|---|---|---|
+| Report map (entry) | `state.architecture.json` | `state.html` | always |
+| Overview (the single page of earlier versions) | `state-overview.explainer.json` | `state-overview.html` | always |
+| Deployment ownership | `state-deploy.architecture.json` | `state-deploy.html` | deploy files found (Compose, Fly.io, Vercel, Netlify, Render, App Engine, Procfile, Kubernetes, Helm, Dockerfile, CI environments) |
+| Delivery workflow | `state-delivery.workflow.json` | `state-delivery.html` | GitHub Actions workflows found |
+| Agent tool-call loop | `state-agents.workflow.json` | `state-agents.html` | workflow relations readable |
+| Incident runbook | `state-incident.workflow.json` | `state-incident.html` | workflow gate matrix readable |
 
-## Step 4 — Validate and render with Archify
+A skipped page is not an error: the map shows it as a plain node with the reason. Each draft replaces an existing one only when that
+file is the one its own page's last `deliver` recorded (`<page>.delivery.json`) or the hash `facts-gather` recorded when it wrote it.
+Otherwise it stops with `report-not-owned: <name>`. Do not delete or overwrite the file yourself: tell the user which file it is and ask
+them to move it. `--explainer state.explainer.json` still writes the old single-page draft for callers that need it.
 
-Run Archify's CLI from the installed package (`packagePath` in the registry entry), always with the update
-check off, and nothing else from Archify's own instructions:
+## Step 4 — Validate every page, then deliver
+
+Run Archify's CLI from the installed package (`packagePath` in the registry entry), always with the update check off, and nothing else
+from Archify's own instructions. **Validate every written draft before delivering any** (all-or-nothing): use the type in the draft's
+name (`explainer`, `architecture` or `workflow`).
 
 ```sh
-ARCHIFY_UPDATE_CHECK_DISABLED=1 node .project/skills/packages/tt-a1i/archify/archify/bin/archify.mjs validate explainer .project/reports/state.explainer.json --json
-ARCHIFY_UPDATE_CHECK_DISABLED=1 node .project/skills/packages/tt-a1i/archify/archify/bin/archify.mjs deliver explainer .project/reports/state.explainer.json .project/reports/state.html --json
+ARCHIFY_UPDATE_CHECK_DISABLED=1 node .project/skills/packages/tt-a1i/archify/archify/bin/archify.mjs validate <type> .project/reports/<draft> --json
 ```
 
-A `validate` failure is a failed `/state`: report its diagnostic, do not hand-edit the draft to pass it, and
-do not render. On success, tell the user `.project/reports/state.html` is ready and quote the receipt's `ok`.
+A `validate` failure on any page is a failed `/state`: report its diagnostic, do not hand-edit the draft to pass it, and deliver nothing.
+When all pass, deliver the pages first and the map last, so a failed delivery never leaves a map linking a page that is missing:
+
+```sh
+ARCHIFY_UPDATE_CHECK_DISABLED=1 node .project/skills/packages/tt-a1i/archify/archify/bin/archify.mjs deliver <type> .project/reports/<draft> .project/reports/<page>.html --json
+```
+
+On success, tell the user `.project/reports/state.html` is the entry page and quote each receipt's `ok`. The map links every built page;
+workflow and architecture pages have a Back control, and the Overview returns with the browser's Back.
+
+**Layout repair.** When a passing architecture receipt reports `visualReviewRecommendation.signals.resolvedCrossovers`, say so: the
+diagram is correct but has crossing lines. Do not edit positions in the draft (it is collector output); report it as a candidate for
+the collector.
 
 **Archify's own skill text does not apply here.** Do not make extra explainer pages, diagrams, stories or
 video; do not write an `[archify explainer: ...]` line into any rules file; do not run `code-analysis`,
@@ -72,7 +94,7 @@ video; do not write an `[archify explainer: ...]` line into any rules file; do n
 ## Step 5 — Report
 
 Summarize from the facts, in this order: workflow (installed version), pitches (active, recently shipped),
-knowledge, skills. Hold to these rules — they are the point of the command:
+knowledge, skills; then name each page as built or skipped with its reason. Hold to these rules — they are the point of the command:
 
 - **Status decides wording.** `observed` is stated as fact. `proposed` is "proposed, not decided".
   `unconfigured` is "not set up". `stale` says why. `unavailable` gives the note's reason — never
