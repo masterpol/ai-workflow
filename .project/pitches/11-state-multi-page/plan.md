@@ -165,3 +165,5 @@ never read secret files) apply to S3–S5 and are part of their test lists above
   that does not fit a workflow node.
 - 2026-12-09 S3/S4: run on the coordinator one after the other, not as parallel subagents. Orca is on and `ready` here, and the
   build playbook forbids a silent fallback to ordinary subagents while Orca is requested; two parser scopes do not justify an Orca run.
+- 2026-12-09 S4: GitLab CI is not read (GitHub Actions only), and a project without CI gets no delivery page ("No CI workflows
+  found") rather than a page of the workflow's ship gates; the incident page already draws those gates.

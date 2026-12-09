@@ -9,8 +9,8 @@
 | S0 | done | 2026-12-09 | 3 validate + 4 deliver exit 0; answers in `.project/analysis/2026-12-09-state-multi-page-spike.md` |
 | S1 | done | 2026-12-09 | `PAGE_DRAFTS` allow-list + `receiptFor`; facts-gather.test.mts 48 pass 0 fail |
 | S2 | done | 2026-12-09 | `facts-pages.mts` map + `--pages`; 53 pass 0 fail; map and Overview from this checkout validate ok |
-| S3 | uphill 0% | 2026-12-09 | not started |
-| S4 | uphill 25% | 2026-12-09 | CI reader |
+| S3 | uphill 25% | 2026-12-09 | deploy sources |
+| S4 | done | 2026-12-09 | `facts-ci.mts` GitHub Actions reader + delivery page; 63 pass 0 fail incl. real validate |
 | S5 | done | 2026-12-09 | agents + incident builders; 58 pass 0 fail; both validate ok from this checkout and from a fixture |
 | S6 | uphill 0% | 2026-12-09 | not started |
 
