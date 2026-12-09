@@ -6,10 +6,10 @@
 
 | Scope | Position | Last moved | Notes |
 |-------|----------|------------|-------|
-| S1 | uphill 0% | 2026-12-09 | not started |
+| S1 | over the hill | 2026-12-09 | pin committed (20.1.3, sha512 from registry); subagent implementing in worktree |
 | S2 | uphill 0% | 2026-12-09 | not started (spike, on the Mac) |
 | S3 | uphill 0% | 2026-12-09 | not started |
-| S4 | uphill 0% | 2026-12-09 | not started |
+| S4 | done | 2026-12-09 | session-ledger 9/9, workflow-capture 30/30, opencode-plugin 16/16 re-run on coordinator branch; awaiting per-scope gate |
 | S5 | uphill 0% | 2026-12-09 | not started |
 | S6 | uphill 0% | 2026-12-09 | not started |
 

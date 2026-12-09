@@ -213,6 +213,8 @@ ai-framework/hooks/scripts/orca-start-hook.mts
 ai-framework/hooks/scripts/orca-start-hook.test.mts
 ai-framework/hooks/scripts/pre-ship-verify.mts
 ai-framework/hooks/scripts/pre-ship-verify.test.mts
+ai-framework/hooks/scripts/session-ledger.mts
+ai-framework/hooks/scripts/session-ledger.test.mts
 ai-framework/hooks/scripts/stuck-uphill-detector.mts
 ai-framework/hooks/scripts/stuck-uphill-detector.test.mts
 ai-framework/hooks/scripts/token-consumption.mts
@@ -451,6 +453,7 @@ ai-framework/templates/project/rules/README.md
 ai-framework/templates/project/runs/README.md
 ai-framework/templates/project/status.md
 ai-framework/templates/shipped-files.txt
+ai-framework/tools/ccusage.pin.json
 ai-framework/workflow/overview.md
 ai-framework/workflow/phases/0-shape.md
 ai-framework/workflow/phases/1-plan.md

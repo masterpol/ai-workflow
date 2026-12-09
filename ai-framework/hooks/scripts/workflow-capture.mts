@@ -1,6 +1,7 @@
 import { runDirect } from "../../scripts/runtime/cli.mts";
 import { createNodeDeps } from "../../scripts/runtime/node.mts";
 import { recordWorkflowEvent } from "../../scripts/workflow-metrics-state.mts";
+import { recordSessionActivity } from "./session-ledger.mts";
 import { resolvePhaseContext } from "./token-consumption.mts";
 
 import type { RuntimeDeps } from "../../scripts/runtime/types.mts";
@@ -148,6 +149,9 @@ async function capture(vendor: Vendor, payload: unknown, root: string, deps: Run
   const resolve: CaptureResolver = (name, args) => resolvePhaseContext(name, args, root, deps);
   const map = vendor === "claude" ? mapClaudeEvent : mapOpenCodeEvent;
   const events = map(payload, resolve, timing.occurredAt, deps.crypto.sha256Hex);
+  // Raw session ids go to the session ledger (never the hashed workflow state); it needs no lease and swallows failure.
+  // Codex is not captured, so Codex rows stay (unattributed) until a Codex capture hook exists.
+  recordSessionActivity(events, root, deps);
   let notice: Notice | undefined;
   for (const event of events) {
     const result = await writeEvent(event, root, deps, timing.started);
