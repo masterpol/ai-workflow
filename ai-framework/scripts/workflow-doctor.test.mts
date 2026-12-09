@@ -4,7 +4,7 @@ import test from "node:test";
 import { createNodeDeps } from "./runtime/node.mts";
 import { createTestDeps, spawnSync, urlPath } from "./runtime/test-helpers.mts";
 import { runWorkflow } from "./runtime/entry.mts";
-import { main } from "./workflow-doctor.mts";
+import { main, missingFileIgnoreRules } from "./workflow-doctor.mts";
 import { MAX_ACCESS_BYTES } from "./mcp.mts";
 import { hookBlock } from "./graphify.mts";
 import { toonFixtureText } from "./runtime/test-helpers.mts";
@@ -726,11 +726,41 @@ test("doctor MCP data ignore check follows Git line rules", async (t) => {
     ["trailing slash on a file name matches only a folder", mcpIgnoreRules.map((rule) => `${rule}/`).join("\n"), "fail"],
     ["escaped trailing space is part of the pattern", mcpIgnoreRules.map((rule) => `${rule}\\ `).join("\n"), "fail"],
     ["glob is not a literal rule", ".project/mcp/*.json\n", "fail"],
+    ["unescaped trailing spaces are stripped", ".project/mcp/   \n", "pass"],
+    ["sibling folder prefix", ".project/m/\n", "fail"],
+    ["short folder prefix", ".proj/\n", "fail"],
+    ["file name used as a folder prefix", ".project/mcp/access/\n.project/mcp/managed/\n.project/mcp/journal/\n", "fail"],
+    ["dot and double slash", "./\n//\n", "fail"],
+    ["a later negation re-includes a file", `${mcpIgnoreRules.join("\n")}\n!.project/mcp/access.json\n`, "fail"],
+    ["a negation before the covering rule", "!other\n.project/mcp/\n", "pass"],
+    ["an unrelated negation after the rule", `${mcpIgnoreRules.join("\n")}\n!.env.example\n!graphify-out/graph.json\n`, "pass"],
+    ["a later negation of the parent folder", ".project/mcp/\n!.project/\n", "fail"],
+    ["a later basename negation", `${mcpIgnoreRules.join("\n")}\n!journal.json\n`, "fail"],
+    ["a later glob negation", ".project/mcp/\n!*.json\n", "fail"],
+    ["a bare negation names nothing", ".project/mcp/\n!\n!/\n", "pass"],
     ["empty file", "", "fail"],
   ] as const) {
     const item = await mcpIgnoreCheck(root, text);
     assert.equal(item?.status, status, `${label}: ${item?.detail}`);
   }
+});
+
+test("doctor refuses a symlinked .gitignore for MCP data without reading its target", { skip: process.platform === "win32" }, async (t) => {
+  const root = fixture(t);
+  write(root, "real-ignore", ".project/mcp/\n");
+  fs.rmSync(path.join(root, ".gitignore"));
+  fs.symlinkSync(path.join(root, "real-ignore"), path.join(root, ".gitignore"));
+  const capture = injected(root);
+  await main(["--json"], capture.deps);
+  const item = checks(capture.output).find((entry) => entry.name === ".gitignore (MCP data)");
+  assert.equal(item?.status, "fail");
+  assert.match(item?.detail ?? "", /symbolic link/);
+});
+
+test("doctor MCP data ignore matcher stays linear on a long line of spaces", () => {
+  const started = Date.now();
+  assert.deepEqual(missingFileIgnoreRules(`${" ".repeat(200_000)}x\n.project/mcp/\n`, mcpIgnoreRules), []);
+  assert.ok(Date.now() - started < 1000, "200k spaces must not take a second");
 });
 
 test("doctor reports a missing .gitignore for MCP data without failing on the read", async (t) => {

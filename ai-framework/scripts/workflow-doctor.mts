@@ -33,15 +33,31 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const MCP_IGNORE_RULES = [ACCESS_PATH, LEDGER_PATH, JOURNAL_PATH] as const;
 
 /**
- * Literal .gitignore coverage for files, under the same Git line rules as `missingSkillIgnoreRules`: only CR and unescaped
- * trailing spaces are stripped; comment, negation, glob and whitespace-bearing lines never count. A line ending in `/` covers
- * only paths under that folder (it never matches a file of that name); any other line covers that exact path or its subtree.
+ * Literal .gitignore coverage for files, under Git's line rules: only CR and trailing spaces are stripped (a line with a
+ * backslash never counts, so an escaped space needs no special case); comment, negation, glob and whitespace-bearing lines never
+ * count. A line ending in `/` covers only paths under that folder (it never matches a file of that name); any other line covers
+ * that exact path or its subtree. Negations are not interpreted, so for each file a covering line counts only after the last
+ * negation that could re-include it (any glob or backslash negation, or a literal naming the file, a parent folder, or one of
+ * their names): a later negation never turns into a pass. Linear in the input (no backtracking regex on an untrusted file).
  */
 export function missingFileIgnoreRules(ignoreText: string, files: readonly string[]): string[] {
-  const lines = ignoreText.split("\n").map((line) => line.replace(/\r$/, "").replace(/(?<!\\) +$/, ""))
-    .filter((line) => line && !/^[#!]|[*?\[\\\s]/.test(line))
-    .map((line) => line.replace(/^\//, ""));
-  return files.filter((file) => !lines.some((line) => line.endsWith("/") ? file.startsWith(line) : file === line || file.startsWith(`${line}/`)));
+  const lines = ignoreText.split("\n").map((line) => {
+    let end = line.endsWith("\r") ? line.length - 1 : line.length;
+    while (end > 0 && line.charCodeAt(end - 1) === 32) end--;
+    return line.slice(0, end);
+  });
+  const mayReinclude = (negation: string, file: string): boolean => {
+    if (/[*?[\\]/.test(negation)) return true;
+    const pattern = negation.replace(/^\//, "").replace(/\/$/, "");
+    if (!pattern) return false;
+    return pattern.includes("/") ? file === pattern || file.startsWith(`${pattern}/`) : file.split("/").includes(pattern);
+  };
+  const covers = (line: string, file: string): boolean => line.endsWith("/") ? file.startsWith(line) : file === line || file.startsWith(`${line}/`);
+  return files.filter((file) => {
+    let after = -1;
+    lines.forEach((line, index) => { if (line.startsWith("!") && mayReinclude(line.slice(1), file)) after = index; });
+    return !lines.some((line, index) => index > after && line && !/^[#!]|[*?[\\\s]/.test(line) && covers(line.replace(/^\//, ""), file));
+  });
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -1075,7 +1091,7 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
     if (missing.length) {
       record("fail", name, `missing ignore rule(s): ${missing.join(", ")}; ${fix}`);
     } else {
-      record("pass", name, "a literal ignore rule covers the MCP access results, ownership ledger and removal journal (negation lines are not interpreted)");
+      record("pass", name, "a literal ignore rule covers the MCP access results, ownership ledger and removal journal, with no later negation that could re-include them");
     }
   }
 

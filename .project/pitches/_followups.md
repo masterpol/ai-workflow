@@ -970,3 +970,10 @@ recovered under another.
 - Split `dispatchCore` (~228 lines) when the dispatch core next changes (cohesive-module exception recorded in deviations.md).
 - Exclusion compares the claim time with `checkedAt`; a stored failure time would close the window.
 - Coordinator home proof stores the variable name only; a later `access.json` schema could store a digest of the home path.
+
+## From the fix-mcp-data-gitignore audit (2026-12-09)
+
+- `missingSkillIgnoreRules` (`ai-framework/scripts/skill-vendors.mts`) uses the same quadratic trailing-space regex on an
+  unbounded `.gitignore` read and does not consider later negations; share the linear, negation-aware line reader with
+  `missingFileIgnoreRules` in `workflow-doctor.mts`.
+- Two reviewers cited the planted defect at the wrong line (25 instead of 44) in the same audit; tune the reviewer prompt at `/cooldown`.
