@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "name": "ccusage",
+  "version": "20.1.3",
+  "registry": "https://registry.npmjs.org",
+  "main": {
+    "package": "ccusage",
+    "tarball": "https://registry.npmjs.org/ccusage/-/ccusage-20.1.3.tgz",
+    "integrity": "sha512-s76173gBeF5uBeQJjqDgfxH24O6iLNAxmU1lS0dhIuXGo44lljUflBv6fDGn0uKA8vJjuSUJt76topodKrU3Vg=="
+  },
+  "platforms": {
+    "darwin-arm64": {
+      "package": "@ccusage/ccusage-darwin-arm64",
+      "tarball": "https://registry.npmjs.org/@ccusage/ccusage-darwin-arm64/-/ccusage-darwin-arm64-20.1.3.tgz",
+      "integrity": "sha512-+T05MIc4ksQl5miey/eUNYMQp1yMhGavmLqh1bwknVHvyrsqpnEhbGV0ssHyuolsriYHo4gjzRzv2hQIqvb1Og=="
+    },
+    "darwin-x64": {
+      "package": "@ccusage/ccusage-darwin-x64",
+      "tarball": "https://registry.npmjs.org/@ccusage/ccusage-darwin-x64/-/ccusage-darwin-x64-20.1.3.tgz",
+      "integrity": "sha512-oebo4lfEm1EDoHp0AR6WP/CELGV2xCYPb9lv/V+HFsohCBVTmIsh4uuK0zJFZWmglGlVIdS+4qB7OUer/ekMVQ=="
+    },
+    "linux-x64": {
+      "package": "@ccusage/ccusage-linux-x64",
+      "tarball": "https://registry.npmjs.org/@ccusage/ccusage-linux-x64/-/ccusage-linux-x64-20.1.3.tgz",
+      "integrity": "sha512-m5x46f+sCms6EIKx+QIns5yRcsXQBenQVU73H8fcXItBBsSW/W581lOqCBBx2g97JH4grmCPTou1TICAY+8uyw=="
+    },
+    "linux-arm64": {
+      "package": "@ccusage/ccusage-linux-arm64",
+      "tarball": "https://registry.npmjs.org/@ccusage/ccusage-linux-arm64/-/ccusage-linux-arm64-20.1.3.tgz",
+      "integrity": "sha512-a0ciVinNMczbQo6kYeggfrBl5jJbXkkHvEZRb3uG9NjV5io59gq3C+Qe/HFxxM/L2uAg6jQJ5keDGMzKLo1POQ=="
+    },
+    "win32-x64": {
+      "package": "@ccusage/ccusage-win32-x64",
+      "tarball": "https://registry.npmjs.org/@ccusage/ccusage-win32-x64/-/ccusage-win32-x64-20.1.3.tgz",
+      "integrity": "sha512-dGRskmUcFBKiykn0jC1EQfo9/7FX8begkCZl3LfncRswR/EEj/v9CiA1Ku857PUNyDB+h/NEQQK+qFtUGB6VHA=="
+    },
+    "win32-arm64": {
+      "package": "@ccusage/ccusage-win32-arm64",
+      "tarball": "https://registry.npmjs.org/@ccusage/ccusage-win32-arm64/-/ccusage-win32-arm64-20.1.3.tgz",
+      "integrity": "sha512-jyOm0y001wJYkgqTTxQ2iJE5Mqamtu6GwoIAwZCV+mAeUE1Q9G4PmglI9wenx4BNJGse5vBCn72PHmUl/BoycA=="
+    }
+  }
+}
