@@ -350,6 +350,11 @@ three regenerated, Git-ignored local files under `.project/metrics/`:
 - `token-consumption.md` — readable comparison and totals.
 - `token-consumption.html` — standalone visual dashboard.
 
+The ccusage token report is separate from those hooks and optional. To use it, run
+`node ai-framework/scripts/token-tool.mts install` once, then `node ai-framework/scripts/token-tool.mts report`. It runs
+the pinned ccusage offline with telemetry off and reads only usage numbers from local agent logs. Pitch attribution
+starts when the session ledger starts, and Cursor is not tracked. Details: `ai-framework/docs/token-consumption.md`.
+
 The remaining hooks are opt-in. `ai-framework/hooks/hooks.json` is a **wiring template** (not
 auto-loaded) — copy the entries you want into `.claude/settings.json`:
 

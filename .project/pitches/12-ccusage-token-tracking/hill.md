@@ -10,8 +10,8 @@
 | S2 | done | 2026-12-09 | analysis note + 3 fixtures; Claude ids match 32/32 hook sessions; offline runs exit 0 under network-deny sandbox; gate approved 2026-12-09 |
 | S3 | done | 2026-12-09 | token-tool 37/37, invariants 8/8, doctor 165/165; parser on real S2 output: 0 rows dropped, no path leak; gate approved 2026-12-09 |
 | S4 | done | 2026-12-09 | session-ledger 9/9, workflow-capture 30/30, opencode-plugin 16/16 re-run on coordinator branch; gate approved 2026-12-09 |
-| S5 | done | 2026-12-09 | token-tool 45/45 (incl. real archify validate), invariants 8/8, project-state 63/63; live report exit 0, Archify validate + deliver exit 0 (0 errors, 0 warnings), outputs git-ignored, no home path in the page; awaiting per-scope gate |
-| S6 | uphill 0% | 2026-12-09 | not started |
+| S5 | done | 2026-12-09 | token-tool 45/45 (incl. real archify validate), invariants 8/8, project-state 63/63; live report exit 0, Archify validate + deliver exit 0 (0 errors, 0 warnings), outputs git-ignored, no home path in the page; gate approved 2026-12-09 |
+| S6 | done | 2026-12-09 | docs grep exit 0; workflow-doctor exit 0 (READY WITH WARNINGS: pre-existing bundle-sync.test node:util); docs-links 0 broken; setup-validator 25 checks pass |
 
 ## Hill positions reference
 

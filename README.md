@@ -219,7 +219,7 @@ the full decision table: [Orca vendors](ai-framework/integrations/orca-vendors.m
 | Topic | What it covers |
 |---|---|
 | [Set up](ai-framework/docs/setup.md) | Install, what setup does, OpenCode model setup |
-| [Token Consumption](ai-framework/docs/token-consumption.md) | Local usage metrics and their views |
+| [Token Consumption](ai-framework/docs/token-consumption.md) | Pinned ccusage token report by pitch and vendor (offline), and the legacy collector |
 | [Workflow Doctor](ai-framework/docs/workflow-doctor.md) | Diagnose and safely repair an installed workflow |
 | [Setup Validator](ai-framework/docs/setup-validator.md) | Verify generated context, entry files and mirrors |
 | [Testing](ai-framework/docs/testing.md) | Running the bundle's own tests |
