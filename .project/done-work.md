@@ -220,3 +220,13 @@ which vendor configs declare them, `mcp.mts check` asks each vendor CLI and save
 `access.json`, and the doctor's offline check warns when results are missing or stale. Doubtful answers are `unknown` and never grant access;
 `claude mcp list` is kept with a warning. See [[the-mcp-access-check-reads-vendors-and-never-grants-on-doubt]] and
 [[a-vendor-status-command-is-not-a-read-only-probe]]. Open work is in `pitches/_followups.md`; 09b and 10 carry the rest.
+
+## 10-mcp-aware-routing — shipped 2026-12-09
+
+Shipped as 2.73.0 (2026-12-08). A plan scope may declare `needs: mcp:<id>, ...`; Orca dispatch then sends it only to a vendor with
+proven access to every needed server (ids in the toon, fresh `access.json`, a `connected` row). When no worker qualifies and the
+coordinator does, a coordinator attempt is recorded in the ledger; otherwise dispatch stops with the fix ids, and a `needs` scope never
+ends in route `normal`. A worker's exact `mcp-unavailable` report excludes that vendor for those servers until a newer full `check`.
+The worker proof table ships empty because the worker-environment spike could not run, so today every MCP scope runs on the
+coordinator or stops. See [[mcp-routing-sends-a-needs-scope-only-to-proven-access]] and
+[[two-ownership-predicates-let-a-finished-attempt-reopen-a-gated-task]]. Open work is in `pitches/_followups.md`.
