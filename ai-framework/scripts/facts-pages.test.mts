@@ -88,3 +88,88 @@ test("the map, with a hostile project label, passes real `archify validate` (ski
     assert.equal(JSON.parse(String(result.stdout)).ok, true);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
+
+// --- S5: agent tool-call loop and incident runbook --------------------------------------------------------------------------
+const REAL_RELATIONS = String(readFileSync(join(import.meta.dirname, "../workflow/relations.toon")));
+const REAL_OVERVIEW = String(readFileSync(join(import.meta.dirname, "../workflow/overview.md")));
+const SETTINGS = JSON.stringify({ permissions: { allow: ["Bash(ls)", "Read"], deny: ["Read(.env)"] }, hooks: { PreToolUse: [], Stop: [], "<bad name>": [] } });
+const workflowProject = (extra: Record<string, string> = {}) => tempFixture(deps, {
+  "VERSION": "9.9.9\n", ".project/status.md": STATUS_MD, "ai-framework/workflow/relations.toon": REAL_RELATIONS,
+  "ai-framework/workflow/overview.md": REAL_OVERVIEW, ".claude/settings.json": SETTINGS, ...extra,
+});
+const built = (root: string, key: "agents" | "incident") => {
+  const result = api.buildPages(root, api.gather(root, "simple"), "2026-12-09T00:00:00.000Z").find((item) => item.key === key)!;
+  return result;
+};
+type Spec = { nodes: Record<string, unknown>[]; edges: Record<string, unknown>[]; lanes: { id: string }[]; mainPath?: string[] };
+
+test("agent loop: phases in order, dispatched subagents per phase, permission counts and hook names only", () => {
+  const root = workflowProject({ ".claude/settings.local.json": JSON.stringify({ permissions: { allow: ["SECRET-LOCAL"] } }) });
+  const touched: string[] = [];
+  const spy = { ...deps, fs: { ...deps.fs, readFileSync: (file: string, ...rest: unknown[]) => { touched.push(String(file)); return (deps.fs.readFileSync as (...args: unknown[]) => unknown)(file, ...rest); } } };
+  try {
+    const result = createFactsGather(spy as typeof deps).buildPages(root, api.gather(root, "simple"), "2026-12-09T00:00:00.000Z").find((item) => item.key === "agents")!;
+    assert.equal(result.status, "built", result.reason);
+    const spec = result.spec as unknown as Spec;
+    const labels = spec.nodes.filter((node) => node.lane === "phases").map((node) => node.label);
+    assert.deepEqual(labels, ["Shape", "Plan", "Build", "Audit", "Ship", "Cooldown"]);
+    assert.deepEqual(spec.mainPath, ["ph1", "ph2", "ph3", "ph4", "ph5", "ph6"]);
+    const audit = spec.nodes.find((node) => node.id === "ag4")!;
+    assert.match(String(audit.label), /^7 subagents$/);
+    assert.match(String(spec.nodes.find((node) => node.id === "ag1")!.label), /subagents$/, "critique's fan-out counts toward shape");
+    assert.equal(spec.nodes.find((node) => node.id === "perm")!.sublabel, "2 allow, 0 ask, 1 deny");
+    assert.equal(spec.nodes.find((node) => node.id === "hooks")!.label, "2 hook events", "a hook key that is not a plain event name is dropped");
+    assert.doesNotMatch(JSON.stringify(spec), /Bash\(ls\)|Read\(\.env\)|SECRET-LOCAL/, "no permission strings");
+    assert.equal(touched.some((file) => file.endsWith("settings.local.json")), false, "settings.local.json is never read");
+    for (const node of spec.nodes) { assert.ok(String(node.label).length <= 22, String(node.label)); assert.ok(String(node.sublabel ?? "").length <= 30, String(node.sublabel)); }
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("agent loop is skipped with a reason when the workflow relations are missing, and settings faults are named", () => {
+  const none = project();
+  const broken = workflowProject({ ".claude/settings.json": "{ not json" });
+  try {
+    const skipped = built(none, "agents");
+    assert.equal(skipped.status, "skipped");
+    assert.equal(skipped.reason, "Workflow relations not readable");
+    const spec = built(broken, "agents").spec as unknown as Spec;
+    assert.equal(spec.nodes.find((node) => node.id === "perm")!.sublabel, "settings not valid JSON");
+  } finally { rmSync(none, { recursive: true, force: true }); rmSync(broken, { recursive: true, force: true }); }
+});
+
+test("incident runbook: hotfix and bug-fix gates from the matrix, runbook docs by path, symlinked docs refused", () => {
+  const root = workflowProject({ "RUNBOOK.md": "# secret steps\n", "docs/runbooks/incident-db.md": "x", "docs/notes.md": "x" });
+  try {
+    deps.fs.symlinkSync(join(root, "RUNBOOK.md"), join(root, "docs/oncall-link.md"));
+    const result = built(root, "incident");
+    assert.equal(result.status, "built", result.reason);
+    const spec = result.spec as unknown as Spec;
+    const hot = spec.nodes.filter((node) => node.lane === "hotfix").map((node) => `${node.label}: ${node.sublabel}`);
+    assert.deepEqual(hot, ["/build start: gated + rollback", "/build end: gated", "/audit end: gated (residual risk)", "/ship-pitch: gated"]);
+    assert.ok(spec.nodes.some((node) => node.lane === "bugfix"));
+    const docs = spec.nodes.find((node) => node.id === "docs")!;
+    assert.equal(docs.label, "2 runbook docs");
+    assert.doesNotMatch(JSON.stringify(spec), /secret steps|oncall-link|notes\.md/, "docs are listed by path, never read; links and other files are not listed");
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("incident runbook is skipped with a reason when the gate matrix is missing", () => {
+  const root = workflowProject({ "ai-framework/workflow/overview.md": "# no matrix here\n" });
+  try {
+    const result = built(root, "incident");
+    assert.equal(result.status, "skipped");
+    assert.equal(result.reason, "Workflow gate matrix not found");
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("agent loop and incident runbook pass real `archify validate` (skipped when Archify is not installed)", { skip: !existsSync(archify) }, () => {
+  const root = workflowProject({ "RUNBOOK.md": "x" });
+  try {
+    for (const key of ["agents", "incident"] as const) {
+      const result = built(root, key);
+      api.writeReport(root, result.draft, `${JSON.stringify(result.spec)}\n`);
+      const run = spawnSync("node", [archify, "validate", "workflow", join(root, ".project/reports", result.draft), "--json"], { encoding: "utf8", env: { ...process.env, ARCHIFY_UPDATE_CHECK_DISABLED: "1" } });
+      assert.equal(run.status, 0, String(run.stdout).slice(0, 1500));
+    }
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});

@@ -10,8 +10,8 @@
 | S1 | done | 2026-12-09 | `PAGE_DRAFTS` allow-list + `receiptFor`; facts-gather.test.mts 48 pass 0 fail |
 | S2 | done | 2026-12-09 | `facts-pages.mts` map + `--pages`; 53 pass 0 fail; map and Overview from this checkout validate ok |
 | S3 | uphill 0% | 2026-12-09 | not started |
-| S4 | uphill 0% | 2026-12-09 | not started |
-| S5 | uphill 25% | 2026-12-09 | reading relations.toon, gate matrix |
+| S4 | uphill 25% | 2026-12-09 | CI reader |
+| S5 | done | 2026-12-09 | agents + incident builders; 58 pass 0 fail; both validate ok from this checkout and from a fixture |
 | S6 | uphill 0% | 2026-12-09 | not started |
 
 ## Hill positions reference

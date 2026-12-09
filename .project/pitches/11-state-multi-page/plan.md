@@ -160,3 +160,8 @@ never read secret files) apply to S3–S5 and are part of their test lists above
 - 2026-12-09 S0: the Overview (explainer) has no in-page Back; explainer pages lack `resolveParentHref` and allow only HTTP(S)
   links. Readers return with the browser's Back. Workflow pages do get Back through `?from=`, so no fallback node is needed.
 - 2026-12-09 S0: Archify does not check that drilldown targets exist; delivery order (children first, map last) is ours.
+- 2026-12-09 S5: node `sources` need `meta.repository` with a 40-hex revision, which would mean reading `.git`. Evidence paths go in
+  each node's `explanation` (hover text) instead. Labels are cut to 22 and sublabels to 30 characters, because Archify refuses text
+  that does not fit a workflow node.
+- 2026-12-09 S3/S4: run on the coordinator one after the other, not as parallel subagents. Orca is on and `ready` here, and the
+  build playbook forbids a silent fallback to ordinary subagents while Orca is requested; two parser scopes do not justify an Orca run.
