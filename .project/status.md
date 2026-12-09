@@ -6,7 +6,7 @@
 | Pitch | Hill | Phase | Appetite | Last touched |
 |-------|------|-------|----------|--------------|
 | 06-workflow-v3-rollout | shaped; amended 2026-10-21 | shape | small-batch | 2026-10-21 |
-| 11-state-multi-page | Track A planned, all scopes uphill 0% | plan | big-batch (epic, tracks A/B/C) | 2026-12-09 |
+| 11-state-multi-page | Track A shipped (2.74.0); Tracks B, C need plans | ship → plan | big-batch (epic, tracks A/B/C) | 2026-12-09 |
 
 Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 by impact and dependencies):
 - **00** package-less-ship-verification: shipped 2026-11-25 (v2.57.0); other numbers unchanged.
@@ -20,7 +20,7 @@ Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 
 - **09a** mcp-access-check: shipped 2026-12-08 (v2.67.0).
 - **09b** manage-mcp: shipped 2026-12-08 in five tracks (A1 2.68.0, A2a 2.69.0, A2b 2.70.0, B1 2.71.0, B2 2.72.0).
 - **10** mcp-aware-routing: shipped 2026-12-08 (v2.73.0); workers need a proof entry (S0 spike pending), so MCP scopes run on the coordinator or stop.
-- **11** state-multi-page: multi-page `/state` (report map, Overview, deployment, delivery, agent loop, incident runbook); Track B star map, Track C API request chain follow.
+- **11** state-multi-page: Track A shipped 2026-12-09 (v2.74.0): multi-page `/state` (report map, Overview, deployment, delivery, agent loop, incident runbook); Track B star map, Track C API request chain follow.
 - **Before 00, two small bug fixes with no pitch** (`_followups.md`): installed skill packages are committed and indexed (the largest size win); new installs inherit this repository's identity.
 
 ## Parked pitches
@@ -29,11 +29,11 @@ Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 
 ## Recent ships (last 5)
 | Pitch | Shipped | Notes |
 |-------|---------|-------|
+| state-multi-page (11) track A | 2026-12-09 | v2.74.0. `/state --pages` writes a report map plus Overview, deployment ownership, delivery workflow, agent tool-call loop and incident runbook pages; per-page receipts and bundle-sync reset; line-based CI and deploy readers keep names only and count what they skip. 2 audit cycles, 3 must-fix fixed (cubic regex, copied URL, duplicate ids). See `pitches/11-state-multi-page/SHIPPED-A.md` and `runs/2026-12-09-11-state-multi-page-a.md` |
 | fix-mcp-data-gitignore | 2026-12-09 | v2.73.1. Doctor check `.gitignore (MCP data)`: installed projects must ignore `.project/mcp/access.json`, `managed.json`, `journal.json` (sync never edits `.gitignore`); negation-aware, linear, compared with `git check-ignore`. 1 audit cycle, fixes author-checked. Compacted; see `done-work.md`, issue `local-data-ignored-only-in-the-bundle-reaches-git-in-installed-projects` and `runs/2026-12-09-fix-mcp-data-gitignore.md` |
 | mcp-aware-routing (10) | 2026-12-08 | v2.73.0. Scopes declare `needs`; Orca dispatch sends them only to a vendor with a fresh `connected` row for every server, else a ledger-recorded coordinator attempt (`coordinator-done`), else stop with fix ids; never route `normal`. Worker proof table empty (S0 not run from an Orca terminal). 1 audit cycle (real must-fix: settled attempt reopened a gated task), fixes author-checked. Compacted; see `done-work.md`, decision `mcp-routing-sends-a-needs-scope-only-to-proven-access` and `runs/2026-12-08-10-mcp-aware-routing.md` |
 | manage-mcp (09b) | 2026-12-08 | v2.68.0 to v2.72.0 in five tracks: server list in `ai-workflow.toon` (A1); `sync` preview and `managed.json` ledger (A2a); guarded `sync --apply`, journal and `recover` (A2b); official-registry `find`, `inspect`, `install` (B1); `connect` and the `/manage-mcp` skill (B2). One audit cycle per track after A1, fixes author-checked. Compacted; see `done-work.md`, decision `the-toon-mcp-list-is-the-control-for-every-vendor` and `runs/2026-12-08-09b-manage-mcp.md` |
 | mcp-access-check (09a) | 2026-12-08 | v2.67.0. MCP registry, offline `list`, live per-vendor `check` into Git-ignored `access.json`, offline doctor check; writer and parsers hardened over 3 audit cycles (cycle-3 fixes not independently reviewed). Compacted; see `done-work.md`, decision `the-mcp-access-check-reads-vendors-and-never-grants-on-doubt` and `runs/2026-12-08-09a-mcp-access-check.md` |
-| archify-local-library (07) | 2026-12-08 | v2.66.0. add-skill appends skill-package ignore rules in its transaction; doctor checks them; shared skill transaction hardened over 3 audit cycles (cycle-3 fixes not independently reviewed). Compacted; see `done-work.md`, decision `add-skill-git-ignores-installed-skill-packages` and `runs/2026-12-08-07-archify-local-library.md` |
 
 ## Open rabbit holes across active pitches
 - Legacy source access, content and media totals, and school-site ownership.
