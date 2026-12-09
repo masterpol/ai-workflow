@@ -8,6 +8,8 @@ import { runDirect } from "./runtime/cli.mts";
 import { createNodeDeps } from "./runtime/node.mts";
 import type { RuntimeDeps } from "./runtime/types.mts";
 import { SECRET_PATTERNS, createProjectFacts } from "./facts-project.mts";
+import { MAP_DRAFT, PAGES, buildMap, pageResult } from "./facts-pages.mts";
+import type { PageResult } from "./facts-pages.mts";
 
 export const STATUSES = ["observed", "proposed", "stale", "unavailable", "unconfigured"] as const;
 export type Status = (typeof STATUSES)[number];
@@ -496,11 +498,34 @@ export function createFactsGather(deps: RuntimeDeps = createNodeDeps(), limits: 
     return `${REPORT_DIRECTORY}/${name}`;
   }
 
+  /** Page builders. Pages that have no builder yet are reported as skipped with that reason, never guessed. */
+  function buildPages(root: string, facts: Facts, stamp: string): PageResult[] {
+    const notYet = { reason: "not built by this version" };
+    return PAGES.map((entry) => {
+      if (entry.key === "overview") return pageResult("overview", { spec: explainer(facts, path.basename(root), stamp) });
+      return pageResult(entry.key, notYet);
+    });
+  }
+
+  /** Writes every built page draft, then the map last, each through `writeReport`'s ownership rules. One line per page. */
+  function writePages(root: string, facts: Facts, stamp: string): string[] {
+    const results = buildPages(root, facts, stamp);
+    const lines: string[] = [];
+    for (const result of results) {
+      if (result.status === "built" && result.spec) lines.push(`wrote ${writeReport(root, result.draft, `${JSON.stringify(result.spec, null, 2)}\n`)}`);
+      else lines.push(`skipped ${result.draft}: ${result.reason ?? "not built"}`);
+    }
+    const map = buildMap(results, clean(path.basename(root)), clean(stamp));
+    lines.push(`wrote ${writeReport(root, MAP_DRAFT, `${JSON.stringify(map, null, 2)}\n`)}`);
+    return lines;
+  }
+
   function cli(argv: string[]): string {
-    let root = deps.proc.cwd(), asJson = false, out: string | undefined, now: string | undefined, depth: "simple" | "project" | "auto" = "auto";
+    let root = deps.proc.cwd(), asJson = false, pages = false, out: string | undefined, now: string | undefined, depth: "simple" | "project" | "auto" = "auto";
     for (let index = 0; index < argv.length; index++) {
       const arg = argv[index];
       if (arg === "--json") asJson = true;
+      else if (arg === "--pages") pages = true;
       else if (arg === "--explainer" && argv[index + 1] !== undefined) out = argv[++index];
       else if (arg === "--root" && argv[index + 1] !== undefined) root = argv[++index];
       else if (arg === "--depth" && argv[index + 1] !== undefined) {
@@ -514,6 +539,8 @@ export function createFactsGather(deps: RuntimeDeps = createNodeDeps(), limits: 
     try { root = fs.realpathSync(root); } catch { throw new FactsError("--root does not exist or is not resolvable"); }
     const facts = gather(root, resolveDepth(root, depth));
     const stamp = now ?? new Date(deps.clock.now()).toISOString();
+    if (pages && out) throw new FactsError("--pages and --explainer are separate: --pages writes every page draft");
+    if (pages) return writePages(root, facts, stamp).join("\n");
     if (out) {
       const written = writeReport(root, out, `${JSON.stringify(explainer(facts, path.basename(root), stamp), null, 2)}\n`);
       return `wrote ${written}`;
@@ -525,10 +552,10 @@ export function createFactsGather(deps: RuntimeDeps = createNodeDeps(), limits: 
       if (value && typeof value === "object") for (const child of Object.values(value)) walk(child);
     };
     walk(facts);
-    return `facts for ${clean(path.basename(root))}: ${Object.entries(counts).map(([status, n]) => `${n} ${status}`).join(", ")}\npreview only (pass --explainer <name>.explainer.json to write the Archify draft)`;
+    return `facts for ${clean(path.basename(root))}: ${Object.entries(counts).map(([status, n]) => `${n} ${status}`).join(", ")}\npreview only (pass --pages to write every report page draft, or --explainer <name>.explainer.json for one)`;
   }
 
-  return { gather, explainer, clean, cli, writeReport, resolveDepth };
+  return { gather, explainer, clean, cli, writeReport, resolveDepth, buildPages, writePages };
 }
 
 export function main(argv: string[], deps: RuntimeDeps): number {
