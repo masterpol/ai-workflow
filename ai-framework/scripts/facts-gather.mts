@@ -30,7 +30,26 @@ const MARKDOWN_LIMIT = 64 * 1024;
 const FIELD_LIMIT = 200;
 const MAX_ROWS = 100;
 export const REPORT_DIRECTORY = ".project/reports";
-const RECEIPT_NAME = "state.delivery.json";
+/**
+ * Every draft /state may write, with the page Archify delivers it to. A draft is owned through the receipt Archify writes beside
+ * that page (`<page stem>.delivery.json`). `state.explainer.json` is the pre-multi-page single-page draft, kept so existing
+ * callers of `--explainer` and older deliveries keep working.
+ */
+export const PAGE_DRAFTS: Readonly<Record<string, string>> = Object.freeze({
+  "state.architecture.json": "state.html",
+  "state-overview.explainer.json": "state-overview.html",
+  "state-deploy.architecture.json": "state-deploy.html",
+  "state-delivery.workflow.json": "state-delivery.html",
+  "state-agents.workflow.json": "state-agents.html",
+  "state-incident.workflow.json": "state-incident.html",
+  "state.explainer.json": "state.html",
+});
+/** The receipt Archify's `deliver` writes beside the page a draft is delivered to. */
+export function receiptFor(draft: string): string {
+  const page = Object.prototype.hasOwnProperty.call(PAGE_DRAFTS, draft) ? PAGE_DRAFTS[draft] : undefined;
+  if (!page) throw new FactsError(`not a report draft: ${draft}`);
+  return `${page.slice(0, -".html".length)}.delivery.json`;
+}
 const RECEIPT_BYTES = 64 * 1024;
 /** Beside a written draft: the SHA-256 of what this tool wrote, so its own undelivered draft stays replaceable. */
 const WRITTEN_SUFFIX = ".written-sha256";
@@ -407,7 +426,7 @@ export function createFactsGather(deps: RuntimeDeps = createNodeDeps(), limits: 
     if (!target) return null;
     const sha = deps.crypto.sha256Hex(target.bytes);
     const recorded: unknown[] = [];
-    const receipt = readPinned(path.join(directory, RECEIPT_NAME), RECEIPT_BYTES);
+    const receipt = readPinned(path.join(directory, receiptFor(name)), RECEIPT_BYTES);
     if (receipt) { try { recorded.push((JSON.parse(new TextDecoder().decode(receipt.bytes)) as { specification?: { sha256?: unknown } })?.specification?.sha256); } catch { /* not a receipt */ } }
     const marker = readPinned(path.join(directory, `${name}${WRITTEN_SUFFIX}`), 128);
     if (marker) recorded.push(new TextDecoder().decode(marker.bytes).trim());
@@ -415,7 +434,7 @@ export function createFactsGather(deps: RuntimeDeps = createNodeDeps(), limits: 
   }
 
   function writeReport(root: string, name: string, text: string): string {
-    if (!/^[a-z0-9][a-z0-9.-]{0,60}\.explainer\.json$/.test(name)) throw new FactsError("--explainer takes a plain file name ending in .explainer.json");
+    if (!Object.prototype.hasOwnProperty.call(PAGE_DRAFTS, name)) throw new FactsError(`a report draft takes a plain file name from the page list (${Object.keys(PAGE_DRAFTS).join(", ")})`);
     // Check each existing directory with lstat before creating the next, so a hostile `.project` link never gets a new directory behind it.
     for (const relative of [".project", REPORT_DIRECTORY]) {
       const full = path.join(root, relative);
@@ -431,7 +450,7 @@ export function createFactsGather(deps: RuntimeDeps = createNodeDeps(), limits: 
     const real = fs.realpathSync(path.join(root, REPORT_DIRECTORY));
     if (path.relative(root, real) !== path.join(".project", "reports")) throw new FactsError("report directory resolves outside the project");
     const destination = path.join(real, name);
-    const notOwned = (file: string): string => `report-not-owned: ${file} (no matching Archify receipt or ${file}${WRITTEN_SUFFIX} record proves this tool wrote it; if it is yours to discard, delete ${REPORT_DIRECTORY}/${file} and any ${file}${WRITTEN_SUFFIX} that is not a hash, then run /state again)`;
+    const notOwned = (file: string): string => `report-not-owned: ${file} (no matching Archify receipt ${receiptFor(file)} or ${file}${WRITTEN_SUFFIX} record proves this tool wrote it; if it is yours to discard, delete ${REPORT_DIRECTORY}/${file} and any ${file}${WRITTEN_SUFFIX} that is not a hash, then run /state again)`;
     let exists = false;
     try {
       const stat = fs.lstatSync(destination);

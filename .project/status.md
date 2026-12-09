@@ -6,6 +6,7 @@
 | Pitch | Hill | Phase | Appetite | Last touched |
 |-------|------|-------|----------|--------------|
 | 06-workflow-v3-rollout | shaped; amended 2026-10-21 | shape | small-batch | 2026-10-21 |
+| 11-state-multi-page | Track A planned, all scopes uphill 0% | plan | big-batch (epic, tracks A/B/C) | 2026-12-09 |
 
 Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 by impact and dependencies):
 - **00** package-less-ship-verification: shipped 2026-11-25 (v2.57.0); other numbers unchanged.
@@ -19,6 +20,7 @@ Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 
 - **09a** mcp-access-check: shipped 2026-12-08 (v2.67.0).
 - **09b** manage-mcp: shipped 2026-12-08 in five tracks (A1 2.68.0, A2a 2.69.0, A2b 2.70.0, B1 2.71.0, B2 2.72.0).
 - **10** mcp-aware-routing: shipped 2026-12-08 (v2.73.0); workers need a proof entry (S0 spike pending), so MCP scopes run on the coordinator or stop.
+- **11** state-multi-page: multi-page `/state` (report map, Overview, deployment, delivery, agent loop, incident runbook); Track B star map, Track C API request chain follow.
 - **Before 00, two small bug fixes with no pitch** (`_followups.md`): installed skill packages are committed and indexed (the largest size win); new installs inherit this repository's identity.
 
 ## Parked pitches
