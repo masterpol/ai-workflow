@@ -18,6 +18,16 @@ Checks run concurrently and print color-coded progress as each completes. Skills
 coverage and activation instead of canonical mirror rules. It does not validate Cursor mirrors
 (the setup validator does) or installed hook wiring in a target project's `.claude/settings.json`.
 
+Two checks cover local data that must stay out of Git or stay fresh:
+
+- `.gitignore (skill packages)` fails when a project-scope skill's package folder or a wrapper folder has no literal ignore
+  rule. Run `node ai-framework/scripts/add-skill.mts update <id> --scope project --apply` (or add the lines by hand). Files
+  already committed also need `git rm -r --cached <path>`.
+- `MCP access` reads only `integrations.mcp` in `ai-workflow.toon` and `.project/mcp/access.json`, and never runs a vendor
+  command. It warns when results are missing, unreadable, older than 7 days or miss an expected server and vendor pair, and
+  while the old `.project/mcp/registry.json` is the only list (run `mcp.mts migrate`). The fix is
+  `node ai-framework/scripts/mcp.mts check`.
+
 - `--fix` restores missing template files and the generated `_followups.md` backlog only when a
   non-symlink `.project/` directory already exists. Run it only after approving the repair; it
   refuses linked or non-regular repair templates and never overwrites existing project files or credentials.

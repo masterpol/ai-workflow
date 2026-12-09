@@ -18,12 +18,13 @@ time as mirrors of `.claude/agents/` and `.claude/skills/`, since Cursor uses th
 (`node ai-framework/scripts/skill-vendors.mts cursor-mirrors --apply` creates missing ones).
 
 External skills (for example from skills.sh) are added with `/add-skill`, which installs one
-verified skill for every vendor in the project with an explicit scope and workflow phases. See
-`ai-framework/integrations/skills.md`.
+verified skill for every vendor in the project with an explicit scope and workflow phases. A project install also adds the
+`.gitignore` rules that keep the package and its wrapper folders out of Git. See `ai-framework/integrations/skills.md`.
 
 MCP servers are managed with `/manage-mcp`: the server list in `ai-workflow.toon` is the control for every vendor. It adopts
 hand-added servers, removes the ones whose line was deleted, installs servers from the official MCP registry and helps connect
-them, with a preview and approval before every write. See `ai-framework/integrations/mcp.md`.
+them, with a preview and approval before every write. A plan scope can declare `needs: mcp:<id>`, and Orca then routes it
+only to a vendor with proven access. See `ai-framework/integrations/mcp.md`.
 
 To see what the workflow's own folders take up, run `node ai-framework/scripts/workspace-report.mts` (add `--json`, `--local` or `--root <dir>`). It
 reports files and bytes on disk and tracked in Git per area, with the next step for each. It only reads: it opens no file, changes nothing and
