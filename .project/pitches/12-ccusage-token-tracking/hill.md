@@ -7,8 +7,8 @@
 | Scope | Position | Last moved | Notes |
 |-------|----------|------------|-------|
 | S1 | done | 2026-12-09 | token-tool 21/21, doctor 165/165, invariants 8/8, upgrade 3+3, project-state 63/63, bundle-sync green; real install + verify exit 0 on the Mac (darwin-arm64, 8 files); gate approved 2026-12-09 |
-| S2 | done | 2026-12-09 | analysis note + 3 fixtures; Claude ids match 32/32 hook sessions; offline runs exit 0 under network-deny sandbox; awaiting per-scope gate |
-| S3 | uphill 0% | 2026-12-09 | not started |
+| S2 | done | 2026-12-09 | analysis note + 3 fixtures; Claude ids match 32/32 hook sessions; offline runs exit 0 under network-deny sandbox; gate approved 2026-12-09 |
+| S3 | done | 2026-12-09 | token-tool 37/37, invariants 8/8, doctor 165/165; parser on real S2 output: 0 rows dropped, no path leak; awaiting per-scope gate |
 | S4 | done | 2026-12-09 | session-ledger 9/9, workflow-capture 30/30, opencode-plugin 16/16 re-run on coordinator branch; gate approved 2026-12-09 |
 | S5 | uphill 0% | 2026-12-09 | not started |
 | S6 | uphill 0% | 2026-12-09 | not started |

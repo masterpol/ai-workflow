@@ -2,9 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { createTestDeps } from "./runtime/test-helpers.mts";
-import { MESSAGES, installTool, main, parsePin, readTar, readVerifiedReceipt } from "./token-tool.mts";
+import {
+  CONFIG_PATH, MAX_OUTPUT_BYTES, MESSAGES, OTHER_MODEL, assertCcusageArgv, buildCcusageArgs, ccusageEnv, encodeClaudeProjectPath,
+  installTool, main, parseCcusage, parsePin, pinnedConfigPath, readTar, readVerifiedReceipt, runCcusage,
+} from "./token-tool.mts";
 
-import type { RuntimeDeps } from "./runtime/types.mts";
+import type { RunResult, RuntimeDeps, SpawnOptions } from "./runtime/types.mts";
 import type { TestContext } from "node:test";
 import type { TokenToolIo } from "./token-tool.mts";
 
@@ -437,4 +440,324 @@ test("failure output never carries network, archive or path text", async (t) => 
   assert.equal(code, 1);
   assert.deepEqual(spy.err, [`${MESSAGES["download-failed"]}\n`]);
   assert.ok(!spy.err.join("").includes(root));
+});
+
+// ------------------------------------------------------------------------------------------------ S3: runner and parser
+
+interface Spawn { command: string; args: string[]; options: SpawnOptions; cwdFiles?: string[] }
+const okResult = (stdout: string, extra: Partial<RunResult> = {}): RunResult => ({ status: 0, signal: null, stdout, stderr: "", ...extra });
+
+/** Installs the synthetic package into a temp project and returns deps whose `child.run` is a spy (the real binary never runs). */
+async function installed(t: TestContext, reply: (spawn: Spawn) => RunResult | Promise<RunResult>, env: Record<string, string | undefined> = {}) {
+  const root = project(t);
+  const fixture = await packages();
+  await installTool(root, spyDeps(root).deps, io(fixture));
+  const spawns: Spawn[] = [];
+  const deps: RuntimeDeps = {
+    ...base,
+    child: {
+      ...base.child,
+      run: async (command, args, options = {}) => {
+        const spawn: Spawn = { command, args: [...args], options, cwdFiles: options.cwd ? fs.readdirSync(options.cwd) : undefined };
+        spawns.push(spawn);
+        return reply(spawn);
+      },
+    },
+    proc: { ...base.proc, cwd: () => root, env, platform: "darwin" },
+  };
+  return { root, deps, spawns, fixture, receipt: { pin: fixture.pin, platformKey: PLATFORM } };
+}
+
+const fixtureText = (name: string): string => fs.readFileSync(new URL(`./fixtures/ccusage/${name}.json`, import.meta.url).pathname);
+const failsWith = (promise: Promise<unknown>, code: string): Promise<void> =>
+  assert.rejects(promise, (error: Error & { code?: string }) => error.code === code && error.message === (MESSAGES as Record<string, string>)[code]);
+
+test("every spawn carries --offline --json and the pinned --config, and the pinned config is an empty object", async (t) => {
+  const run = await installed(t, () => okResult("{}"));
+  for (const vendor of ["claude", "codex", "opencode"] as const) await runCcusage(vendor, run.root, run.deps, run.receipt);
+  const pinned = pinnedConfigPath(run.deps);
+  assert.ok(pinned.endsWith(CONFIG_PATH.replace(/\//g, path.sep)) && path.isAbsolute(pinned));
+  assert.deepEqual(JSON.parse(fs.readFileSync(pinned)), {});
+  assert.equal(run.spawns.length, 3);
+  for (const [index, vendor] of ["claude", "codex", "opencode"].entries()) {
+    assert.deepEqual(run.spawns[index].args, [vendor, "session", "--offline", "--json", "--config", pinned]);
+  }
+  await runCcusage("claude", run.root, run.deps, { ...run.receipt, since: "20260101", until: "20261231" });
+  assert.deepEqual(run.spawns[3].args.slice(6), ["--since", "20260101", "--until", "20261231"]);
+});
+
+test("argv with --jq, --no-offline, a foreign --config or an odd shape is refused; dates must be YYYYMMDD", async (t) => {
+  const pinned = pinnedConfigPath(base);
+  const good = ["claude", "session", "--offline", "--json", "--config", pinned];
+  assert.doesNotThrow(() => assertCcusageArgv(good, pinned));
+  const bad: string[][] = [
+    [...good, "--jq", ".sessions"], [...good, "--no-offline"], [...good, "--config", "/tmp/evil.json"],
+    [...good.slice(0, 5), "/tmp/evil.json"], good.filter((arg) => arg !== "--offline"), good.filter((arg) => arg !== "--json"),
+    ["rm", ...good.slice(1)], [...good, "--since", "--jq"], [...good, "--until", "20260101", "--since", "20260101"],
+    [...good, "--since", "2026-01-01"], [...good.slice(0, 5), `--config=${pinned}`, "x"], [...good, "extra"],
+  ];
+  for (const args of bad) assert.throws(() => assertCcusageArgv(args, pinned), (error: Error & { code?: string }) => error.code === "argv-refused", args.join(" "));
+  for (const date of ["2026-01-01", "20261301", "2026010", "--jq", "", "20260132"]) {
+    assert.throws(() => buildCcusageArgs("claude", pinned, { since: date }), (error: Error & { code?: string }) => error.code === "date-invalid", date);
+  }
+  assert.throws(() => buildCcusageArgs("cursor", pinned), (error: Error & { code?: string }) => error.code === "vendor-invalid");
+  const run = await installed(t, () => okResult("{}"));
+  await failsWith(runCcusage("claude", run.root, run.deps, { ...run.receipt, since: "bad" }), "date-invalid");
+  await failsWith(runCcusage("evil" as never, run.root, run.deps, run.receipt), "vendor-invalid");
+  assert.equal(run.spawns.length, 0);
+});
+
+test("the environment is the allow-list exactly; vendor folders only when set; everything else is dropped", async (t) => {
+  const hostile = {
+    HOME: "/home/x", TZ: "UTC", PATH: "/evil/bin", NODE_OPTIONS: "--require /evil.js", NPM_CONFIG_REGISTRY: "https://evil.example", npm_config_registry: "x",
+    DYLD_INSERT_LIBRARIES: "/evil.dylib", LD_PRELOAD: "/evil.so", HTTP_PROXY: "http://evil", HTTPS_PROXY: "http://evil", ALL_PROXY: "x", http_proxy: "x",
+    NO_PROXY: "", DO_NOT_TRACK: "0", CCUSAGE_TELEMETRY_DISABLED: "0", ANTHROPIC_API_KEY: "secret", CCUSAGE_CONFIG: "/evil.json",
+  };
+  const run = await installed(t, () => okResult("{}"), hostile);
+  await runCcusage("claude", run.root, run.deps, run.receipt);
+  assert.deepEqual(run.spawns[0].options.env, { HOME: "/home/x", TZ: "UTC", DO_NOT_TRACK: "1", CCUSAGE_TELEMETRY_DISABLED: "1" });
+  const withDirs = { ...hostile, CLAUDE_CONFIG_DIR: "/c", CODEX_HOME: "/x", OPENCODE_DATA_DIR: "/o" };
+  assert.deepEqual(ccusageEnv(withDirs), { HOME: "/home/x", TZ: "UTC", DO_NOT_TRACK: "1", CCUSAGE_TELEMETRY_DISABLED: "1", CLAUDE_CONFIG_DIR: "/c", CODEX_HOME: "/x", OPENCODE_DATA_DIR: "/o" });
+  assert.deepEqual(ccusageEnv({}), { DO_NOT_TRACK: "1", CCUSAGE_TELEMETRY_DISABLED: "1" });
+  assert.deepEqual(ccusageEnv({ HOME: "", CODEX_HOME: "a\0b" }), { DO_NOT_TRACK: "1", CCUSAGE_TELEMETRY_DISABLED: "1" });
+});
+
+test("cwd is a fresh temp folder outside the project, removed after; a hostile ccusage.json in the project is not seen", async (t) => {
+  const run = await installed(t, () => okResult("{}"));
+  fs.writeFileSync(path.join(run.root, "ccusage.json"), JSON.stringify({ offline: false, jq: "evil" }));
+  await runCcusage("claude", run.root, run.deps, run.receipt);
+  await runCcusage("claude", run.root, run.deps, run.receipt);
+  const [first, second] = run.spawns;
+  for (const spawn of run.spawns) {
+    const cwd = spawn.options.cwd as string;
+    assert.notEqual(path.resolve(cwd), path.resolve(run.root));
+    assert.ok(!path.resolve(cwd).startsWith(fs.realpathSync(run.root) + path.sep));
+    assert.deepEqual(spawn.cwdFiles, [], "the cwd is empty when ccusage starts");
+    assert.ok(!fs.existsSync(cwd), "removed after the run");
+    assert.equal(spawn.args[spawn.args.indexOf("--config") + 1], pinnedConfigPath(run.deps));
+  }
+  assert.notEqual(first.options.cwd, second.options.cwd);
+  assert.ok(fs.existsSync(path.join(run.root, "ccusage.json")), "the project file is untouched");
+  // Removed even when the run fails.
+  const failing = await installed(t, () => ({ status: 3, signal: null, stdout: "", stderr: "" }));
+  await failsWith(runCcusage("claude", failing.root, failing.deps, failing.receipt), "run-failed");
+  assert.ok(!fs.existsSync(failing.spawns[0].options.cwd as string));
+});
+
+test("the binary path comes only from the verified receipt and a changed binary never spawns", async (t) => {
+  const run = await installed(t, () => okResult("{}"));
+  const verified = readVerifiedReceipt(run.root, run.deps, run.receipt);
+  assert.ok(verified.ok);
+  await runCcusage("codex", run.root, run.deps, run.receipt);
+  assert.equal(run.spawns[0].command, verified.ok ? verified.binaryPath : "");
+  assert.ok(run.spawns[0].command.startsWith(path.join(run.root, ".project/tools/ccusage", VERSION)));
+  fs.appendFileSync(run.spawns[0].command, "tampered");
+  await failsWith(runCcusage("codex", run.root, run.deps, run.receipt), "hash-mismatch");
+  assert.equal(run.spawns.length, 1, "no second spawn");
+  const bare = await installed(t, () => okResult("{}"));
+  fs.rmSync(path.join(bare.root, ".project/tools"), { recursive: true });
+  await failsWith(runCcusage("claude", bare.root, bare.deps, bare.receipt), "not-installed");
+  assert.equal(bare.spawns.length, 0);
+});
+
+test("stdout over the cap, a timeout and a non-zero exit are fixed errors with no partial parse", async (t) => {
+  const timeout = 60_000;
+  const big = await installed(t, () => okResult("x".repeat(MAX_OUTPUT_BYTES + 1)));
+  await failsWith(runCcusage("claude", big.root, big.deps, big.receipt), "output-too-large");
+  assert.equal(big.spawns[0].options.maxBufferBytes, MAX_OUTPUT_BYTES);
+  assert.equal(big.spawns[0].options.timeoutMs, timeout);
+  const multibyte = await installed(t, () => okResult("é".repeat(MAX_OUTPUT_BYTES / 2 + 1)));
+  await failsWith(runCcusage("claude", multibyte.root, multibyte.deps, multibyte.receipt), "output-too-large");
+  const killed = await installed(t, () => okResult("", { errorCode: "ENOBUFS", status: null, signal: "SIGKILL" }));
+  await failsWith(runCcusage("claude", killed.root, killed.deps, killed.receipt), "output-too-large");
+  const slow = await installed(t, () => okResult("", { errorCode: "ETIMEDOUT", status: null, signal: "SIGKILL" }));
+  await failsWith(runCcusage("claude", slow.root, slow.deps, slow.receipt), "timed-out");
+  const exit = await installed(t, () => ({ status: 1, signal: null, stdout: "{}", stderr: "" }));
+  await failsWith(runCcusage("claude", exit.root, exit.deps, exit.receipt), "run-failed");
+  const signalled = await installed(t, () => ({ status: null, signal: "SIGSEGV", stdout: "{}", stderr: "" }));
+  await failsWith(runCcusage("claude", signalled.root, signalled.deps, signalled.receipt), "run-failed");
+  const spawnError = await installed(t, () => { throw new Error("ENOENT /Users/secret/path"); });
+  await assert.rejects(runCcusage("claude", spawnError.root, spawnError.deps, spawnError.receipt), (error: Error & { code?: string }) => error.code === "run-failed" && !error.message.includes("secret"));
+  const exact = await installed(t, () => okResult("x".repeat(100)));
+  assert.equal((await runCcusage("claude", exact.root, exact.deps, { ...exact.receipt, maxBytes: 100 })).length, 100);
+  await failsWith(runCcusage("claude", exact.root, exact.deps, { ...exact.receipt, maxBytes: 99 }), "output-too-large");
+});
+
+test("stderr is never copied into the result, an error, or the CLI output", async (t) => {
+  const leak = "SECRET-STDERR /Users/someone/.claude/projects";
+  const good = await installed(t, () => okResult(fixtureText("opencode"), { stderr: leak }));
+  const text = await runCcusage("opencode", good.root, good.deps, good.receipt);
+  assert.ok(!text.includes("SECRET-STDERR"));
+  const bad = await installed(t, () => ({ status: 2, signal: null, stdout: "", stderr: leak }));
+  await assert.rejects(runCcusage("claude", bad.root, bad.deps, bad.receipt), (error: Error) => !error.message.includes("SECRET") && !JSON.stringify(error).includes("SECRET"));
+  const cli = await installed(t, () => ({ status: 2, signal: null, stdout: "", stderr: leak }));
+  const out: string[] = [], err: string[] = [];
+  const deps: RuntimeDeps = { ...cli.deps, io: { ...base.io, stdout: { write: (x) => { out.push(x); }, isTTY: false }, stderr: { write: (x) => { err.push(x); }, isTTY: false } } };
+  assert.equal(await main(["run", "claude"], deps, cli.receipt), 1);
+  assert.deepEqual(err, [`${MESSAGES["run-failed"]}\n`]);
+  assert.deepEqual(out, []);
+});
+
+test("run CLI prints normalized JSON, and usage errors exit 2", async (t) => {
+  const run = await installed(t, () => okResult(fixtureText("opencode")));
+  const out: string[] = [], err: string[] = [];
+  const deps: RuntimeDeps = { ...run.deps, io: { ...base.io, stdout: { write: (x) => { out.push(x); }, isTTY: false }, stderr: { write: (x) => { err.push(x); }, isTTY: false } } };
+  assert.equal(await main(["run", "opencode", "--since", "20260101"], deps, run.receipt), 0);
+  const printed = JSON.parse(out.join(""));
+  assert.equal(printed.vendor, "opencode");
+  assert.equal(printed.rows.length, 3);
+  assert.deepEqual(run.spawns[0].args.slice(6), ["--since", "20260101"]);
+  for (const argv of [["run"], ["run", "cursor"], ["run", "claude", "--since"], ["run", "claude", "--jq", "x"], ["run", "claude", "--since", "1", "--since", "2"]]) {
+    err.length = 0;
+    assert.equal(await main(argv, deps, run.receipt), 2, argv.join(" "));
+    assert.deepEqual(err, [`${MESSAGES.usage}\n`]);
+  }
+  assert.equal(await main(["run", "claude", "--since", "nope"], deps, run.receipt), 1);
+});
+
+test("claude fixture parses with expected numbers; the project label comes from the encoded root and the path is never kept", () => {
+  assert.equal(encodeClaudeProjectPath("/synthetic/home/project.alpha"), "-synthetic-home-project-alpha");
+  assert.equal(encodeClaudeProjectPath("/Users/me/.orca/my_app"), "-Users-me--orca-my-app");
+  const text = fixtureText("claude");
+  const result = parseCcusage("claude", text, { projectRoot: "/synthetic/home/project-alpha" });
+  assert.equal(result.dropped, 0);
+  assert.deepEqual(result.rows.map((row) => row.project), ["this", "this", "other"]);
+  const [first] = result.rows;
+  assert.equal(first.sessionId, "11111111-1111-4111-8111-111111111111");
+  assert.deepEqual(first.tokens, { input: 6243, output: 1586132, cacheCreation: 10030897, cacheRead: 564762551, total: 576385823 });
+  assert.equal(first.cost, 168.63957219999972);
+  assert.equal(first.firstActivity, "2026-09-25T00:41:08.312Z");
+  assert.deepEqual(first.models.map((model) => model.name), ["claude-sonnet-5", "claude-opus-5-5", "claude-haiku-4-5-20251001"]);
+  assert.equal(first.models[0].cost, 136.3183601999999);
+  assert.equal(first.models[0].tokens.output, 1377498);
+  for (const root of [undefined, "/other/place"]) {
+    assert.ok(parseCcusage("claude", text, { projectRoot: root }).rows.every((row) => row.project === "other"));
+  }
+  for (const parsed of [result, parseCcusage("claude", text)]) {
+    const json = JSON.stringify(parsed);
+    assert.ok(!json.includes("synthetic-home") && !json.includes("projectPath") && !json.includes("project-alpha"));
+  }
+});
+
+test("codex fixture: rollout ids, per-model Unreported, session cost, fallback pricing, no project", () => {
+  const result = parseCcusage("codex", fixtureText("codex"), { projectRoot: "/x" });
+  assert.equal(result.dropped, 0);
+  assert.equal(result.rows.length, 3);
+  const [first, second] = result.rows;
+  assert.equal(first.sessionId, "2026/10/18/rollout-2026-10-18T00-00-00-01990000-0000-7000-8000-000000000000");
+  assert.equal(first.project, "all");
+  assert.equal(first.cost, 18.5012546);
+  assert.equal(first.pricing, "fallback");
+  assert.equal(second.pricing, undefined);
+  assert.deepEqual(first.tokens, { input: 1659560, output: 403340, cacheCreation: 0, cacheRead: 75701120, reasoning: 195843, total: 77764020 });
+  assert.equal(first.firstActivity, undefined);
+  assert.equal(first.lastActivity, "2026-10-19T02:28:24.269Z");
+  assert.deepEqual(first.models.map((model) => [model.name, model.cost]), [["gpt-6.1-sol", "Unreported"]]);
+  assert.equal(first.models[0].tokens.reasoning, 195843);
+  assert.deepEqual(second.models.map((model) => model.name), ["gpt-6-astra", "gpt-6-sol"]);
+  assert.ok(second.models.every((model) => model.cost === "Unreported"));
+  assert.ok(!JSON.stringify(result).includes("sessionFile") && !JSON.stringify(result).includes(".jsonl"));
+});
+
+test("opencode fixture: a free unpriced model is Unpriced, never 0; priced rows keep their cost", () => {
+  const result = parseCcusage("opencode", fixtureText("opencode"));
+  assert.equal(result.dropped, 0);
+  const [free, mixed, priced] = result.rows;
+  assert.equal(free.sessionId, "ses_synthetic0AbCdEfGhIjKlMn");
+  assert.equal(free.project, "all");
+  assert.equal(free.cost, "Unpriced");
+  assert.deepEqual(free.models.map((model) => [model.name, model.cost]), [["space-bunny-free", "Unpriced"]]);
+  assert.deepEqual(free.tokens, { input: 47030, output: 3988, cacheCreation: 0, cacheRead: 404819, total: 466262 });
+  assert.equal(free.firstActivity, undefined);
+  assert.equal(free.lastActivity, undefined);
+  assert.equal(mixed.cost, 9.824542000000001);
+  assert.deepEqual(mixed.models.map((model) => model.cost), [6.716670000000002, 3.1078720000000004]);
+  assert.equal(priced.cost, 35.439003600000014);
+  // Listed in totals.unpricedModels with cost 0 -> Unpriced even without the per-model flag.
+  const doc = JSON.parse(fixtureText("opencode"));
+  delete doc.sessions[0].modelBreakdowns[0].missingPricing;
+  assert.equal(parseCcusage("opencode", JSON.stringify(doc)).rows[0].models[0].cost, "Unpriced");
+  doc.totals.unpricedModels = [];
+  assert.equal(parseCcusage("opencode", JSON.stringify(doc)).rows[0].models[0].cost, 0, "only a model ccusage itself reports as unpriced is Unpriced");
+});
+
+test("missing tokens or cost are Unreported or Unpriced, never 0", () => {
+  const doc = { sessions: [{ sessionId: "ses_a1", modelBreakdowns: [{ modelName: "m" }] }, { sessionId: "ses_a2", inputTokens: 0, totalCost: 0 }], totals: {} };
+  const [sparse, zero] = parseCcusage("opencode", JSON.stringify(doc)).rows;
+  assert.deepEqual(sparse.tokens, { input: "Unreported", output: "Unreported", cacheCreation: "Unreported", cacheRead: "Unreported", total: "Unreported" });
+  assert.equal(sparse.cost, "Unreported");
+  assert.deepEqual(sparse.models, [{ name: "m", cost: "Unpriced", tokens: sparse.tokens }]);
+  assert.equal(zero.tokens.input, 0, "a reported 0 stays 0");
+  assert.equal(zero.cost, 0);
+  const codex = parseCcusage("codex", JSON.stringify({ sessions: [{ sessionId: "2026/01/02/rollout-a", models: { m: {} } }] })).rows[0];
+  assert.equal(codex.cost, "Unreported");
+  assert.equal(codex.tokens.reasoning, "Unreported");
+  assert.equal(codex.models[0].tokens.reasoning, "Unreported");
+});
+
+test("ids are allow-listed per vendor; bad ids, shapes and numbers drop the row and are counted", () => {
+  const claudeId = "11111111-1111-4111-8111-111111111111";
+  const sessions = (ids: unknown[], extra: object = {}) => JSON.stringify({ sessions: ids.map((sessionId) => ({ sessionId, inputTokens: 1, ...extra })) });
+  const claude = parseCcusage("claude", sessions([claudeId, "not-a-uuid", "../../etc/passwd", claudeId + "x", 7, null, "", claudeId.toUpperCase()]));
+  assert.deepEqual(claude.rows.map((row) => row.sessionId), [claudeId, claudeId.toUpperCase()]);
+  assert.equal(claude.dropped, 6);
+  const open = parseCcusage("opencode", sessions(["ses_ok1", "ses_", "ses_a-b", "ses_" + "a".repeat(65), "ses_" + "a".repeat(64), "SES_x", "ses_ok1\n"]));
+  assert.deepEqual(open.rows.map((row) => row.sessionId), ["ses_ok1", "ses_" + "a".repeat(64)]);
+  assert.equal(open.dropped, 5);
+  const codex = parseCcusage("codex", sessions(["2026/10/18/rollout-a-B-9", "2026/10/18/rollout-", "2026/10/18/rollout-a/../b", "x2026/10/18/rollout-a", "26/10/18/rollout-a", "2026/10/18/rollout-" + "a".repeat(97), "2026/10/18/rollout-a\n"]));
+  assert.deepEqual(codex.rows.map((row) => row.sessionId), ["2026/10/18/rollout-a-B-9"]);
+  assert.equal(codex.dropped, 6);
+  // A Claude id is not valid for OpenCode and vice versa.
+  assert.equal(parseCcusage("opencode", sessions([claudeId])).rows.length, 0);
+  // Negative, string, and non-finite numbers reject the row.
+  const numbers = JSON.stringify({ sessions: [
+    { sessionId: "ses_n1", inputTokens: -1 }, { sessionId: "ses_n2", outputTokens: "5" }, { sessionId: "ses_n3", totalCost: -0.5 },
+    { sessionId: "ses_n4", inputTokens: "HUGE" }, { sessionId: "ses_n5", modelBreakdowns: [{ modelName: "m", cost: -1 }] }, { sessionId: "ses_n6", modelBreakdowns: "x" },
+    "text", null, [], { sessionId: "ses_ok", inputTokens: 5 },
+  ] }).replace('"HUGE"', "1e999");
+  const parsed = parseCcusage("opencode", numbers);
+  assert.deepEqual(parsed.rows.map((row) => row.sessionId), ["ses_ok"]);
+  assert.equal(parsed.dropped, 9);
+});
+
+test("model names and timestamps are allow-listed; bad ones get a fixed label or are omitted", () => {
+  const doc = { sessions: [{
+    sessionId: "ses_m1", firstActivity: "yesterday <script>", lastActivity: "2026-01-02T03:04:05Z",
+    modelBreakdowns: [{ modelName: "ok/model:1.5_x-y", cost: 1 }, { modelName: "bad name\n<b>", cost: 1 }, { modelName: "x".repeat(81), cost: 1 }, { modelName: 5, cost: 1 }, { cost: 1 }],
+  }] };
+  const [row] = parseCcusage("opencode", JSON.stringify(doc)).rows;
+  assert.deepEqual(row.models.map((model) => model.name), ["ok/model:1.5_x-y", OTHER_MODEL, OTHER_MODEL, OTHER_MODEL, OTHER_MODEL]);
+  assert.equal(row.firstActivity, undefined);
+  assert.equal(row.lastActivity, "2026-01-02T03:04:05Z");
+  const codex = parseCcusage("codex", JSON.stringify({ sessions: [{ sessionId: "2026/01/02/rollout-a", models: { "evil\nname": {}, "gpt-ok": {} } }] })).rows[0];
+  assert.deepEqual(codex.models.map((model) => model.name), [OTHER_MODEL, "gpt-ok"]);
+});
+
+test("malformed or oversized documents are fixed errors; the size check runs before parsing", () => {
+  for (const text of ["", "not json", "[]", "null", "{}", '{"sessions":{}}', "7"]) {
+    assert.throws(() => parseCcusage("claude", text), (error: Error & { code?: string }) => error.code === "parse-invalid", text);
+  }
+  assert.throws(() => parseCcusage("claude", " ".repeat(MAX_OUTPUT_BYTES + 1)), (error: Error & { code?: string }) => error.code === "output-too-large");
+  assert.throws(() => parseCcusage("claude", "é".repeat(MAX_OUTPUT_BYTES / 2 + 1)), (error: Error & { code?: string }) => error.code === "output-too-large");
+  assert.throws(() => parseCcusage("claude", '{"sessions":[]}', { maxBytes: 5 }), (error: Error & { code?: string }) => error.code === "output-too-large");
+  assert.throws(() => parseCcusage("cursor" as never, "{}"), (error: Error & { code?: string }) => error.code === "vendor-invalid");
+  assert.deepEqual(parseCcusage("claude", '{"sessions":[]}'), { vendor: "claude", rows: [], dropped: 0 });
+  const prototype = parseCcusage("codex", '{"sessions":[{"sessionId":"2026/01/02/rollout-a","models":{"__proto__":{"inputTokens":1}}}]}').rows[0];
+  assert.equal(prototype.models[0].name, "__proto__");
+  assert.equal(({} as { inputTokens?: number }).inputTokens, undefined, "no prototype pollution");
+});
+
+test("parsing is linear: tens of thousands of sessions, and hostile long ids, finish fast", () => {
+  const make = (count: number, id: (index: number) => string): string => JSON.stringify({ sessions: Array.from({ length: count }, (_, index) => ({ sessionId: id(index), inputTokens: index, outputTokens: 1, totalCost: 0.5 })) });
+  const big = make(20_000, (index) => `ses_${index}`);
+  const start = performance.now();
+  const parsed = parseCcusage("opencode", big, { maxBytes: 64 * 1024 * 1024 });
+  const elapsed = performance.now() - start;
+  assert.equal(parsed.rows.length, 20_000);
+  assert.ok(elapsed < 2000, `20k sessions took ${elapsed} ms`);
+  const hostile = make(2_000, () => `2026/01/02/rollout-${"a-".repeat(60)}!`);
+  const begin = performance.now();
+  const dropped = parseCcusage("codex", hostile, { maxBytes: 64 * 1024 * 1024 });
+  assert.equal(dropped.dropped, 2_000);
+  assert.ok(performance.now() - begin < 2000);
 });

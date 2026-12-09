@@ -5,6 +5,7 @@ import { runDirect } from "./runtime/cli.mts";
  *
  *   node ai-framework/scripts/token-tool.mts install   download the pinned tarballs, check them, unpack, write a receipt
  *   node ai-framework/scripts/token-tool.mts verify    offline: re-hash every unpacked file against the receipt
+ *   node ai-framework/scripts/token-tool.mts run <vendor>   run the verified binary offline (S3), print normalized JSON
  *
  * The pin is `ai-framework/integrations/ccusage.pin.json` (exact version, tarball URLs, sha512 integrity per package). Install
  * never spawns a process (no npm, no lifecycle scripts): it fetches two tarballs, checks the pinned integrity before
@@ -50,7 +51,15 @@ export const MESSAGES = {
   "version-differs": "token-tool: the installed ccusage version differs from the pin; reinstall",
   "platform-differs": "token-tool: the installed ccusage was unpacked for another platform; reinstall",
   "hash-mismatch": "token-tool: an installed ccusage file changed since install; reinstall",
-  usage: "usage: node ai-framework/scripts/token-tool.mts <install|verify>",
+  "vendor-invalid": "token-tool: the vendor must be claude, codex or opencode",
+  "argv-refused": "token-tool: the ccusage arguments were refused; only the fixed offline JSON form is allowed",
+  "date-invalid": "token-tool: a date must be YYYYMMDD",
+  "config-invalid": "token-tool: the pinned ccusage config is missing or not an empty object",
+  "run-failed": "token-tool: ccusage did not run or exited with an error",
+  "timed-out": "token-tool: ccusage timed out and was stopped",
+  "output-too-large": "token-tool: ccusage output is over the size cap; nothing was parsed",
+  "parse-invalid": "token-tool: ccusage output is not the expected JSON shape",
+  usage: "usage: node ai-framework/scripts/token-tool.mts <install|verify|run <claude|codex|opencode> [--since YYYYMMDD] [--until YYYYMMDD]>",
 } as const;
 export type FailureCode = Exclude<keyof typeof MESSAGES, "usage">;
 
@@ -474,6 +483,269 @@ export function readVerifiedReceipt(root: string, deps: RuntimeDeps, options: { 
   return { ok: true, receipt, binaryPath: path.join(dir, ...receipt.binary.split("/")) };
 }
 
+// ------------------------------------------------------------------------------------------------------------- run
+
+export const VENDORS = ["claude", "codex", "opencode"] as const;
+export type Vendor = (typeof VENDORS)[number];
+export const CONFIG_PATH = "ai-framework/integrations/ccusage.config.json";
+export const MAX_OUTPUT_BYTES = 4 * 1024 * 1024;
+export const RUN_TIMEOUT_MS = 60_000;
+const DATE = /^\d{4}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])$/;
+
+/** The environment ccusage sees: these names only. Everything else (PATH, NODE_OPTIONS, NPM_CONFIG_*, DYLD_*, LD_*, proxies) is dropped. */
+const ENV_ALWAYS = ["HOME", "TZ"] as const;
+const ENV_VENDOR_DIRS = ["CLAUDE_CONFIG_DIR", "CODEX_HOME", "OPENCODE_DATA_DIR"] as const;
+
+export interface RunOptions {
+  /** `YYYYMMDD`. */
+  since?: string;
+  until?: string;
+  timeoutMs?: number;
+  /** Test seam; production uses `MAX_OUTPUT_BYTES`. */
+  maxBytes?: number;
+  /** Passed to `readVerifiedReceipt`. */
+  pin?: unknown;
+  platformKey?: string;
+}
+
+function bundleFile(relative: string): string {
+  const url = new URL(`../../${relative}`, import.meta.url);
+  return decodeURIComponent(url.pathname).replace(/^\/([A-Za-z]:)/, "$1");
+}
+
+/** The bundle's own config, never a file of the analyzed project. Must be a plain file holding exactly `{}`. */
+export function pinnedConfigPath(deps: RuntimeDeps): string {
+  const file = bundleFile(CONFIG_PATH);
+  try {
+    const stat = deps.fs.lstatSync(file);
+    const value: unknown = JSON.parse(deps.fs.readFileSync(file));
+    if (stat.isSymbolicLink() || !stat.isFile() || !isRecord(value) || Object.keys(value).length) throw new Error("bad");
+  } catch { throw new TokenToolError("config-invalid"); }
+  return file;
+}
+
+/** argv for one vendor: fixed flags first, then the optional validated date window. */
+export function buildCcusageArgs(vendor: string, configPath: string, options: Pick<RunOptions, "since" | "until"> = {}): string[] {
+  if (!(VENDORS as readonly string[]).includes(vendor)) throw new TokenToolError("vendor-invalid");
+  const args = [vendor, "session", "--offline", "--json", "--config", configPath];
+  for (const [flag, value] of [["--since", options.since], ["--until", options.until]] as const) {
+    if (value === undefined) continue;
+    if (typeof value !== "string" || !DATE.test(value)) throw new TokenToolError("date-invalid");
+    args.push(flag, value);
+  }
+  return args;
+}
+
+/** Last line of defence before a spawn: the exact shape `buildCcusageArgs` makes, nothing else (no `--jq`, `--no-offline`, second `--config`). */
+export function assertCcusageArgv(args: readonly string[], configPath: string): void {
+  const fixed = [args[0], "session", "--offline", "--json", "--config", configPath];
+  let ok = args.length >= 6 && args.length % 2 === 0 && (VENDORS as readonly string[]).includes(args[0]) && fixed.every((value, index) => args[index] === value);
+  const order = ["--since", "--until"];
+  let last = -1;
+  for (let index = 6; ok && index < args.length; index += 2) {
+    const position = order.indexOf(args[index]);
+    ok = position > last && DATE.test(args[index + 1]);
+    last = position;
+  }
+  if (!ok) throw new TokenToolError("argv-refused");
+}
+
+export function ccusageEnv(parent: Record<string, string | undefined>): Record<string, string> {
+  const env: Record<string, string> = { DO_NOT_TRACK: "1", CCUSAGE_TELEMETRY_DISABLED: "1" };
+  for (const name of [...ENV_ALWAYS, ...ENV_VENDOR_DIRS]) {
+    const value = parent[name];
+    if (typeof value === "string" && value && !value.includes("\0")) env[name] = value;
+  }
+  return env;
+}
+
+/**
+ * Runs the verified ccusage binary for one vendor and returns its raw stdout. The binary path comes only from
+ * `readVerifiedReceipt` (re-hashed on this call), the cwd is a fresh empty temp folder outside the project (so no `ccusage.json`
+ * is auto-discovered), the config is the bundle's pinned `{}`, and stderr is read by nobody. Every failure is a fixed code.
+ */
+export async function runCcusage(vendor: Vendor, root: string, deps: RuntimeDeps, options: RunOptions = {}): Promise<string> {
+  const configPath = pinnedConfigPath(deps);
+  const args = buildCcusageArgs(vendor, configPath, options);
+  assertCcusageArgv(args, configPath);
+  const verified = readVerifiedReceipt(root, deps, options);
+  if (!verified.ok) throw new TokenToolError(verified.code);
+  const { fs, path } = deps;
+  const cap = options.maxBytes ?? MAX_OUTPUT_BYTES;
+  const parent = fs.realpathSync(deps.os.tmpdir());
+  const projectRoot = fs.realpathSync(root);
+  if (parent === projectRoot || parent.startsWith(projectRoot + path.sep)) throw new TokenToolError("run-failed");
+  let cwd: string | undefined;
+  try {
+    cwd = fs.mkdtempSync(path.join(parent, "ccusage-run-"));
+    const result = await deps.child.run(verified.binaryPath, args, {
+      cwd, env: ccusageEnv(deps.proc.env), timeoutMs: options.timeoutMs ?? RUN_TIMEOUT_MS, maxBufferBytes: cap, stdio: "pipe",
+    });
+    if (result.errorCode === "ETIMEDOUT") throw new TokenToolError("timed-out");
+    if (result.errorCode === "ENOBUFS") throw new TokenToolError("output-too-large");
+    if (result.status !== 0 || result.signal) throw new TokenToolError("run-failed");
+    if (new TextEncoder().encode(result.stdout).byteLength > cap) throw new TokenToolError("output-too-large");
+    return result.stdout;
+  } catch (error) {
+    throw error instanceof TokenToolError ? error : new TokenToolError("run-failed");
+  } finally {
+    if (cwd) { try { fs.rmSync(cwd, { recursive: true, force: true }); } catch { /* a leftover empty temp folder is harmless */ } }
+  }
+}
+
+// ----------------------------------------------------------------------------------------------------------- parse
+
+export type Count = number | "Unreported";
+export type Cost = number | "Unpriced" | "Unreported";
+export interface UsageTokens { input: Count; output: Count; cacheCreation: Count; cacheRead: Count; reasoning?: Count; total: Count }
+export interface UsageModel { name: string; cost: Cost; tokens: UsageTokens }
+export interface UsageRow {
+  vendor: Vendor;
+  sessionId: string;
+  /** Claude only: this project or another one. Codex and OpenCode have no project field: `all`. The path itself is never kept. */
+  project: "this" | "other" | "all";
+  firstActivity?: string;
+  lastActivity?: string;
+  models: UsageModel[];
+  tokens: UsageTokens;
+  cost: Cost;
+  /** Codex `isFallback`: priced with a fallback model. */
+  pricing?: "fallback";
+}
+export interface ParseResult { vendor: Vendor; rows: UsageRow[]; /** Rows dropped for an invalid id, shape or number. */ dropped: number }
+export interface ParseOptions { /** Project root, to label Claude rows `this`/`other`. Without it every Claude row is `other`. */ projectRoot?: string; maxBytes?: number }
+
+/** Anchored, no nested quantifiers: linear on any input. */
+const SESSION_ID: Record<Vendor, RegExp> = {
+  claude: /^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$/,
+  codex: /^\d{4}\/\d{2}\/\d{2}\/rollout-[A-Za-z0-9-]{1,96}$/,
+  opencode: /^ses_[A-Za-z0-9]{1,64}$/,
+};
+const MODEL_NAME = /^[A-Za-z0-9._:/-]{1,80}$/;
+const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?Z$/;
+export const OTHER_MODEL = "(other model)";
+
+/**
+ * How Claude Code names a project folder: every character that is not a letter or digit becomes `-`, so
+ * `/Users/me/.orca/my_app` is `-Users-me--orca-my-app`. Verified against `~/.claude/projects` (a `.` gives `--`, `_` gives `-`).
+ */
+export function encodeClaudeProjectPath(root: string): string {
+  return root.replace(/[^A-Za-z0-9]/g, "-");
+}
+
+class RowRejected extends Error {}
+const reject = (): never => { throw new RowRejected(); };
+
+/** Absent is `Unreported` (never 0); a present value must be a finite non-negative number. */
+function count(value: unknown): Count {
+  if (value === undefined || value === null) return "Unreported";
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return reject();
+  return value;
+}
+
+function money(value: unknown, absent: Cost): Cost {
+  if (value === undefined || value === null) return absent;
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return reject();
+  return value;
+}
+
+function tokensOf(record: Record<string, unknown>, reasoning: boolean): UsageTokens {
+  const tokens: UsageTokens = {
+    input: count(record.inputTokens), output: count(record.outputTokens),
+    cacheCreation: count(record.cacheCreationTokens), cacheRead: count(record.cacheReadTokens), total: count(record.totalTokens),
+  };
+  if (reasoning) tokens.reasoning = count(record.reasoningOutputTokens);
+  return tokens;
+}
+
+const modelLabel = (value: unknown): string => (typeof value === "string" && MODEL_NAME.test(value) ? value : OTHER_MODEL);
+const stamp = (value: unknown): string | undefined => (typeof value === "string" && value.length <= 40 && TIMESTAMP.test(value) ? value : undefined);
+
+function withTimes(row: UsageRow, record: Record<string, unknown>): UsageRow {
+  const first = stamp(record.firstActivity), last = stamp(record.lastActivity);
+  if (first) row.firstActivity = first;
+  if (last) row.lastActivity = last;
+  return row;
+}
+
+function breakdowns(record: Record<string, unknown>, unpriced: ReadonlySet<string>): UsageModel[] {
+  if (record.modelBreakdowns === undefined) return [];
+  if (!Array.isArray(record.modelBreakdowns)) return reject();
+  const models: UsageModel[] = [];
+  for (const entry of record.modelBreakdowns as unknown[]) {
+    if (!isRecord(entry)) return reject();
+    let cost = money(entry.cost, "Unpriced");
+    // OpenCode reports cost 0 for a model it cannot price; that is Unpriced, never $0.
+    if (cost === 0 && ((typeof entry.modelName === "string" && unpriced.has(entry.modelName)) || entry.missingPricing === true)) cost = "Unpriced";
+    models.push({ name: modelLabel(entry.modelName), cost, tokens: tokensOf(entry, false) });
+  }
+  return models;
+}
+
+function codexModels(record: Record<string, unknown>): { models: UsageModel[]; fallback: boolean } {
+  if (record.models === undefined) return { models: [], fallback: false };
+  if (!isRecord(record.models)) return reject();
+  const models: UsageModel[] = [];
+  let fallback = false;
+  for (const [name, entry] of Object.entries(record.models)) {
+    if (!isRecord(entry)) return reject();
+    if (entry.isFallback === true) fallback = true;
+    models.push({ name: modelLabel(name), cost: "Unreported", tokens: tokensOf(entry, true) });
+  }
+  return { models, fallback };
+}
+
+function parseRow(vendor: Vendor, record: Record<string, unknown>, context: { encodedRoot?: string; unpriced: ReadonlySet<string> }): UsageRow {
+  const sessionId = record.sessionId;
+  if (typeof sessionId !== "string" || sessionId.length > 160 || !SESSION_ID[vendor].test(sessionId)) return reject();
+  const tokens = tokensOf(record, vendor === "codex");
+  if (vendor === "codex") {
+    const { models, fallback } = codexModels(record);
+    const row = withTimes({ vendor, sessionId, project: "all", models, tokens, cost: money(record.costUSD, "Unreported") }, record);
+    if (fallback) row.pricing = "fallback";
+    return row;
+  }
+  const models = breakdowns(record, context.unpriced);
+  let cost = money(record.totalCost, "Unreported");
+  if (vendor === "opencode" && cost === 0 && models.length && models.every((model) => model.cost === "Unpriced")) cost = "Unpriced";
+  let project: UsageRow["project"] = "all";
+  if (vendor === "claude") project = context.encodedRoot !== undefined && record.projectPath === context.encodedRoot ? "this" : "other";
+  return withTimes({ vendor, sessionId, project, models, tokens, cost }, record);
+}
+
+/**
+ * Parses one `ccusage <vendor> session --json` document. Size-capped, one `JSON.parse`, then a single linear walk with explicit
+ * per-field checks. A row with a bad id, shape or number is dropped and counted; a missing token or cost is `Unreported` or
+ * `Unpriced`, never 0. The Claude `projectPath` is compared and discarded: it is not in the result.
+ */
+export function parseCcusage(vendor: Vendor, text: string, options: ParseOptions = {}): ParseResult {
+  if (!(VENDORS as readonly string[]).includes(vendor)) throw new TokenToolError("vendor-invalid");
+  const cap = options.maxBytes ?? MAX_OUTPUT_BYTES;
+  // Every UTF-8 character is at least one UTF-16 unit, so a text longer than the cap in units is over it in bytes too.
+  if (typeof text !== "string" || text.length > cap || new TextEncoder().encode(text).byteLength > cap) throw new TokenToolError("output-too-large");
+  let document: unknown;
+  try { document = JSON.parse(text); } catch { throw new TokenToolError("parse-invalid"); }
+  if (!isRecord(document) || !Array.isArray(document.sessions)) throw new TokenToolError("parse-invalid");
+  const unpriced = new Set<string>();
+  if (vendor === "opencode" && isRecord(document.totals) && Array.isArray(document.totals.unpricedModels)) {
+    for (const name of document.totals.unpricedModels as unknown[]) if (typeof name === "string") unpriced.add(name);
+  }
+  const context = { encodedRoot: options.projectRoot === undefined ? undefined : encodeClaudeProjectPath(options.projectRoot), unpriced };
+  const rows: UsageRow[] = [];
+  let dropped = 0;
+  for (const entry of document.sessions as unknown[]) {
+    try {
+      if (!isRecord(entry)) throw new RowRejected();
+      rows.push(parseRow(vendor, entry, context));
+    } catch (error) {
+      if (!(error instanceof RowRejected)) throw error;
+      dropped++;
+    }
+  }
+  return { vendor, rows, dropped };
+}
+
+
 // ------------------------------------------------------------------------------------------------------------- CLI
 
 /** One bounded GET with no redirect following; used only by the CLI, never by tests. */
@@ -498,9 +770,32 @@ async function defaultFetchBytes(url: string, maxBytes: number): Promise<Uint8Ar
   return out;
 }
 
+/** `run <vendor> [--since D] [--until D]`: prints `{vendor, rows, dropped}` as JSON. Never prints ccusage stderr or paths. */
+async function runCommand(rest: string[], deps: RuntimeDeps, io: TokenToolIo): Promise<number> {
+  const [vendor, ...flags] = rest;
+  const window: { since?: string; until?: string } = {};
+  let usage = !(VENDORS as readonly string[]).includes(vendor) || flags.length % 2 !== 0;
+  for (let index = 0; !usage && index < flags.length; index += 2) {
+    const key = flags[index] === "--since" ? "since" : flags[index] === "--until" ? "until" : undefined;
+    if (!key || window[key] !== undefined) usage = true;
+    else window[key] = flags[index + 1];
+  }
+  if (usage) { deps.io.stderr.write(`${MESSAGES.usage}\n`); return 2; }
+  const root = deps.proc.cwd();
+  try {
+    const text = await runCcusage(vendor as Vendor, root, deps, { ...window, ...io });
+    deps.io.stdout.write(`${JSON.stringify(parseCcusage(vendor as Vendor, text, { projectRoot: root }))}\n`);
+    return 0;
+  } catch (error) {
+    deps.io.stderr.write(`${error instanceof TokenToolError ? error.message : MESSAGES["run-failed"]}\n`);
+    return 1;
+  }
+}
+
 /** Exit codes: 0 ok, 1 refused or failed, 2 usage. */
 export async function main(argv: string[], deps: RuntimeDeps, io: TokenToolIo = {}): Promise<number> {
   const [command, ...rest] = argv;
+  if (command === "run") return runCommand(rest, deps, io);
   if ((command !== "install" && command !== "verify") || rest.length) {
     deps.io.stderr.write(`${MESSAGES.usage}\n`);
     return 2;

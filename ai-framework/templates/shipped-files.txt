@@ -227,6 +227,7 @@ ai-framework/hooks/scripts/workflow-capture.mts
 ai-framework/hooks/scripts/workflow-capture.test.mts
 ai-framework/hooks/scripts/workflow-notice.mts
 ai-framework/hooks/scripts/workflow-notice.test.mts
+ai-framework/integrations/ccusage.config.json
 ai-framework/integrations/ccusage.pin.json
 ai-framework/integrations/harnesses.md
 ai-framework/integrations/mcp.md
