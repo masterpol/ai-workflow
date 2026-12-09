@@ -418,6 +418,7 @@ ai-framework/scripts/skill-vendors.mts
 ai-framework/scripts/skill-vendors.test.mts
 ai-framework/scripts/token-tool.mts
 ai-framework/scripts/token-tool.test.mts
+ai-framework/scripts/token-usage-report.mts
 ai-framework/scripts/toon-convert.mts
 ai-framework/scripts/toon-convert.test.mts
 ai-framework/scripts/workflow-contracts.test.mts

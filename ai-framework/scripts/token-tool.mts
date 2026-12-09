@@ -59,7 +59,7 @@ export const MESSAGES = {
   "timed-out": "token-tool: ccusage timed out and was stopped",
   "output-too-large": "token-tool: ccusage output is over the size cap; nothing was parsed",
   "parse-invalid": "token-tool: ccusage output is not the expected JSON shape",
-  usage: "usage: node ai-framework/scripts/token-tool.mts <install|verify|run <claude|codex|opencode> [--since YYYYMMDD] [--until YYYYMMDD]>",
+  usage: "usage: node ai-framework/scripts/token-tool.mts <install|verify|report|run <claude|codex|opencode> [--since YYYYMMDD] [--until YYYYMMDD]>",
 } as const;
 export type FailureCode = Exclude<keyof typeof MESSAGES, "usage">;
 
@@ -796,6 +796,11 @@ async function runCommand(rest: string[], deps: RuntimeDeps, io: TokenToolIo): P
 export async function main(argv: string[], deps: RuntimeDeps, io: TokenToolIo = {}): Promise<number> {
   const [command, ...rest] = argv;
   if (command === "run") return runCommand(rest, deps, io);
+  if (command === "report") {
+    // Loaded on demand: the report module imports this one, so a static import would be a cycle.
+    const { reportCommand } = await import("./token-usage-report.mts");
+    return reportCommand(rest, deps);
+  }
   if ((command !== "install" && command !== "verify") || rest.length) {
     deps.io.stderr.write(`${MESSAGES.usage}\n`);
     return 2;

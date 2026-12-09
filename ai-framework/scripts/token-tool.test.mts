@@ -10,6 +10,15 @@ import {
 import type { RunResult, RuntimeDeps, SpawnOptions } from "./runtime/types.mts";
 import type { TestContext } from "node:test";
 import type { TokenToolIo } from "./token-tool.mts";
+import { TokenToolError } from "./token-tool.mts";
+import type { Vendor } from "./token-tool.mts";
+import { readData } from "./runtime/data-file.mts";
+import { appendLedgerRow, type LedgerSpan } from "../hooks/scripts/session-ledger.mts";
+import {
+  ARCHIFY_BIN, CHART_DATA, DATA_FILE, DELIVERY_RECEIPT, EXPLAINER_DRAFT, MARKDOWN_PREVIEW, REPORT_DIRECTORY,
+  buildExplainer, buildReport, formatTokens, reportCommand,
+} from "./token-usage-report.mts";
+import type { ReportIo, TokenReport } from "./token-usage-report.mts";
 
 const base = createTestDeps();
 const { fs, path } = base;
@@ -760,4 +769,156 @@ test("parsing is linear: tens of thousands of sessions, and hostile long ids, fi
   const dropped = parseCcusage("codex", hostile, { maxBytes: 64 * 1024 * 1024 });
   assert.equal(dropped.dropped, 2_000);
   assert.ok(performance.now() - begin < 2000);
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// S5: report (join + tokens.toon + Archify explainer draft). The real binary never runs: `run` returns fixtures.
+
+const SID = { a: "11111111-1111-4111-8111-111111111111", b: "22222222-2222-4222-8222-222222222222", c: "33333333-3333-4333-8333-333333333333" };
+const span = (vendor: "claude" | "opencode", sessionId: string, pitch: string, start = "2026-12-09T10:00:00.000Z"): LedgerSpan =>
+  ({ schema: 1, vendor, sessionId, pitch, phase: "build", scope: "S1", start, end: start });
+const claudeFor = (root: string): string => fixtureText("claude").replaceAll("-synthetic-home-project-alpha", encodeClaudeProjectPath(root));
+
+async function reportProject(t: TestContext, options: { fail?: Vendor; archify?: boolean } = {}) {
+  const ctx = await installed(t, () => ({ status: 0, signal: null, stdout: "", stderr: "" }));
+  const out: string[] = [], err: string[] = [];
+  const deps: RuntimeDeps = { ...ctx.deps, io: { ...ctx.deps.io, stdout: { write: (text) => { out.push(text); }, isTTY: false }, stderr: { write: (text) => { err.push(text); }, isTTY: false } } };
+  if (options.archify) {
+    fs.mkdirSync(path.join(ctx.root, path.dirname(ARCHIFY_BIN)), { recursive: true });
+    fs.writeFileSync(path.join(ctx.root, ARCHIFY_BIN), "// stub, never run\n");
+  }
+  const calls: string[] = [];
+  const reportIo: ReportIo = {
+    runOptions: ctx.receipt,
+    now: () => "2026-12-09T12:00:00.000Z",
+    run: async (vendor) => {
+      calls.push(vendor);
+      if (vendor === options.fail) throw new TokenToolError("timed-out");
+      return vendor === "claude" ? claudeFor(ctx.root) : fixtureText(vendor);
+    },
+  };
+  return { ...ctx, deps, out, err, calls, reportIo };
+}
+
+test("report join: exact (vendor, session id) only; several pitches are named together; other projects are left out", () => {
+  const claude = parseCcusage("claude", fixtureText("claude"), { projectRoot: "/synthetic/home/project-alpha" });
+  const opencode = parseCcusage("opencode", fixtureText("opencode"));
+  const spans = [
+    span("claude", SID.a, "12-ccusage-token-tracking"), span("claude", SID.a, "11-state-multi-page"),
+    span("opencode", SID.b, "99-wrong-vendor"), // same id under another vendor never matches a Claude row
+    span("opencode", "ses_synthetic1AbCdEfGhIjKlMn", "12-ccusage-token-tracking"),
+  ];
+  const report = buildReport([{ vendor: "claude", ...claude }, { vendor: "opencode", ...opencode }], spans, { generatedAt: "2026-12-09T12:00:00.000Z", ccusage: "20.1.3" });
+  const claudeSummary = report.vendors.find((v) => v.vendor === "claude")!;
+  assert.equal(claudeSummary.sessions, 2);
+  assert.equal(claudeSummary.otherProjects, 1);
+  assert.equal(claudeSummary.attributed, 1);
+  const groups = report.groups.map((g) => `${g.group}/${g.vendor}/${g.sessions}`);
+  assert.ok(groups.includes("11-state-multi-page + 12-ccusage-token-tracking/claude/1"));
+  assert.ok(groups.includes("(unattributed)/claude/1"));
+  assert.ok(groups.includes("12-ccusage-token-tracking/opencode/1"));
+  assert.ok(!groups.some((g) => g.startsWith("99-wrong-vendor")));
+  // Unattributed rows keep their evidence window; OpenCode has no time field.
+  assert.match(report.groups.find((g) => g.group === "(unattributed)" && g.vendor === "claude")!.window, /^\d{4}-\d{2}-\d{2} to \d{4}-\d{2}-\d{2}$/);
+  assert.equal(report.groups.find((g) => g.vendor === "opencode" && g.group === "(unattributed)")!.window, "not reported");
+  assert.equal(report.ledger.first, "2026-12-09T10:00:00.000Z");
+  // Unattributed groups sort last.
+  assert.equal(report.groups.at(-1)!.group, "(unattributed)");
+});
+
+test("report units: Unpriced and Unreported are counted apart and never added as 0; Cursor is not tracked", () => {
+  const opencode = parseCcusage("opencode", fixtureText("opencode"));
+  const report = buildReport([{ vendor: "opencode", ...opencode }, { vendor: "codex", error: "timed-out" }], [], { generatedAt: "x", ccusage: "20.1.3" });
+  const oc = report.vendors.find((v) => v.vendor === "opencode")!;
+  assert.equal(oc.unpriced, 1);
+  assert.equal(report.vendors.find((v) => v.vendor === "codex")!.status, "failed");
+  const { draft } = buildExplainer(report);
+  const text = JSON.stringify(draft);
+  assert.match(text, /1 Unpriced/);
+  assert.match(text, /run failed: timed-out/);
+  assert.match(text, /Failed runs: Codex\. Their totals are missing, not zero\./);
+  assert.match(text, /"label":"Cursor".*not tracked/);
+  assert.match(text, /all projects on this machine/);
+  assert.equal(formatTokens(4_370_000_000), "4.37B");
+});
+
+test("report writes tokens.toon, the explainer draft, chart data and receipts; without Archify a Markdown preview", async (t) => {
+  const ctx = await reportProject(t);
+  appendLedgerRow(span("claude", SID.a, "12-ccusage-token-tracking", new Date().toISOString()), ctx.root, ctx.deps);
+  const code = await reportCommand([], ctx.deps, ctx.reportIo);
+  assert.equal(code, 0, ctx.err.join(""));
+  assert.deepEqual(ctx.calls, ["claude", "codex", "opencode"]);
+  const data = readData(ctx.root, DATA_FILE, ctx.deps);
+  assert.equal(data.status, "parsed");
+  const report = (data as { value: TokenReport }).value;
+  assert.equal(report.vendors.find((v) => v.vendor === "claude")!.attributed, 1);
+  const reports = path.join(ctx.root, REPORT_DIRECTORY);
+  for (const name of [EXPLAINER_DRAFT, CHART_DATA, MARKDOWN_PREVIEW]) {
+    const text = fs.readFileSync(path.join(reports, name));
+    assert.equal(fs.readFileSync(path.join(reports, `${name}.written-sha256`)).trim(), base.crypto.sha256Hex(text));
+    // Built from parsed numbers and allow-listed labels only: no project path, synthetic or real.
+    assert.ok(!text.includes(ctx.root) && !text.includes("synthetic-home") && !text.includes(encodeClaudeProjectPath(ctx.root)), name);
+  }
+  assert.match(ctx.out.join(""), /Archify is not installed; \.project\/reports\/tokens\.md is the preview/);
+});
+
+test("report with Archify present prints validate/deliver for explainer only and writes no Markdown preview", async (t) => {
+  const ctx = await reportProject(t, { archify: true });
+  assert.equal(await reportCommand([], ctx.deps, ctx.reportIo), 0, ctx.err.join(""));
+  const printed = ctx.out.join("");
+  assert.match(printed, /ARCHIFY_UPDATE_CHECK_DISABLED=1 node \S+archify\.mjs validate explainer \.project\/reports\/tokens\.explainer\.json --json/);
+  assert.match(printed, /deliver explainer \.project\/reports\/tokens\.explainer\.json \.project\/reports\/tokens\.html --json/);
+  assert.ok(!fs.existsSync(path.join(ctx.root, REPORT_DIRECTORY, MARKDOWN_PREVIEW)));
+});
+
+test("a failed vendor run is reported as failed, never as zero, and the rest still report", async (t) => {
+  const ctx = await reportProject(t, { fail: "codex" });
+  assert.equal(await reportCommand([], ctx.deps, ctx.reportIo), 0, ctx.err.join(""));
+  assert.match(ctx.out.join(""), /codex: run failed \(timed-out\)/);
+  const report = (readData(ctx.root, DATA_FILE, ctx.deps) as { value: TokenReport }).value;
+  assert.equal(report.vendors.find((v) => v.vendor === "codex")!.status, "failed");
+  assert.equal(report.vendors.find((v) => v.vendor === "opencode")!.status, "ok");
+});
+
+test("report never overwrites a draft it did not write; its own draft or a delivered one is replaced", async (t) => {
+  const ctx = await reportProject(t);
+  const reports = path.join(ctx.root, REPORT_DIRECTORY);
+  fs.mkdirSync(reports, { recursive: true });
+  fs.writeFileSync(path.join(reports, EXPLAINER_DRAFT), "someone else's draft\n");
+  assert.equal(await reportCommand([], ctx.deps, ctx.reportIo), 1);
+  assert.match(ctx.err.join(""), /report-not-owned: \.project\/reports\/tokens\.explainer\.json/);
+  assert.equal(fs.readFileSync(path.join(reports, EXPLAINER_DRAFT)), "someone else's draft\n");
+  fs.rmSync(path.join(reports, EXPLAINER_DRAFT));
+  assert.equal(await reportCommand([], ctx.deps, ctx.reportIo), 0);
+  assert.equal(await reportCommand([], ctx.deps, ctx.reportIo), 0, "its own record proves ownership");
+  // A draft Archify delivered (receipt names its sha256) is also ours, even without the marker.
+  const draft = fs.readFileSync(path.join(reports, EXPLAINER_DRAFT));
+  fs.rmSync(path.join(reports, `${EXPLAINER_DRAFT}.written-sha256`));
+  fs.writeFileSync(path.join(reports, DELIVERY_RECEIPT), JSON.stringify({ specification: { sha256: base.crypto.sha256Hex(draft) } }));
+  assert.equal(await reportCommand([], ctx.deps, ctx.reportIo), 0, ctx.err.join(""));
+});
+
+test("report refuses a symlinked reports folder and an unverified install", { skip: process.platform === "win32" }, async (t) => {
+  const ctx = await reportProject(t);
+  const elsewhere = project(t);
+  fs.mkdirSync(path.join(ctx.root, ".project"), { recursive: true });
+  fs.symlinkSync(elsewhere, path.join(ctx.root, REPORT_DIRECTORY));
+  assert.equal(await reportCommand([], ctx.deps, ctx.reportIo), 1);
+  assert.deepEqual(fs.readdirSync(elsewhere), []);
+  const bare = project(t);
+  const { deps } = spyDeps(bare);
+  assert.equal(await reportCommand([], deps, { runOptions: ctx.receipt, run: async () => { throw new Error("must not run"); } }), 1);
+  assert.equal(await reportCommand(["extra"], deps), 2);
+});
+
+// Runs only where Archify is installed (git-ignored instance data): the draft must pass the real validator.
+const archifyBin = path.join(path.dirname(new URL(import.meta.url).pathname), "../..", ARCHIFY_BIN);
+if (!fs.existsSync(archifyBin)) console.log("skip: Archify not installed; the real validate case did not run");
+test("the token explainer draft passes `archify validate` (skipped when Archify is not installed)", { skip: !fs.existsSync(archifyBin) }, async (t) => {
+  const ctx = await reportProject(t);
+  appendLedgerRow(span("claude", SID.a, "12-ccusage-token-tracking", new Date().toISOString()), ctx.root, ctx.deps);
+  assert.equal(await reportCommand([], ctx.deps, ctx.reportIo), 0, ctx.err.join(""));
+  const result = await base.child.run("node", [archifyBin, "validate", "explainer", path.join(ctx.root, REPORT_DIRECTORY, EXPLAINER_DRAFT), "--json"],
+    { env: { ...process.env, ARCHIFY_UPDATE_CHECK_DISABLED: "1" }, encoding: "utf8" });
+  assert.equal(result.status, 0, String(result.stdout).slice(0, 800));
 });
