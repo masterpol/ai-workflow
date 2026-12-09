@@ -167,3 +167,5 @@ never read secret files) apply to S3–S5 and are part of their test lists above
   build playbook forbids a silent fallback to ordinary subagents while Orca is requested; two parser scopes do not justify an Orca run.
 - 2026-12-09 S4: GitLab CI is not read (GitHub Actions only), and a project without CI gets no delivery page ("No CI workflows
   found") rather than a page of the workflow's ship gates; the incident page already draws those gates.
+- 2026-12-09 S3: CI jobs that deploy to a named environment form their own "CI deploy environments" group; they are not wired to
+  services, because nothing in the files says which service a job deploys. A root Dockerfile counts only when nothing else is found.

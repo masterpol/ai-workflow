@@ -11,6 +11,7 @@ import { SECRET_PATTERNS, createProjectFacts } from "./facts-project.mts";
 import { MAP_DRAFT, PAGES, buildMap, createWorkflowPages, pageResult } from "./facts-pages.mts";
 import { loadManifest } from "./graphify-relations.mts";
 import { deliveryPage, readCi } from "./facts-ci.mts";
+import { deployPage, readDeploy } from "./facts-deploy.mts";
 import type { PageResult } from "./facts-pages.mts";
 
 export const STATUSES = ["observed", "proposed", "stale", "unavailable", "unconfigured"] as const;
@@ -510,9 +511,12 @@ export function createFactsGather(deps: RuntimeDeps = createNodeDeps(), limits: 
   /** Page builders. Pages that have no builder yet are reported as skipped with that reason, never guessed. */
   function buildPages(root: string, facts: Facts, stamp: string): PageResult[] {
     const notYet = { reason: "not built by this version" };
+    let cached: ReturnType<typeof ci> | undefined;
+    const ciFacts = () => (cached ??= ci(root));
     return PAGES.map((entry) => {
       if (entry.key === "overview") return pageResult("overview", { spec: explainer(facts, path.basename(root), stamp) });
-      if (entry.key === "delivery") return pageResult("delivery", deliveryPage(ci(root), clean));
+      if (entry.key === "deploy") return pageResult("deploy", deployPage(readDeploy(root, { read, fs, join: (...parts: string[]) => path.join(...parts) }, ciFacts()), clean));
+      if (entry.key === "delivery") return pageResult("delivery", deliveryPage(ciFacts(), clean));
       if (entry.key === "agents") return pageResult("agents", workflowPages.agents(root));
       if (entry.key === "incident") return pageResult("incident", workflowPages.incident(root));
       return pageResult(entry.key, notYet);
