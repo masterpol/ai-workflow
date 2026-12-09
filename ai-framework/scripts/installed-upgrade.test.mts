@@ -138,6 +138,8 @@ test("installed b26b45b project upgrades in two passes, preserving legacy data a
     const ignorePreview = JSON.parse(node(root, "ai-framework/scripts/add-skill.mts", skillUpdate));
     assert.deepEqual(ignorePreview.gitignore, [".agents/skills/managed-helper/", ".claude/skills/managed-helper/", ".cursor/skills/managed-helper/"]);
     node(root, "ai-framework/scripts/add-skill.mts", [...skillUpdate, "--apply", "--expect-gitignore", ignorePreview.gitignoreHash]);
+    // bundle-sync never edits .gitignore: the 2.73.1 upgrade note adds the MCP local-data rules by hand before the doctor.
+    write(root, ".gitignore", `${read(root, ".gitignore")}\n.project/mcp/access.json\n.project/mcp/managed.json\n.project/mcp/journal.json\n`);
     node(root, "ai-framework/scripts/workflow-doctor.mts", ["--fix", "--json"]);
     setupChecks(root); // compatible without running the consolidation migration
     const inventoryRows = JSON.parse(node(root, "ai-framework/scripts/pitch-compress.mts", ["inventory", "--json"]));

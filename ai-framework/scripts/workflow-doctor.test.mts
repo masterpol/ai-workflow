@@ -52,7 +52,7 @@ function fixture(t: TestContext): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "workflow-doctor-injection-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   fs.mkdirSync(path.join(root, "ai-framework/templates/project"), { recursive: true });
-  write(root, ".gitignore", ".project/metrics/\n.project/evals/runs/\n.project/evals/.cache/\n");
+  write(root, ".gitignore", ".project/metrics/\n.project/evals/runs/\n.project/evals/.cache/\n.project/mcp/access.json\n.project/mcp/managed.json\n.project/mcp/journal.json\n");
   return root;
 }
 function write(root: string, name: string, content: string): void {
@@ -693,6 +693,54 @@ test("doctor flags a .gitignore that misses eval runs or cache", async (t) => {
   assert.equal(item?.status, "fail");
   assert.match(item?.detail ?? "", /\.project\/evals\/runs\//);
   assert.match(item?.detail ?? "", /\.project\/evals\/\.cache\//);
+});
+
+const mcpIgnoreRules = [".project/mcp/access.json", ".project/mcp/managed.json", ".project/mcp/journal.json"];
+
+async function mcpIgnoreCheck(root: string, ignoreText: string): Promise<Check | undefined> {
+  write(root, ".gitignore", ignoreText);
+  const capture = injected(root);
+  await main(["--json"], capture.deps);
+  return checks(capture.output).find((entry) => entry.name === ".gitignore (MCP data)");
+}
+
+test("doctor fails a .gitignore that misses the MCP local data files, with the lines to add", async (t) => {
+  const root = fixture(t);
+  const item = await mcpIgnoreCheck(root, ".project/metrics/\n.project/evals/runs/\n.project/evals/.cache/\n.project/mcp/access.json\n");
+  assert.equal(item?.status, "fail");
+  assert.doesNotMatch(item?.detail ?? "", /access\.json/);
+  assert.match(item?.detail ?? "", /\.project\/mcp\/managed\.json, \.project\/mcp\/journal\.json/);
+  assert.match(item?.detail ?? "", /git rm --cached/);
+});
+
+test("doctor MCP data ignore check follows Git line rules", async (t) => {
+  const root = fixture(t);
+  for (const [label, text, status] of [
+    ["each file listed", mcpIgnoreRules.join("\n"), "pass"],
+    ["folder rule", ".project/mcp/\n", "pass"],
+    ["rooted folder rule with CRLF", "/.project/mcp/\r\n", "pass"],
+    ["leading space is part of the pattern", mcpIgnoreRules.map((rule) => ` ${rule}`).join("\n"), "fail"],
+    ["comment", mcpIgnoreRules.map((rule) => `# ${rule}`).join("\n"), "fail"],
+    ["negation", mcpIgnoreRules.map((rule) => `!${rule}`).join("\n"), "fail"],
+    ["parent folder without a slash", ".project\n", "pass"],
+    ["trailing slash on a file name matches only a folder", mcpIgnoreRules.map((rule) => `${rule}/`).join("\n"), "fail"],
+    ["escaped trailing space is part of the pattern", mcpIgnoreRules.map((rule) => `${rule}\\ `).join("\n"), "fail"],
+    ["glob is not a literal rule", ".project/mcp/*.json\n", "fail"],
+    ["empty file", "", "fail"],
+  ] as const) {
+    const item = await mcpIgnoreCheck(root, text);
+    assert.equal(item?.status, status, `${label}: ${item?.detail}`);
+  }
+});
+
+test("doctor reports a missing .gitignore for MCP data without failing on the read", async (t) => {
+  const root = fixture(t);
+  fs.rmSync(path.join(root, ".gitignore"));
+  const capture = injected(root);
+  await main(["--json"], capture.deps);
+  const item = checks(capture.output).find((entry) => entry.name === ".gitignore (MCP data)");
+  assert.equal(item?.status, "fail");
+  assert.match(item?.detail ?? "", /no \.gitignore/);
 });
 
 const packagesRule = ".project/skills/packages/";

@@ -22,6 +22,7 @@ import { CONSOLIDATION_COMMAND, MAX_TEMPLATE_BYTES, legacyInventory, readProject
 import { isBundleSetup } from "./entry-import.mts";
 import { ACCESS_PATH, LEGACY_MIGRATE_HINT, MAX_ACCESS_BYTES, expectedVendors, isAccessCheckedAt, isAccessHomes, isMcpAccessRow, projectVendors, readRegistry as readMcpRegistry } from "./mcp.mts";
 import { readGuarded } from "./mcp-vendors.mts";
+import { JOURNAL_PATH, LEDGER_PATH } from "./mcp-sync.mts";
 import type { ProbeState } from "./mcp-vendors.mts";
 
 import type { RuntimeDeps } from "./runtime/types.mts";
@@ -29,6 +30,19 @@ import type { RuntimeDeps } from "./runtime/types.mts";
 const TS_PARSE_SCRIPT = 'const m=require("module"),fs=require("fs");if(typeof m.stripTypeScriptTypes!=="function")process.exit(3);m.stripTypeScriptTypes(fs.readFileSync(process.argv[1],"utf8"));';
 const MCP_REFRESH = "run node ai-framework/scripts/mcp.mts check";
 const DAY_MS = 24 * 60 * 60 * 1000;
+const MCP_IGNORE_RULES = [ACCESS_PATH, LEDGER_PATH, JOURNAL_PATH] as const;
+
+/**
+ * Literal .gitignore coverage for files, under the same Git line rules as `missingSkillIgnoreRules`: only CR and unescaped
+ * trailing spaces are stripped; comment, negation, glob and whitespace-bearing lines never count. A line ending in `/` covers
+ * only paths under that folder (it never matches a file of that name); any other line covers that exact path or its subtree.
+ */
+export function missingFileIgnoreRules(ignoreText: string, files: readonly string[]): string[] {
+  const lines = ignoreText.split("\n").map((line) => line.replace(/\r$/, "").replace(/(?<!\\) +$/, ""))
+    .filter((line) => line && !/^[#!]|[*?\[\\\s]/.test(line))
+    .map((line) => line.replace(/^\//, ""));
+  return files.filter((file) => !lines.some((line) => line.endsWith("/") ? file.startsWith(line) : file === line || file.startsWith(`${line}/`)));
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -1040,6 +1054,31 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
     }
   }
 
+  // MCP access results, the ownership ledger and the removal journal are machine-local; bundle-sync never edits a project's
+  // .gitignore, so an installed project must carry these rules itself (a committed ledger clones without 0600 and is refused).
+  function checkMcpGitignore(): void {
+    const name = ".gitignore (MCP data)";
+    const fix = "add each missing path as its own line in .gitignore (or `.project/mcp/` to cover all three); files already committed also need `git rm --cached <path>`";
+    let ignoreText: string;
+    try {
+      const stored = snapshot(context(root, "project", undefined, deps), ".gitignore", "target", deps);
+      if (!stored) {
+        record("fail", name, `no .gitignore found; ${fix}`);
+        return;
+      }
+      ignoreText = Buffer.from(stored.data, "base64").toString();
+    } catch {
+      record("fail", name, ".gitignore could not be read safely; it must be a regular file, not a symbolic link");
+      return;
+    }
+    const missing = missingFileIgnoreRules(ignoreText, MCP_IGNORE_RULES);
+    if (missing.length) {
+      record("fail", name, `missing ignore rule(s): ${missing.join(", ")}; ${fix}`);
+    } else {
+      record("pass", name, "a literal ignore rule covers the MCP access results, ownership ledger and removal journal (negation lines are not interpreted)");
+    }
+  }
+
   function checkMcpAccess(): void {
     const name = "MCP access";
     const registry = readMcpRegistry(root, deps);
@@ -1303,6 +1342,7 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
       checkToonMandatory(),
       checkGitignore(),
       checkSkillGitignore(),
+      checkMcpGitignore(),
       checkMcpAccess(),
     ]);
     await checkProjectScaffold();
