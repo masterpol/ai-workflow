@@ -112,3 +112,24 @@ test("the delivery page is read from .github/workflows, skips links and passes r
     assert.equal(run.status, 0, String(run.stdout).slice(0, 1500));
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
+
+test("audit: an inline environment is kept only as a plain name; flow mappings and expressions are counted, never copied", () => {
+  const text = "on: push\njobs:\n  a:\n    environment: {name: production, url: https://app.example.com/x}\n  b:\n    environment: ${{ vars.TARGET }}\n  c:\n    environment:\n      name: ${{ inputs.env }}\n  d:\n    environment: staging\n";
+  const workflow = parseWorkflow("w.yml", text);
+  assert.deepEqual(workflow.jobs.map((job) => job.environment ?? null), [null, null, null, "staging"]);
+  assert.equal(workflow.notUnderstood, 3);
+  const page = deliveryPage({ workflows: [workflow], filesSkipped: 0, truncated: false }, api.clean);
+  assert.doesNotMatch(JSON.stringify(page), /example|url|vars\.|inputs\./);
+});
+
+test("audit: needs and on lists at the key's own indent are read; duplicate job ids and a flow `jobs:` are counted", () => {
+  const text = "on:\n- push\n- pull_request\njobs:\n  build:\n    x: 1\n  test:\n    needs:\n    - build\n  build:\n    x: 2\n";
+  const workflow = parseWorkflow("w.yml", text);
+  assert.deepEqual(workflow.triggers, ["push", "pull_request"]);
+  assert.deepEqual(workflow.jobs.map((job) => [job.id, job.needs]), [["build", []], ["test", ["build"]]]);
+  assert.equal(workflow.notUnderstood, 1, "the duplicate `build` key");
+  assert.equal(parseWorkflow("w.yml", "on: push\njobs: {a: {}}\n").notUnderstood, 1);
+  const page = deliveryPage({ workflows: [workflow], filesSkipped: 0, truncated: false }, api.clean) as { spec: { nodes: { id: string }[] } };
+  const ids = page.spec.nodes.map((node) => node.id);
+  assert.equal(new Set(ids).size, ids.length, "node ids are unique");
+});

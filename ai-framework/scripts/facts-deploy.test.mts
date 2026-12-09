@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createTestDeps, spawnSync, tempFixture } from "./runtime/test-helpers.mts";
 import { createFactsGather } from "./facts-gather.mts";
-import { deployPage, imageName, parseCompose, parseManifests } from "./facts-deploy.mts";
+import { deployPage, imageName, parseCompose, parseManifests, renderServices } from "./facts-deploy.mts";
 
 const deps = createTestDeps();
 const { existsSync, rmSync } = deps.fs;
@@ -112,4 +112,30 @@ test("deployPage keeps labels inside Archify's limits for a hostile service name
   const spec = result.spec as unknown as Spec;
   assert.ok(String(spec.components[0].label).length <= 22);
   assert.doesNotMatch(JSON.stringify(spec), /<b>|\]\(javascript/);
+});
+
+test("audit: render.yaml names come only from services items, line by line, in bounded time", () => {
+  const blueprint = "services:\n  - type: web\n    name: web\n    envVars:\n      - key: X\n        name: not-a-service\n  - name: worker\n    type: worker\ndatabases:\n  - name: prod-db\n";
+  assert.deepEqual(renderServices(blueprint), { names: ["web", "worker"], notUnderstood: 0 });
+  assert.equal(renderServices("services: {web: {}}\n").notUnderstood, 1);
+  const started = Date.now();
+  renderServices(`services:\n${"\n".repeat(200000)}  - name: late\n`);
+  assert.ok(Date.now() - started < 2000, "a long blank run stays linear");
+});
+
+test("audit: repeated names keep unique node ids; flow compose and duplicate depends_on are bounded; a linked Dockerfile is not a platform", () => {
+  assert.deepEqual(parseCompose("services: {web: {image: nginx}}\n"), { services: [], notUnderstood: 1 });
+  const compose = parseCompose("services:\n  web:\n    depends_on: [db, db, db]\n  db:\n    image: postgres\n");
+  assert.deepEqual(compose.services[0].dependsOn, ["db"]);
+  const facts = { platforms: [{ label: "Kubernetes", evidence: "k8s/", services: [
+    { name: "web", kind: "Deployment", dependsOn: [], stateful: false }, { name: "web", kind: "Service", dependsOn: [], stateful: false }, { name: "api", kind: "Deployment", dependsOn: [], stateful: false },
+  ] }], notUnderstood: 0, filesSkipped: 0, truncated: false };
+  const result = deployPage(facts as Parameters<typeof deployPage>[0], api.clean) as { spec: { components: { id: string }[] } };
+  const ids = result.spec.components.map((component) => component.id);
+  assert.equal(new Set(ids).size, 3);
+  const root = tempFixture(deps, { "VERSION": "1\n", "elsewhere": "FROM x\n" });
+  try {
+    deps.fs.symlinkSync(join(root, "elsewhere"), join(root, "Dockerfile"));
+    assert.equal(page(root).status, "skipped");
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });

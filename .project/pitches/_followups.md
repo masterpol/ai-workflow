@@ -980,3 +980,7 @@ recovered under another.
 - `orca-dispatch.test.mts` "concurrent coordinators cannot double-own a task or exceed the worker cap" failed once in a full-suite run
   (2026-12-09, after archive-only changes) and passed 3 of 3 reruns of its file; likely timing under full-suite load. Same shape as the
   unidentified one-off failure recorded in pitch 10's deviations.
+- Pitch 11 audit S5: add tests that symlink a whole directory (`.github`, `docs`, `deploy`) outside the project and assert the
+  `/state` collectors list nothing from it; today only single linked files are tested (2026-12-09).
+- Pitch 11 audit N6: `fit`, `scalar` and `indentOf` are duplicated across `facts-pages.mts`, `facts-ci.mts` and `facts-deploy.mts`;
+  share them at `/cooldown`. Also tune the audit scratch copy to include `ai-framework/rules/` so reviewers can walk their checklists.

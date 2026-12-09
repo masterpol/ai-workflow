@@ -114,7 +114,7 @@ export function buildMap(results: PageResult[], projectLabel: string, generatedA
 type Read = (root: string, rel: string, maxBytes?: number) => { text?: string; missing?: true; error?: string };
 type Answer = { spec: Record<string, unknown> } | { reason: string };
 interface Relation { path: string; phaseDoc?: string; dispatches?: string[] }
-type LoadRelations = (root: string, rel: string, optional: boolean) => { entries: Relation[]; present: boolean; fatal?: boolean };
+type LoadRelations = (root: string, rel: string, optional: boolean) => { entries: Relation[]; present: boolean; fatal?: boolean; problems?: unknown[] };
 interface DirFs { lstatSync(path: string): { isSymbolicLink(): boolean; isDirectory(): boolean; isFile(): boolean }; readdirSync(path: string): string[] }
 
 export const AGENT_PHASES = Object.freeze([
@@ -188,7 +188,10 @@ export function createWorkflowPages(helpers: { read: Read; clean: (text: unknown
     nodes.push({ id: "hooks", lane: "guards", col: guardCol + 1, type: "messagebus", label: `${hooks.length} hook event${hooks.length === 1 ? "" : "s"}`, sublabel: settingsNote ?? (hooks.length ? fit(clean(`${hooks[0]}${hooks.length > 1 ? ` +${hooks.length - 1} more` : ""}`), SUBLABEL_MAX) : "none wired"), ...(settings.text !== undefined ? { explanation: "Evidence: .claude/settings.json (counts and hook event names only)" } : {}) });
     const guarded = `ph${(buildIndex < 0 ? 1 : buildIndex) + 1}`;
     edges.push({ from: guarded, to: "perm", label: "tool call", role: "branch" }, { from: "perm", to: "hooks", label: "allowed" });
-    return { spec: workflowSpec("Agent tool-call loop", "How agents act here: phase skills dispatch subagents; tool calls pass permission rules and hooks.", "state-agents.html",
+    // Entries the relations reader refused are not drawn; the subtitle says so instead of claiming a full count.
+    const refused = (manifest.problems?.length ?? 0) + (overlay.problems?.length ?? 0);
+    const subtitle = `How agents act here: phase skills dispatch subagents; tool calls pass permission rules and hooks.${refused ? ` At least: ${refused} relation problem${refused === 1 ? "" : "s"} not drawn.` : ""}`;
+    return { spec: workflowSpec("Agent tool-call loop", subtitle, "state-agents.html",
       [{ id: "owner", label: "Owner" }, { id: "phases", label: "Phase skills" }, { id: "agents", label: "Subagents" }, { id: "guards", label: "Guards", variant: "exception" }],
       nodes, edges, phases.map((_, index) => `ph${index + 1}`)) };
   }
@@ -202,7 +205,7 @@ export function createWorkflowPages(helpers: { read: Read; clean: (text: unknown
         let current = root, ok = true;
         for (const part of dir === "." ? [] : dir.split("/")) { current = helpers.join(current, part); const stat = helpers.fs.lstatSync(current); if (stat.isSymbolicLink() || !stat.isDirectory()) { ok = false; break; } }
         if (!ok) continue;
-        const names = helpers.fs.readdirSync(full).slice(0, 2000).filter((name) => RUNBOOK_NAME.test(name)).sort();
+        const names = helpers.fs.readdirSync(full).sort().slice(0, 2000).filter((name) => RUNBOOK_NAME.test(name));
         for (const name of names) {
           const stat = helpers.fs.lstatSync(helpers.join(full, name));
           if (!stat.isSymbolicLink() && stat.isFile()) found.push(dir === "." ? name : `${dir}/${name}`);

@@ -55,11 +55,14 @@ export function parseWorkflow(file: string, text: string): CiWorkflow {
     const indent = indentOf(raw), line = raw.trim();
     if (/(^|[\s:[,])[&*][A-Za-z0-9_-]/.test(line) || line.startsWith("<<:")) { workflow.notUnderstood++; continue; }
     if (indent === 0) {
+      // `on:` followed by a list at the key's own indent is valid YAML.
+      if (section === "on" && line.startsWith("- ")) { addTrigger(scalar(line.slice(2))); continue; }
       section = "none"; job = undefined; listing = undefined; environmentBlock = -1;
       const match = /^("?)(on|true|jobs|name)\1\s*:\s*(.*)$/.exec(line);
       if (!match) continue;
       const [, , key, rest] = match;
       if (key === "name") { const value = scalar(rest); if (value) workflow.name = value; continue; }
+      if (key === "jobs" && rest.trim()) { workflow.notUnderstood++; continue; }
       if (key === "jobs") { section = "jobs"; sectionIndent = 0; childIndent = -1; continue; }
       // `on` (YAML 1.1 readers turn a bare `on` into `true`).
       if (rest.trim()) { const list = flowList(rest); if (list) list.forEach(addTrigger); else workflow.notUnderstood++; continue; }
@@ -81,21 +84,21 @@ export function parseWorkflow(file: string, text: string): CiWorkflow {
       listing = undefined; environmentBlock = -1;
       const match = /^("?)([A-Za-z_][A-Za-z0-9_-]{0,80})\1\s*:\s*$/.exec(line);
       if (!match) { workflow.notUnderstood++; job = undefined; continue; }
-      if (workflow.jobs.length >= CI_LIMITS.jobs) { workflow.notUnderstood++; job = undefined; continue; }
+      if (workflow.jobs.length >= CI_LIMITS.jobs || workflow.jobs.some((item) => item.id === match[2])) { workflow.notUnderstood++; job = undefined; continue; }
       job = { id: match[2], needs: [], expands: false, deployish: DEPLOY.test(match[2]) };
       workflow.jobs.push(job); jobIndent = indent; jobKeyIndent = -1;
       continue;
     }
     if (!job || indent <= jobIndent) continue;
     if (jobKeyIndent < 0) jobKeyIndent = indent;
-    if (listing && indent > listing.indent && line.startsWith("- ")) {
+    if (listing && indent >= listing.indent && line.startsWith("- ")) {
       const item = scalar(line.slice(2));
-      if (KEY.test(item) && job.needs.length < CI_LIMITS.needs) job.needs.push(item); else workflow.notUnderstood++;
+      if (!KEY.test(item) || job.needs.length >= CI_LIMITS.needs) workflow.notUnderstood++; else if (!job.needs.includes(item)) job.needs.push(item);
       continue;
     }
     if (environmentBlock >= 0 && indent > environmentBlock) {
       const match = /^name\s*:\s*(.+)$/.exec(line);
-      if (match && !job.environment) job.environment = scalar(match[1]);
+      if (match && !job.environment) { const value = scalar(match[1]); if (KEY.test(value)) job.environment = value; else workflow.notUnderstood++; }
       continue;
     }
     if (indent !== jobKeyIndent) continue;
@@ -106,11 +109,15 @@ export function parseWorkflow(file: string, text: string): CiWorkflow {
     if (key === "needs") {
       if (!rest.trim()) { listing = { key: "needs", indent }; continue; }
       const list = flowList(rest);
-      if (list) job.needs.push(...list.slice(0, CI_LIMITS.needs)); else workflow.notUnderstood++;
+      if (list) { for (const item of list) if (!job.needs.includes(item) && job.needs.length < CI_LIMITS.needs) job.needs.push(item); } else workflow.notUnderstood++;
     } else if (key === "name") { const value = scalar(rest); if (value) { job.name = value; if (DEPLOY.test(value)) job.deployish = true; } }
     else if (key === "environment") {
       if (!rest.trim()) environmentBlock = indent;
-      else job.environment = scalar(rest);
+      else {
+        // Only a plain name: a flow mapping can carry `url:`, an expression is not a name.
+        const value = scalar(rest);
+        if (KEY.test(value)) job.environment = value; else workflow.notUnderstood++;
+      }
     }
     else if (key === "strategy" || key === "uses") job.expands = true;
   }
@@ -186,7 +193,7 @@ export function deliveryPage(facts: CiFacts, clean: (text: unknown) => string): 
     const lane = used.get(col) ?? 0;
     if (col >= COLS || lane >= LANES) { hidden++; continue; }
     used.set(col, lane + 1);
-    const id = `j${ids.size + 1}`;
+    const id = `j${nodes.length}`;
     ids.set(job.id, id);
     const notes = [job.environment ? `to ${job.environment}` : "", job.expands ? "expands at run time" : ""].filter(Boolean).join("; ");
     nodes.push({

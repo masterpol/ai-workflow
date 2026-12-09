@@ -43,7 +43,10 @@ export function parseCompose(text: string): { services: DeployService[]; notUnde
     if (!raw.trim() || raw.trimStart().startsWith("#")) continue;
     const indent = indentOf(raw), line = raw.trim();
     if (/(^|[\s:[,])[&*][A-Za-z0-9_-]/.test(line) || line.startsWith("<<:")) { notUnderstood++; continue; }
-    if (indent === 0) { inServices = /^services\s*:\s*$/.test(line); serviceIndent = -1; current = undefined; continue; }
+    if (indent === 0) {
+      // A flow mapping (`services: {web: ...}`) is not read; it is counted.
+      if (/^services[ \t]*:[ \t]*\S/.test(line)) notUnderstood++;
+      inServices = /^services[ \t]*:[ \t]*$/.test(line); serviceIndent = -1; current = undefined; continue; }
     if (!inServices) continue;
     if (serviceIndent < 0) serviceIndent = indent;
     if (indent === serviceIndent) {
@@ -61,7 +64,7 @@ export function parseCompose(text: string): { services: DeployService[]; notUnde
       if (dependsChild < 0) dependsChild = indent;
       if (indent !== dependsChild) continue;
       const item = line.startsWith("- ") ? scalar(line.slice(2)) : (/^([A-Za-z0-9][A-Za-z0-9._-]*)\s*:/.exec(line)?.[1] ?? "");
-      if (NAME.test(item) && !current.dependsOn.includes(item)) current.dependsOn.push(item);
+      if (NAME.test(item) && !current.dependsOn.includes(item) && current.dependsOn.length < DEPLOY_LIMITS.services) current.dependsOn.push(item);
       continue;
     }
     if (indent !== keyIndent) continue;
@@ -79,7 +82,10 @@ export function parseCompose(text: string): { services: DeployService[]; notUnde
       else {
         const text = scalar(rest);
         const items = text.startsWith("[") && text.endsWith("]") ? text.slice(1, -1).split(",").map(scalar) : [text];
-        for (const item of items) if (NAME.test(item)) current.dependsOn.push(item); else notUnderstood++;
+        for (const item of items) {
+          if (!NAME.test(item)) notUnderstood++;
+          else if (!current.dependsOn.includes(item) && current.dependsOn.length < DEPLOY_LIMITS.services) current.dependsOn.push(item);
+        }
       }
     }
   }
@@ -102,6 +108,38 @@ function tomlTop(text: string, keys: string[]): Record<string, string> {
 }
 
 /** Kubernetes manifests: per document, top-level `kind:` and `metadata:` → `name:`. Helm templates (`{{`) are counted, not read. */
+/**
+ * Render blueprint service names: `name:` only on items of the top-level `services:` list, read line by line
+ * (a whole-file `\s*` scan with the `m` flag is cubic on long blank runs). Databases, disks and env vars are not services.
+ */
+export function renderServices(text: string): { names: string[]; notUnderstood: number } {
+  const names: string[] = [];
+  let notUnderstood = 0, inServices = false, dash = -1;
+  const take = (value: string) => {
+    const name = scalar(value);
+    if (!NAME.test(name)) notUnderstood++;
+    else if (!names.includes(name) && names.length < DEPLOY_LIMITS.services) names.push(name);
+  };
+  for (const raw of text.replace(/\r\n?/g, "\n").split("\n")) {
+    if (!raw.trim() || raw.trimStart().startsWith("#")) continue;
+    const indent = indentOf(raw), line = raw.trim();
+    if (indent === 0) {
+      if (/^services[ \t]*:[ \t]*\S/.test(line)) notUnderstood++;
+      inServices = /^services[ \t]*:[ \t]*$/.test(line); dash = -1; continue;
+    }
+    if (!inServices) continue;
+    if (line.startsWith("- ")) {
+      if (dash < 0) dash = indent;
+      if (indent !== dash) continue;
+      const match = /^name[ \t]*:[ \t]*(.+)$/.exec(line.slice(2).trim());
+      if (match) take(match[1]);
+      continue;
+    }
+    if (dash >= 0 && indent === dash + 2) { const match = /^name[ \t]*:[ \t]*(.+)$/.exec(line); if (match) take(match[1]); }
+  }
+  return { names, notUnderstood };
+}
+
 export function parseManifests(text: string): { objects: { kind: string; name: string }[]; notUnderstood: number } {
   const objects: { kind: string; name: string }[] = [];
   let notUnderstood = 0;
@@ -145,7 +183,7 @@ export function readDeploy(root: string, helpers: { read: Read; fs: DeployFs; jo
     try {
       const names = helpers.fs.readdirSync(rel === "." ? root : helpers.join(root, rel));
       if (names.length > DEPLOY_LIMITS.perDir) facts.truncated = true;
-      return names.slice(0, DEPLOY_LIMITS.perDir).sort();
+      return names.sort().slice(0, DEPLOY_LIMITS.perDir);
     } catch { return []; }
   };
   const text = (rel: string): string | undefined => {
@@ -180,15 +218,17 @@ export function readDeploy(root: string, helpers: { read: Read; fs: DeployFs; jo
     if (!has(file)) continue;
     const body = text(file);
     if (body === undefined) continue;
-    if (file === "app.yaml" && !/^runtime\s*:/m.test(body)) continue;
-    const names = [...body.matchAll(/^\s*-?\s*name\s*:\s*(.+)$/gm)].map((match) => scalar(match[1])).filter((name) => NAME.test(name)).slice(0, DEPLOY_LIMITS.services);
-    const service = /^service\s*:\s*(.+)$/m.exec(body);
+    if (file === "app.yaml" && !/^runtime[ \t]*:/m.test(body)) continue;
+    const render = file === "render.yaml" ? renderServices(body) : { names: [], notUnderstood: 0 };
+    facts.notUnderstood += render.notUnderstood;
+    const names = render.names;
+    const service = /^service[ \t]*:[ \t]*(.+)$/m.exec(body);
     const services = (file === "app.yaml" ? [service ? scalar(service[1]) : "default"] : names).filter((name) => NAME.test(name));
     facts.platforms.push({ label: file === "render.yaml" ? "Render" : "Google App Engine", evidence: file, services: (services.length ? services : ["app"]).map((name) => ({ name, kind: file === "render.yaml" ? "render service" : "app engine service", dependsOn: [], stateful: STATEFUL.test(name) })) });
   }
   if (has("Procfile")) {
     const body = text("Procfile");
-    const processes = body === undefined ? [] : [...body.matchAll(/^([A-Za-z0-9_-]{1,40})\s*:/gm)].map((match) => match[1]).slice(0, DEPLOY_LIMITS.services);
+    const processes = body === undefined ? [] : [...body.matchAll(/^([A-Za-z0-9_-]{1,40})[ \t]*:/gm)].map((match) => match[1]).slice(0, DEPLOY_LIMITS.services);
     if (processes.length) facts.platforms.push({ label: "Procfile processes", evidence: "Procfile", services: processes.map((name) => ({ name, kind: "process", dependsOn: [], stateful: false })) });
   }
   const objects: { kind: string; name: string }[] = [];
@@ -210,7 +250,8 @@ export function readDeploy(root: string, helpers: { read: Read; fs: DeployFs; jo
   if (workloads.length) facts.platforms.push({ label: "Kubernetes", evidence: `${k8sEvidence.join(", ")}/`, services: workloads.map((object) => ({ name: object.name, kind: object.kind, dependsOn: [], stateful: object.kind === "StatefulSet" || STATEFUL.test(object.name) })) });
   const charts = list("charts").filter((name) => plainDir(`charts/${name}`) && NAME.test(name)).slice(0, DEPLOY_LIMITS.services);
   if (charts.length) facts.platforms.push({ label: "Helm charts", evidence: "charts/", services: charts.map((name) => ({ name, kind: "helm chart", dependsOn: [], stateful: STATEFUL.test(name) })) });
-  if (!facts.platforms.length && top.some((name) => /^Dockerfile(\.[A-Za-z0-9_-]+)?$/.test(name))) {
+  const plainFile = (name: string): boolean => { try { return helpers.fs.lstatSync(helpers.join(root, name)).isFile(); } catch { return false; } };
+  if (!facts.platforms.length && top.some((name) => /^Dockerfile(\.[A-Za-z0-9_-]+)?$/.test(name) && plainFile(name))) {
     facts.platforms.push({ label: "Container image", evidence: "Dockerfile", services: [{ name: "image", kind: "built from Dockerfile", dependsOn: [], stateful: false }] });
   }
   const environments = new Map<string, string[]>();
@@ -236,8 +277,9 @@ export function deployPage(facts: DeployFacts, clean: (text: unknown) => string)
     const wraps: string[] = [];
     for (const service of platform.services) {
       if (drawn >= DRAWN) { hidden++; continue; }
-      const id = `s${platformIndex + 1}x${ids.size + 1}`;
-      ids.set(service.name, id);
+      // Kubernetes often names a Deployment and its Service alike: ids count drawn nodes, not names.
+      const id = `s${platformIndex + 1}x${wraps.length + 1}`;
+      if (!ids.has(service.name)) ids.set(service.name, id);
       wraps.push(id);
       drawn++;
       components.push({
