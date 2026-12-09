@@ -24,6 +24,7 @@ import { ACCESS_PATH, LEGACY_MIGRATE_HINT, MAX_ACCESS_BYTES, expectedVendors, is
 import { readGuarded } from "./mcp-vendors.mts";
 import { JOURNAL_PATH, LEDGER_PATH } from "./mcp-sync.mts";
 import type { ProbeState } from "./mcp-vendors.mts";
+import { MESSAGES as TOKEN_TOOL_MESSAGES, TOOL_DIR as TOKEN_TOOL_DIR, readVerifiedReceipt } from "./token-tool.mts";
 
 import type { RuntimeDeps } from "./runtime/types.mts";
 
@@ -31,6 +32,7 @@ const TS_PARSE_SCRIPT = 'const m=require("module"),fs=require("fs");if(typeof m.
 const MCP_REFRESH = "run node ai-framework/scripts/mcp.mts check";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MCP_IGNORE_RULES = [ACCESS_PATH, LEDGER_PATH, JOURNAL_PATH] as const;
+const TOKEN_TOOL_IGNORE_RULES = [".project/tools/"] as const;
 
 /**
  * Literal .gitignore coverage for files, under Git's line rules: only CR and trailing spaces are stripped (a line with a
@@ -1095,6 +1097,43 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
     }
   }
 
+  // The pinned ccusage unpacked by `token-tool install` is local instance data; a project must ignore it itself (bundle-sync never edits .gitignore).
+  function checkTokenToolGitignore(): void {
+    const name = ".gitignore (token tool)";
+    const fix = "add `.project/tools/` as its own line in .gitignore; files already committed also need `git rm -r --cached .project/tools`";
+    let ignoreText: string;
+    try {
+      const stored = snapshot(context(root, "project", undefined, deps), ".gitignore", "target", deps);
+      if (!stored) {
+        record("fail", name, `no .gitignore found; ${fix}`);
+        return;
+      }
+      ignoreText = Buffer.from(stored.data, "base64").toString();
+    } catch {
+      record("fail", name, ".gitignore could not be read safely; it must be a regular file, not a symbolic link");
+      return;
+    }
+    const missing = missingFileIgnoreRules(ignoreText, TOKEN_TOOL_IGNORE_RULES);
+    if (missing.length) {
+      record("fail", name, `missing ignore rule(s): ${missing.join(", ")}; ${fix}`);
+    } else {
+      record("pass", name, "a literal ignore rule covers the pinned token tool folder, with no later negation that could re-include it");
+    }
+  }
+
+  // Offline: reads the receipt and re-hashes the unpacked files. It never runs the binary (the live use is `token-tool.mts`).
+  function checkTokenTool(): void {
+    const name = "token tool";
+    const result = readVerifiedReceipt(root, deps);
+    if (result.ok) {
+      record("pass", name, `ccusage ${result.receipt.version} installed; ${result.receipt.files.length} file(s) match the receipt`);
+    } else if (result.code === "not-installed") {
+      record("info", name, `not installed; run node ai-framework/scripts/token-tool.mts install (${TOKEN_TOOL_DIR})`);
+    } else {
+      record("fail", name, `${TOKEN_TOOL_MESSAGES[result.code]}${result.count ? ` (${result.count} file(s))` : ""}`);
+    }
+  }
+
   function checkMcpAccess(): void {
     const name = "MCP access";
     const registry = readMcpRegistry(root, deps);
@@ -1360,6 +1399,8 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
       checkGitignore(),
       checkSkillGitignore(),
       checkMcpGitignore(),
+      checkTokenToolGitignore(),
+      checkTokenTool(),
       checkMcpAccess(),
     ]);
     await checkProjectScaffold();

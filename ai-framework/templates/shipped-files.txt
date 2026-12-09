@@ -227,6 +227,7 @@ ai-framework/hooks/scripts/workflow-capture.mts
 ai-framework/hooks/scripts/workflow-capture.test.mts
 ai-framework/hooks/scripts/workflow-notice.mts
 ai-framework/hooks/scripts/workflow-notice.test.mts
+ai-framework/integrations/ccusage.pin.json
 ai-framework/integrations/harnesses.md
 ai-framework/integrations/mcp.md
 ai-framework/integrations/orca-vendors.example.json
@@ -411,6 +412,8 @@ ai-framework/scripts/skill-sync.mts
 ai-framework/scripts/skill-sync.test.mts
 ai-framework/scripts/skill-vendors.mts
 ai-framework/scripts/skill-vendors.test.mts
+ai-framework/scripts/token-tool.mts
+ai-framework/scripts/token-tool.test.mts
 ai-framework/scripts/toon-convert.mts
 ai-framework/scripts/toon-convert.test.mts
 ai-framework/scripts/workflow-contracts.test.mts
@@ -453,7 +456,6 @@ ai-framework/templates/project/rules/README.md
 ai-framework/templates/project/runs/README.md
 ai-framework/templates/project/status.md
 ai-framework/templates/shipped-files.txt
-ai-framework/tools/ccusage.pin.json
 ai-framework/workflow/overview.md
 ai-framework/workflow/phases/0-shape.md
 ai-framework/workflow/phases/1-plan.md

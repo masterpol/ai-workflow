@@ -52,7 +52,7 @@ function fixture(t: TestContext): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "workflow-doctor-injection-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   fs.mkdirSync(path.join(root, "ai-framework/templates/project"), { recursive: true });
-  write(root, ".gitignore", ".project/metrics/\n.project/evals/runs/\n.project/evals/.cache/\n.project/mcp/access.json\n.project/mcp/managed.json\n.project/mcp/journal.json\n");
+  write(root, ".gitignore", ".project/metrics/\n.project/evals/runs/\n.project/evals/.cache/\n.project/mcp/access.json\n.project/mcp/managed.json\n.project/mcp/journal.json\n.project/tools/\n");
   return root;
 }
 function write(root: string, name: string, content: string): void {
@@ -771,6 +771,117 @@ test("doctor reports a missing .gitignore for MCP data without failing on the re
   const item = checks(capture.output).find((entry) => entry.name === ".gitignore (MCP data)");
   assert.equal(item?.status, "fail");
   assert.match(item?.detail ?? "", /no \.gitignore/);
+});
+
+async function tokenToolIgnoreCheck(root: string, ignoreText: string | null): Promise<{ item: Check | undefined; calls: string[][] }> {
+  if (ignoreText === null) fs.rmSync(path.join(root, ".gitignore"));
+  else write(root, ".gitignore", ignoreText);
+  const capture = injected(root);
+  await main(["--json"], capture.deps);
+  return { item: checks(capture.output).find((entry) => entry.name === ".gitignore (token tool)"), calls: capture.calls };
+}
+
+test("doctor fails a .gitignore that misses .project/tools/, with the line to add", async (t) => {
+  const root = fixture(t);
+  const { item } = await tokenToolIgnoreCheck(root, ".project/metrics/\n.project/mcp/\n");
+  assert.equal(item?.status, "fail");
+  assert.match(item?.detail ?? "", /missing ignore rule\(s\): \.project\/tools\//);
+  assert.match(item?.detail ?? "", /git rm -r --cached/);
+});
+
+test("doctor token tool ignore check follows Git line rules", async (t) => {
+  const root = fixture(t);
+  for (const [label, text, status] of [
+    ["folder rule", ".project/tools/\n", "pass"],
+    ["rooted rule with CRLF", "/.project/tools/\r\n", "pass"],
+    ["parent folder", ".project\n", "pass"],
+    ["comment", "# .project/tools/\n", "fail"],
+    ["negation", "!.project/tools/\n", "fail"],
+    ["glob is not a literal rule", ".project/tools/*\n", "fail"],
+    ["a later negation re-includes it", ".project/tools/\n!.project/tools/\n", "fail"],
+    ["sibling prefix", ".project/tool/\n", "fail"],
+    ["empty file", "", "fail"],
+  ] as const) {
+    const { item } = await tokenToolIgnoreCheck(root, text);
+    assert.equal(item?.status, status, `${label}: ${item?.detail}`);
+  }
+});
+
+test("doctor reports a missing .gitignore for the token tool as a failure", async (t) => {
+  const root = fixture(t);
+  const { item } = await tokenToolIgnoreCheck(root, null);
+  assert.equal(item?.status, "fail");
+  assert.match(item?.detail ?? "", /no \.gitignore/);
+});
+
+test("an installed project whose .gitignore lacks .project/tools/ fails the token tool ignore check until the rule is added", async (t) => {
+  const root = fixture(t);
+  // The state of a project that installed an older bundle: every earlier local-data rule, no token tool rule.
+  const older = ".project/metrics/\n.project/evals/runs/\n.project/evals/.cache/\n.project/mcp/access.json\n.project/mcp/managed.json\n.project/mcp/journal.json\n";
+  assert.equal((await tokenToolIgnoreCheck(root, older)).item?.status, "fail");
+  assert.equal((await tokenToolIgnoreCheck(root, `${older}\n.project/tools/\n`)).item?.status, "pass");
+});
+
+const tokenToolPin = JSON.parse(fs.readFileSync(urlPath(new URL("../integrations/ccusage.pin.json", import.meta.url)), "utf8")) as { version: string };
+
+/** A receipt the way `token-tool install` writes it, for the host platform, with real hashes. */
+function installTokenTool(root: string): string {
+  const dir = path.join(root, ".project/tools/ccusage", tokenToolPin.version);
+  const files = { "main/package.json": "{}", "platform/ccusage": "binary" };
+  for (const [rel, text] of Object.entries(files)) write(dir, rel, text);
+  const receipt = {
+    schema: 1, name: "ccusage", version: tokenToolPin.version, platform: `${process.platform}-${process.arch}`, binary: "platform/ccusage",
+    installedAt: "2026-12-09T00:00:00.000Z", integrity: { main: "a", platform: "b" },
+    files: Object.entries(files).map(([rel, text]) => ({ path: rel, sha256: testDeps.crypto.sha256Hex(text) })),
+  };
+  write(dir, "receipt.json", JSON.stringify(receipt));
+  return dir;
+}
+
+async function tokenToolCheck(root: string): Promise<{ item: Check | undefined; calls: string[][] }> {
+  const capture = injected(root);
+  await main(["--json"], capture.deps);
+  return { item: checks(capture.output).find((entry) => entry.name === "token tool"), calls: capture.calls };
+}
+
+test("doctor token tool: not installed is info, never a failure", async (t) => {
+  const root = fixture(t);
+  const { item, calls } = await tokenToolCheck(root);
+  assert.equal(item?.status, "info");
+  assert.match(item?.detail ?? "", /not installed/);
+  assert.deepEqual(calls, []);
+});
+
+test("doctor token tool: a receipt whose hashes match passes, and nothing is executed", async (t) => {
+  const root = fixture(t);
+  installTokenTool(root);
+  const { item, calls } = await tokenToolCheck(root);
+  assert.equal(item?.status, "pass", item?.detail);
+  assert.match(item?.detail ?? "", new RegExp(`ccusage ${tokenToolPin.version.replace(/\./g, "\\.")} installed; 2 file\\(s\\)`));
+  assert.deepEqual(calls, [], "the doctor never runs the binary or any tool");
+});
+
+test("doctor token tool: a tampered, added or removed file fails, and a version other than the pin fails", async (t) => {
+  const root = fixture(t);
+  const dir = installTokenTool(root);
+  write(dir, "platform/ccusage", "patched");
+  const tampered = await tokenToolCheck(root);
+  assert.equal(tampered.item?.status, "fail");
+  assert.match(tampered.item?.detail ?? "", /changed since install/);
+  assert.deepEqual(tampered.calls, []);
+  write(dir, "platform/ccusage", "binary");
+  write(dir, "main/extra.js", "added");
+  assert.equal((await tokenToolCheck(root)).item?.status, "fail");
+  fs.rmSync(path.join(dir, "main/extra.js"));
+  fs.rmSync(path.join(dir, "main/package.json"));
+  assert.equal((await tokenToolCheck(root)).item?.status, "fail");
+  write(dir, "main/package.json", "{}");
+  assert.equal((await tokenToolCheck(root)).item?.status, "pass");
+  const receipt = JSON.parse(fs.readFileSync(path.join(dir, "receipt.json"), "utf8"));
+  write(dir, "receipt.json", JSON.stringify({ ...receipt, version: "0.0.1" }));
+  const other = await tokenToolCheck(root);
+  assert.equal(other.item?.status, "fail");
+  assert.match(other.item?.detail ?? "", /differs from the pin/);
 });
 
 const packagesRule = ".project/skills/packages/";
