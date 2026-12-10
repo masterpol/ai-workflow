@@ -835,7 +835,9 @@ export function makeSync(argv: string[], deps: RuntimeDeps) {
     if (!apply && retirable.length) steps.push({ kind: "ship-command-rename", message: `--apply will remove these old ship files, which are exactly as this bundle shipped them: ${retirable.map((entry) => posix(entry.path)).join(", ")}` });
     steps.push(...await resetStateReports(updated), ...await archifyPinStep(sourceRoot));
     for (const migration of instanceMigrations.filter((entry) => entry.status === "manual")) steps.push({ kind: "direct-typescript", message: `${migration.path}: ${migration.reason}` });
-    if (await exists(path.join(root, ".opencode/plugins/token-consumption.js"))) steps.push({ kind: "direct-typescript", message: "Legacy OpenCode plugin token-consumption.js remains: review its customization or rerun --prune with the original --base-ref before enabling the direct .ts plugin" });
+    for (const name of ["token-consumption.js", "token-consumption.ts"]) {
+      if (await exists(path.join(root, ".opencode/plugins", name))) steps.push({ kind: "retired-collector", message: `Retired OpenCode plugin .opencode/plugins/${name} remains (the token collector was replaced by token-usage-report.mts): review any customization, then rerun --apply --prune with the original --base-ref to remove it. opencode.json loads workflow-capture.ts instead.` });
+    }
 
     const summary = {
       source: sourceLabel,

@@ -4,14 +4,22 @@ import type { TestContext } from "node:test";
 import { collectSources, main, parseArgs } from "./flow-report.mts";
 import type { FlowReport } from "./flow-join.mts";
 import { blankState } from "./workflow-metrics-state.mts";
+import { encodeData } from "./runtime/toon-data.mts";
 import { captureIo, createTestDeps, fileUrl, listTree, runScript, tempFixture, urlPath } from "./runtime/test-helpers.mts";
 import type { CapturedDeps } from "./runtime/test-helpers.mts";
 import type { RuntimeDeps } from "./runtime/types.mts";
 
 const AT = "2026-10-21T12:00:00.000Z";
 const SCRIPT = urlPath(new URL("./flow-report.mts", import.meta.url));
-const leaf = { completions: 2, reportedUsageCount: 1, unavailableCount: 1, tokens: 9, costUsd: 0, pricedCount: 0 };
-const tokenText = (vendor = "claude"): string => JSON.stringify({ schemaVersion: 3, updatedAt: AT, flows: { since: AT, pitches: { alpha: { phases: { build: { scopes: { S1: { [vendor]: leaf } } } } } } } });
+const TOKENS = ".project/metrics/tokens.toon";
+const group = (name: string, vendor: string, over: Record<string, unknown> = {}): Record<string, unknown> => ({ group: name, vendor, sessions: 2, tokens: 9, unreportedTokens: 1, usd: 0.5, unpriced: 0, unreportedCost: 0, fallback: 0, window: "2026-10-01 to 2026-10-20", ...over });
+const tokenReport = (groups: Record<string, unknown>[]): Record<string, unknown> => ({ schema: 1, generatedAt: AT, ccusage: "1.0.0", vendors: [], groups, models: [], ledger: { spans: 1, first: AT }, cursor: "n/a" });
+function toon(value: unknown): string {
+  const encoded = encodeData(value);
+  assert.equal(encoded.status, "encoded");
+  return (encoded as { text: string }).text;
+}
+const tokenText = (vendor = "claude"): string => toon(tokenReport([group("alpha", vendor), group("alpha + beta", vendor, { tokens: 40 }), group("(unattributed)", vendor, { tokens: 3 })]));
 function usageText(deps: RuntimeDeps, since: string | null = AT): string {
   const state = blankState(deps, "example"), row = { activeMs: 40, waitMs: 5, turnsStarted: 1, turnsFinished: 1, gapsMeasured: 0, gapsUnmeasured: 0, gapsOverCap: 0 };
   state.usage.since = since;
@@ -20,7 +28,6 @@ function usageText(deps: RuntimeDeps, since: string | null = AT): string {
   state.usage.sessions["c".repeat(64)] = { lastAt: AT, lastStopAt: null, clock: "event", open: false, pitch: "alpha", phase: "build", scope: "S1" };
   return `${JSON.stringify(state)}\n`;
 }
-const historyText = JSON.stringify({ schemaVersion: 1, generatedAt: "2026-10-20T12:00:00.000Z", history: { items: [{ value: { slug: "alpha", phase: "shipped", shipped: "2026-10-01", audit: { value: { cycles: 1, mustFix: 0 }, availability: "observed" } }, status: "observed", evidence: [] }], limits: { value: { truncatedItems: 0, maxItems: 100 }, status: "observed", evidence: [] } } });
 
 interface Harness { deps: RuntimeDeps; root: string; metrics: string; leases: { acquired: number; released: number }; io: () => CapturedDeps }
 function harness(t: TestContext, files: Record<string, string> | null, onAcquire: () => void = () => {}): Harness {
@@ -31,7 +38,7 @@ function harness(t: TestContext, files: Record<string, string> | null, onAcquire
   t.after(() => deps.fs.rmSync(root, { recursive: true, force: true }));
   return { deps, root, metrics: deps.path.join(root, ".project/metrics"), leases, io: () => captureIo(deps) };
 }
-const full = (deps: RuntimeDeps): Record<string, string> => ({ ".project/metrics/token-consumption.json": tokenText(), ".project/metrics/workflow-usage.json": usageText(deps), ".project/reports/state.json": historyText });
+const full = (deps: RuntimeDeps): Record<string, string> => ({ [TOKENS]: tokenText(), ".project/metrics/workflow-usage.json": usageText(deps) });
 async function preview(h: Harness, args: string[] = []): Promise<{ code: number; out: string; err: string }> {
   const io = h.io(), code = await main(["--root", h.root, ...args], io);
   return { code, out: io.out.join(""), err: io.err.join("") };
@@ -62,34 +69,51 @@ test("importing the CLI has no side effect and direct execution reports usage er
   assert.equal(direct.status, 2);
 });
 
-test("preview joins both stores and history under one lease, changes nothing and emits sanitized JSON", async t => {
+test("preview joins the token report and the usage store under one lease, changes nothing and emits sanitized JSON", async t => {
   const h = harness(t, null);
   for (const [rel, text] of Object.entries(full(h.deps))) { h.deps.fs.mkdirSync(h.deps.path.dirname(h.deps.path.join(h.root, rel)), { recursive: true }); h.deps.fs.writeFileSync(h.deps.path.join(h.root, rel), text); }
   const before = bytes(h.deps, h.root);
   const { code, out, err } = await preview(h);
   assert.deepEqual([code, err, h.leases], [0, "", { acquired: 1, released: 1 }]);
-  const report = parse(out), scope = report.pitches[0].children[0].children[0];
-  assert.deepEqual([report.pitches[0].label, scope.label, scope.sources, scope.tokens?.[0].status, scope.time?.activeMs], ["alpha", "S1", ["tokens", "usage"], "partial", 40]);
-  assert.deepEqual([report.sources.tokens.status, report.sources.usage.status, report.sources.history.status, report.pitches[0].history?.shipped], ["observed", "observed", "observed", "2026-10-01"]);
+  const report = parse(out), alpha = report.pitches.find(p => p.label === "alpha")!, scope = alpha.children[0].children[0];
+  assert.deepEqual([alpha.sources, alpha.tokens?.[0].vendor, alpha.tokens?.[0].tokens, alpha.tokens?.[0].status, scope.label, scope.tokens, scope.tokensNote, scope.time?.activeMs], [["tokens", "usage"], "claude", 9, "partial", "S1", null, "not split by phase", 40]);
+  assert.deepEqual(Object.fromEntries(report.pitches.map(p => [p.label, p.identity])), { "(unattributed)": "source-specific", alpha: "exact", "alpha + beta": "source-specific" });
+  assert.deepEqual([report.sources.tokens.status, report.sources.usage.status], ["observed", "observed"]);
+  assert.equal("history" in report.sources, false);
   assert.equal(report.timing.provisional, true); assert.equal(report.timing.pendingActivities, 1);
-  for (const hidden of ["b".repeat(64), "c".repeat(64), "example", "sessions", h.root]) assert.equal(out.includes(hidden), false, hidden);
+  for (const hidden of ["b".repeat(64), "c".repeat(64), "example", h.root]) assert.equal(out.includes(hidden), false, hidden);
   assert.equal(bytes(h.deps, h.root), before);
+});
+
+test("the report never reads .project/reports/state.json", async t => {
+  const h = harness(t, full(createTestDeps()));
+  h.deps.fs.mkdirSync(h.deps.path.join(h.root, ".project/reports"), { recursive: true });
+  h.deps.fs.writeFileSync(h.deps.path.join(h.root, ".project/reports/state.json"), "{}");
+  const touched: string[] = [];
+  const spy = (name: string) => (path: unknown, ...rest: unknown[]) => { touched.push(String(path)); return (h.deps.fs as unknown as Record<string, (...a: unknown[]) => unknown>)[name](path, ...rest); };
+  const fs = { ...h.deps.fs, openSync: spy("openSync"), readFileSync: spy("readFileSync"), statSync: spy("statSync"), lstatSync: spy("lstatSync"), readdirSync: spy("readdirSync"), realpathSync: spy("realpathSync") } as unknown as RuntimeDeps["fs"];
+  for (const args of [[], ["--format", "markdown"], ["--format", "html"]]) {
+    const io = captureIo({ ...h.deps, fs }), code = await main(["--root", h.root, ...args], io);
+    assert.equal(code, 0);
+  }
+  assert.equal(touched.some(p => p.includes("state.json") || p.includes(".project/reports")), false, touched.filter(p => p.includes("reports")).join());
+  assert.ok(touched.some(p => p.endsWith("tokens.toon")));
 });
 
 test("preview without a metrics directory reports missing sources and creates nothing", async t => {
   const h = harness(t, null), before = listTree(h.deps, h.root);
   const { code, out } = await preview(h);
   const report = parse(out);
-  assert.deepEqual([code, report.sources.tokens.status, report.sources.usage.status, report.sources.history.status, h.leases.acquired], [0, "missing", "missing", "missing", 0]);
+  assert.deepEqual([code, report.sources.tokens.status, report.sources.usage.status, h.leases.acquired], [0, "missing", "missing", 0]);
   assert.deepEqual(listTree(h.deps, h.root), before);
   const uninitialized = harness(t, { "readme.txt": "x" }), io = uninitialized.io();
   assert.equal(await main(["--root", uninitialized.root], io), 1);
   assert.equal(io.err.join(""), "flow-report: project is not initialized\n");
 });
 
-test("missing, symlinked, oversized and FIFO sources are refused distinctly and never followed", async t => {
+test("missing, symlinked, oversized, FIFO and malformed token reports are told apart and never followed", async t => {
   const h = harness(t, { ".project/metrics/workflow-usage.json": "x", "outside/secret.json": "OUTSIDE-DO-NOT-READ" });
-  const token = h.deps.path.join(h.metrics, "token-consumption.json");
+  const token = h.deps.path.join(h.metrics, "tokens.toon");
   const status = async (): Promise<FlowReport> => parse((await preview(h)).out);
   h.deps.fs.rmSync(h.deps.path.join(h.metrics, "workflow-usage.json"));
   assert.deepEqual([(await status()).sources.tokens.status, (await status()).sources.usage.status], ["missing", "missing"]);
@@ -103,8 +127,14 @@ test("missing, symlinked, oversized and FIFO sources are refused distinctly and 
   const made = h.deps.child.runSync("mkfifo", [token]);
   if (made.status === 0) assert.equal((await status()).sources.tokens.status, "refused");
   h.deps.fs.rmSync(token, { force: true });
-  h.deps.fs.writeFileSync(token, "{not json");
-  assert.equal((await status()).sources.tokens.reason, "source has an unexpected shape");
+  h.deps.fs.writeFileSync(token, "{not toon");
+  assert.deepEqual([(await status()).sources.tokens.status, (await status()).sources.tokens.reason], ["refused", "source has an unexpected shape"]);
+  h.deps.fs.writeFileSync(token, toon({ schema: 7, groups: [] }));
+  assert.deepEqual([(await status()).sources.tokens.status, (await status()).sources.tokens.reason], ["unsupported", "source revision is not supported"]);
+  h.deps.fs.writeFileSync(token, toon({ unrelated: true }));
+  assert.equal((await status()).sources.tokens.status, "refused");
+  h.deps.fs.writeFileSync(token, toon(tokenReport([group("alpha", "claude", { tokens: -4 })])));
+  assert.deepEqual([(await status()).sources.tokens.status, (await status()).sources.tokens.reason], ["refused", "source counts are invalid or inconsistent"]);
   assert.equal(h.deps.fs.readFileSync(h.deps.path.join(h.root, "outside/secret.json")), "OUTSIDE-DO-NOT-READ");
   assert.equal(h.leases.acquired, h.leases.released);
 });
@@ -119,13 +149,13 @@ test("lease failures exit 1 with fixed reasons and release what they acquired", 
   const result = await preview(legacy);
   // The retired collector's pathname lock no longer blocks a report.
   assert.deepEqual([result.code, result.err, legacy.leases], [0, "", { acquired: 1, released: 1 }]);
-  const refusing = harness(t, { ...full(createTestDeps()), ".project/metrics/token-consumption.json": "[]" });
+  const refusing = harness(t, { ...full(createTestDeps()), [TOKENS]: "[]" });
   assert.equal((await preview(refusing)).code, 0);
   assert.deepEqual(refusing.leases, { acquired: 1, released: 1 });
 });
 
 test("a metrics directory swapped during acquisition fails closed and leaves outside files untouched", async t => {
-  const outside = tempFixture(createTestDeps(), { "token-consumption.json": tokenText(), "workflow-usage.json": "OUTSIDE" });
+  const outside = tempFixture(createTestDeps(), { "tokens.toon": tokenText(), "workflow-usage.json": "OUTSIDE" });
   t.after(() => createTestDeps().fs.rmSync(outside, { recursive: true, force: true }));
   let swap = (): void => {};
   const h = harness(t, full(createTestDeps()), () => swap());
@@ -133,42 +163,6 @@ test("a metrics directory swapped during acquisition fails closed and leaves out
   const before = bytes(h.deps, outside), { code, out, err } = await preview(h);
   assert.deepEqual([code, out, err, h.leases], [1, "", "flow-report: unsafe metrics directory\n", { acquired: 1, released: 1 }]);
   assert.equal(bytes(h.deps, outside), before);
-});
-
-test("history is read outside the lease through pinned ancestry and a swapped reports directory is refused", async t => {
-  const outside = tempFixture(createTestDeps(), { "state.json": historyText });
-  t.after(() => createTestDeps().fs.rmSync(outside, { recursive: true, force: true }));
-  const h = harness(t, full(createTestDeps()));
-  const reports = h.deps.path.join(h.root, ".project/reports");
-  h.deps.fs.rmSync(reports, { recursive: true });
-  h.deps.fs.symlinkSync(outside, reports);
-  const linked = parse((await preview(h)).out);
-  assert.deepEqual([linked.sources.history.status, linked.sources.history.reason, linked.pitches[0].history?.availability], ["refused", "source is unsafe, oversized or changed", "unavailable"]);
-  assert.equal(linked.sources.tokens.status, "observed");
-  const plain = harness(t, full(createTestDeps()));
-  const io = plain.io(), collected = await collectSources(plain.root, io);
-  assert.equal(collected.ok, true);
-  assert.equal(plain.leases.acquired, 1); // the history read adds no lease
-});
-
-test("a reports directory replaced by a same-named directory between pin and read is refused", async t => {
-  const h = harness(t, full(createTestDeps())), reports = h.deps.path.join(h.root, ".project/reports");
-  // The swap lands after readText's own file checks, so only the pinned directory identity can notice it.
-  let swapped = false;
-  const swapping: RuntimeDeps = { ...h.deps, fs: { ...h.deps.fs, readSync: (fd, buffer, offset, length, position) => {
-    const read = h.deps.fs.readSync(fd, buffer, offset, length, position);
-    if (!swapped && read === historyText.length) {
-      swapped = true;
-      h.deps.fs.renameSync(reports, `${reports}.old`);
-      h.deps.fs.mkdirSync(reports);
-      h.deps.fs.writeFileSync(h.deps.path.join(reports, "state.json"), historyText);
-    }
-    return read;
-  } } };
-  const collected = await collectSources(h.root, swapping);
-  assert.ok(collected.ok);
-  assert.deepEqual([collected.inputs.history.status, collected.inputs.tokens.status, collected.inputs.usage.status], ["refused", "valid", "valid"]);
-  assert.equal(h.deps.fs.existsSync(`${reports}.old`), true);
 });
 
 test("a v1 usage state is unsupported and its file stays byte-identical", async t => {
@@ -184,19 +178,25 @@ test("a v1 usage state is unsupported and its file stays byte-identical", async 
 });
 
 test("hostile labels are refused or redacted across the whole output", async t => {
-  const h = harness(t, { ...full(createTestDeps()), ".project/metrics/token-consumption.json": tokenText("token:abcdef0123") });
+  const h = harness(t, { ...full(createTestDeps()), [TOKENS]: toon(tokenReport([group("alpha", "token:abcdef0123"), group("sk-abcdefghijklmnopqrstuvwx", "claude")])) });
   const { code, out } = await preview(h);
   assert.equal(code, 0);
   assert.equal(out.includes("abcdef0123"), false);
   assert.ok(out.includes('"vendor": "(redacted)"'));
-  const proto = harness(t, { ...full(createTestDeps()), ".project/metrics/token-consumption.json": '{"schemaVersion":3,"updatedAt":null,"flows":{"since":null,"pitches":{"__proto__":{"phases":{}}}}}' });
-  const refused = parse((await preview(proto)).out);
-  assert.deepEqual([refused.sources.tokens.status, refused.sources.tokens.reason], ["refused", "source contains an unsafe label"]);
-  assert.equal(Object.getPrototypeOf(refused.sources.tokens.details), Object.prototype);
+  const joined = parse(out);
+  assert.equal(joined.sources.tokens.status, "observed");
+  assert.equal(out.includes("sk-abcdefghijkl"), false);
+  assert.ok(joined.pitches.some(p => p.label === "(redacted)"));
+  for (const label of ["__proto__", "a + __proto__", "has space", "<script>"]) {
+    const bad = harness(t, { ...full(createTestDeps()), [TOKENS]: toon(tokenReport([group(label, "claude")])) });
+    const refused = parse((await preview(bad)).out);
+    assert.deepEqual([refused.sources.tokens.status, refused.sources.tokens.reason], ["refused", "source contains an unsafe label"], label);
+    assert.equal(Object.getPrototypeOf(refused.sources.tokens.details), Object.prototype);
+  }
 });
 
 // ---- Formats and publication ----
-const SOURCES = ["token-consumption.json", "workflow-usage.json"];
+const SOURCES = ["tokens.toon", "workflow-usage.json"];
 const NAMES = ["flow-report.json", "flow-report.md", "flow-report.html"];
 const GENERATION = /generation(?:Id)?[": ]+([0-9a-f-]{36})/;
 type Run = typeof main;
@@ -225,7 +225,7 @@ test("preview renders markdown and html to stdout only, and apply rejects a form
 test("apply publishes all three files under one generation using a single lease and leaves the sources untouched", async t => {
   const h = seeded(t), sources = SOURCES.map(name => read(h, name));
   const first = await apply(h);
-  assert.deepEqual([first.code, first.err, h.leases, listTree(h.deps, h.metrics)], [0, "", { acquired: 1, released: 1 }, [...NAMES, "token-consumption.json", "workflow-usage.json"].sort()]);
+  assert.deepEqual([first.code, first.err, h.leases, listTree(h.deps, h.metrics)], [0, "", { acquired: 1, released: 1 }, [...NAMES, "tokens.toon", "workflow-usage.json"].sort()]);
   assert.match(first.out, /not as an atomic set/);
   const [id] = generations(h);
   assert.deepEqual(generations(h), [id, id, id]);
