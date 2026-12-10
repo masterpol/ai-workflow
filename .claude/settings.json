@@ -2,24 +2,6 @@
   "hooks": {
     "PostToolUse": [
       {
-        "matcher": "Agent",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node --experimental-strip-types --disable-warning=ExperimentalWarning \"$CLAUDE_PROJECT_DIR/ai-framework/hooks/scripts/token-consumption.mts\" --vendor claude --event agent-result --root \"$CLAUDE_PROJECT_DIR\""
-          }
-        ]
-      },
-      {
-        "matcher": "Skill",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node --experimental-strip-types --disable-warning=ExperimentalWarning \"$CLAUDE_PROJECT_DIR/ai-framework/hooks/scripts/token-consumption.mts\" --vendor claude --event skill-use --root \"$CLAUDE_PROJECT_DIR\""
-          }
-        ]
-      },
-      {
         "matcher": "Skill",
         "hooks": [
           {
@@ -32,15 +14,6 @@
       }
     ],
     "SubagentStop": [
-      {
-        "matcher": "*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node --experimental-strip-types --disable-warning=ExperimentalWarning \"$CLAUDE_PROJECT_DIR/ai-framework/hooks/scripts/token-consumption.mts\" --vendor claude --event subagent-complete --root \"$CLAUDE_PROJECT_DIR\""
-          }
-        ]
-      },
       {
         "matcher": "*",
         "hooks": [
@@ -83,16 +56,6 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node --experimental-strip-types --disable-warning=ExperimentalWarning \"$CLAUDE_PROJECT_DIR/ai-framework/hooks/scripts/token-consumption.mts\" --vendor claude --event phase-start --root \"$CLAUDE_PROJECT_DIR\"",
-            "timeout": 8
-          }
-        ]
-      },
-      {
-        "matcher": "*",
-        "hooks": [
-          {
-            "type": "command",
             "command": "AI_WORKFLOW_RUNNER=node node --experimental-strip-types --disable-warning=ExperimentalWarning \"$CLAUDE_PROJECT_DIR/ai-framework/hooks/scripts/workflow-capture.mts\" --vendor claude --root \"$CLAUDE_PROJECT_DIR\"",
             "timeout": 5
           }
@@ -101,15 +64,6 @@
       }
     ],
     "Stop": [
-      {
-        "matcher": "*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node --experimental-strip-types --disable-warning=ExperimentalWarning \"$CLAUDE_PROJECT_DIR/ai-framework/hooks/scripts/token-consumption.mts\" --vendor claude --event session-turn --root \"$CLAUDE_PROJECT_DIR\""
-          }
-        ]
-      },
       {
         "matcher": "*",
         "hooks": [

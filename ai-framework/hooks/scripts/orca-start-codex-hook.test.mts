@@ -210,8 +210,7 @@ test("off never imports the throwing decision library; on blocks that import fai
 
 test("exact Codex registration runs under a shell where Bun is configured but missing", (t) => {
   const hooks = JSON.parse(deps.fs.readFileSync(deps.path.join(repo, ".codex/hooks.json")));
-  assert.equal(hooks.hooks.SubagentStop.length, 1);
-  assert.match(hooks.hooks.SubagentStop[0].hooks[0].command, /token-consumption\.mts" --vendor codex --event subagent-complete/);
+  assert.equal(hooks.hooks.SubagentStop, undefined, "the retired token collector is no longer wired");
   const entries = hooks.hooks.UserPromptSubmit;
   assert.equal(entries.length, 1); assert.equal(entries[0].hooks.length, 1);
   const hook = entries[0].hooks[0];
