@@ -261,6 +261,8 @@ ai-framework/rules/ui-ux-review.md
 ai-framework/scripts/add-skill.mts
 ai-framework/scripts/add-skill.test.mts
 ai-framework/scripts/agent-frontmatter-invariant.test.mts
+ai-framework/scripts/archify-draft.mts
+ai-framework/scripts/archify-draft.test.mts
 ai-framework/scripts/browser-runtime.mts
 ai-framework/scripts/browser-runtime.test.mts
 ai-framework/scripts/bundle-sync.mts

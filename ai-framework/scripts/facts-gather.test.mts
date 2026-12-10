@@ -507,9 +507,10 @@ test("writeReport regenerates its own undelivered draft, and refuses one edited 
   const dir2 = join(root2, ".project/reports");
   const target = join(dir2, "state.explainer.json");
   let injected = false;
-  const racing = createFactsGather({ ...deps, fs: { ...deps.fs, writeFileSync: (file: string, data: string, options?: unknown) => {
-    if (!injected && String(file).includes(".tmp-") && !String(file).includes("written")) { injected = true; mkdirSync(dir2, { recursive: true }); deps.fs.writeFileSync(target, "USER DATA\n"); }
-    return (deps.fs.writeFileSync as (f: string, d: string, o?: unknown) => void)(file, data, options);
+  const racing = createFactsGather({ ...deps, fs: { ...deps.fs, openSync: (file: string, flags?: unknown, mode?: unknown) => {
+    const fd = (deps.fs.openSync as (f: string, fl?: unknown, m?: unknown) => number)(file, flags, mode);
+    if (!injected && flags === "wx" && String(file).includes(".tmp-") && !String(file).includes("written")) { injected = true; mkdirSync(dir2, { recursive: true }); deps.fs.writeFileSync(target, "USER DATA\n"); }
+    return fd;
   } } } as typeof deps);
   try {
     assert.throws(() => racing.writeReport(root2, "state.explainer.json", "report\n"), /report-not-owned/);
@@ -521,16 +522,17 @@ test("writeReport regenerates its own undelivered draft, and refuses one edited 
   const dir3 = join(root3, ".project/reports");
   const target3 = join(dir3, "state.explainer.json");
   let edited = false;
-  const editing = createFactsGather({ ...deps, fs: { ...deps.fs, writeFileSync: (file: string, data: string, options?: unknown) => {
-    if (edited === false && String(file).includes(".tmp-") && !String(file).includes("written") && existsSync(target3)) { edited = true; deps.fs.writeFileSync(target3, "edited after the check\n"); }
-    return (deps.fs.writeFileSync as (f: string, d: string, o?: unknown) => void)(file, data, options);
+  const editing = createFactsGather({ ...deps, fs: { ...deps.fs, openSync: (file: string, flags?: unknown, mode?: unknown) => {
+    const fd = (deps.fs.openSync as (f: string, fl?: unknown, m?: unknown) => number)(file, flags, mode);
+    if (edited === false && flags === "wx" && String(file).includes(".tmp-") && !String(file).includes("written") && existsSync(target3)) { edited = true; deps.fs.writeFileSync(target3, "edited after the check\n"); }
+    return fd;
   } } } as typeof deps);
   try {
     editing.writeReport(root3, "state.explainer.json", "one\n");
     assert.throws(() => editing.writeReport(root3, "state.explainer.json", "two\n"), /report-not-owned/);
     assert.equal(edited, true);
     assert.equal(readFileSync(target3), "edited after the check\n");
-  } finally { rmSync(root, { recursive: true, force: true }); }
+  } finally { rmSync(root3, { recursive: true, force: true }); }
 });
 
 test("end to end: deliver, edit the draft, re-run, and the edit survives", () => {
@@ -641,13 +643,14 @@ test("writeReport refuses a same-bytes replacement inode before the rename, and 
   const root = project();
   const dir = join(root, ".project/reports"), target = join(dir, "state.explainer.json");
   let swapped = false;
-  const swapping = createFactsGather({ ...deps, fs: { ...deps.fs, writeFileSync: (file: string, data: string, options?: unknown) => {
-    if (!swapped && String(file).includes(".tmp-") && !String(file).includes("written") && existsSync(target)) {
+  const swapping = createFactsGather({ ...deps, fs: { ...deps.fs, openSync: (file: string, flags?: unknown, mode?: unknown) => {
+    const fd = (deps.fs.openSync as (f: string, fl?: unknown, m?: unknown) => number)(file, flags, mode);
+    if (!swapped && flags === "wx" && String(file).includes(".tmp-") && !String(file).includes("written") && existsSync(target)) {
       swapped = true;
       deps.fs.writeFileSync(join(dir, "copy"), readFileSync(target));
       deps.fs.renameSync(join(dir, "copy"), target);
     }
-    return (deps.fs.writeFileSync as (f: string, d: string, o?: unknown) => void)(file, data, options);
+    return fd;
   } } } as typeof deps);
   try {
     swapping.writeReport(root, "state.explainer.json", "one\n");

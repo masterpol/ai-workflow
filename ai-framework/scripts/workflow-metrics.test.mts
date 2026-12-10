@@ -68,14 +68,15 @@ test("coordinates concurrent legacy and workflow collector processes on the same
   assert.equal(old.lifetime.agentCompletions, 1);
 });
 
-test("reports JSON, Markdown and HTML without reading stdin or creating an empty event snapshot", async t => {
+test("reports JSON, Markdown and the Archify explainer draft without reading stdin or creating an empty event snapshot", async t => {
   const base = createTestDeps(), root = tempFixture(base, { ".project/.gitkeep": "" });
   t.after(() => base.fs.rmSync(root, { recursive: true, force: true }));
   const deps = captureIo({ ...base, proc: { ...base.proc, cwd: () => root }, io: { ...base.io, stdin: { readText: async () => { throw new Error("must not read stdin"); } } } });
   assert.equal(await main(["report", "--format", "json"], deps), 0);
   assert.equal(JSON.parse(deps.out[0]).collection.status, "unavailable");
   assert.equal(await main(["report"], deps), 0); assert.match(deps.out[1], /^# Workflow usage/);
-  assert.equal(await main(["report", "--root", root, "--format", "html"], deps), 0); assert.match(deps.out[2], /^<!doctype html>/);
+  assert.equal(await main(["report", "--root", root, "--format", "explainer"], deps), 0); assert.equal(JSON.parse(deps.out[2]).diagram_type, "explainer");
+  assert.equal(await main(["report", "--root", root, "--format", "html"], deps), 1); assert.match(deps.err.at(-1)!, /invalid command arguments/);
   assert.equal(base.fs.existsSync(base.path.join(root, ".project/metrics", STATE_FILE)), false);
   base.fs.writeFileSync(base.path.join(root, ".project/metrics", STATE_FILE), "SECRET-MALFORMED");
   assert.equal(await main(["report", "--format", "json"], deps), 1);

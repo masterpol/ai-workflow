@@ -5,6 +5,7 @@ import { runDirect } from "./runtime/cli.mts";
  * Every number and name in the draft comes from this script, never from model-written text.
  * Contract: ai-framework/integrations/state-report.md.
  */
+import { ArchifyDraftError, WRITTEN_SUFFIX, reportDirectory, writeOwned } from "./archify-draft.mts";
 import { createNodeDeps } from "./runtime/node.mts";
 import type { RuntimeDeps } from "./runtime/types.mts";
 import { SECRET_PATTERNS, createProjectFacts } from "./facts-project.mts";
@@ -42,9 +43,6 @@ export function receiptFor(draft: string): string {
   if (!page) throw new FactsError(`not a report draft: ${draft}`);
   return `${page.slice(0, -".html".length)}.delivery.json`;
 }
-const RECEIPT_BYTES = 64 * 1024;
-/** Beside a written draft: the SHA-256 of what this tool wrote, so its own undelivered draft stays replaceable. */
-const WRITTEN_SUFFIX = ".written-sha256";
 const ERD_ENTITIES = 30;
 const ERD_ATTRIBUTES = 15;
 const ERD_ENDS = 5; // relationship ends drawn per entity: Archify refuses a side with more ports than it has room for
@@ -392,99 +390,15 @@ export function createFactsGather(deps: RuntimeDeps = createNodeDeps(), limits: 
     };
   }
 
-  /** Reads a regular file through a no-follow, non-blocking descriptor and checks it is the file lstat saw; null on any doubt. */
-  function readPinned(file: string, limit: number): { bytes: Uint8Array; dev: number; ino: number } | null {
-    try {
-      const before = fs.lstatSync(file);
-      if (before.isSymbolicLink() || !before.isFile() || before.size > limit) return null;
-      const fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
-      try {
-        const opened = fs.fstatSync(fd);
-        if (!opened.isFile() || opened.dev !== before.dev || opened.ino !== before.ino) return null;
-        const bytes = new Uint8Array(limit + 1);
-        let length = 0;
-        while (length < bytes.length) { const count = fs.readSync(fd, bytes, length, bytes.length - length, null); if (!count) break; length += count; }
-        return length > limit ? null : { bytes: bytes.slice(0, length), dev: opened.dev, ino: opened.ino };
-      } finally { fs.closeSync(fd); }
-    } catch { return null; }
-  }
-
-  /**
-   * The destination is ours when its SHA-256 equals specification.sha256 in Archify's delivery receipt, or the hash this
-   * tool recorded beside it when it last wrote it (a draft whose validate failed has no receipt yet). Returns its identity.
-   */
-  function ownedDraft(directory: string, destination: string, name: string): { dev: number; ino: number; sha: string } | null {
-    const target = readPinned(destination, MAX_FILE_BYTES);
-    if (!target) return null;
-    const sha = deps.crypto.sha256Hex(target.bytes);
-    const recorded: unknown[] = [];
-    const receipt = readPinned(path.join(directory, receiptFor(name)), RECEIPT_BYTES);
-    if (receipt) { try { recorded.push((JSON.parse(new TextDecoder().decode(receipt.bytes)) as { specification?: { sha256?: unknown } })?.specification?.sha256); } catch { /* not a receipt */ } }
-    const marker = readPinned(path.join(directory, `${name}${WRITTEN_SUFFIX}`), 128);
-    if (marker) recorded.push(new TextDecoder().decode(marker.bytes).trim());
-    return recorded.some((value) => typeof value === "string" && /^[0-9a-f]{64}$/.test(value) && value === sha) ? { dev: target.dev, ino: target.ino, sha } : null;
-  }
-
   function writeReport(root: string, name: string, text: string): string {
     if (!Object.prototype.hasOwnProperty.call(PAGE_DRAFTS, name)) throw new FactsError(`a report draft takes a plain file name from the page list (${Object.keys(PAGE_DRAFTS).join(", ")})`);
-    // Check each existing directory with lstat before creating the next, so a hostile `.project` link never gets a new directory behind it.
-    for (const relative of [".project", REPORT_DIRECTORY]) {
-      const full = path.join(root, relative);
-      try {
-        const stat = fs.lstatSync(full);
-        if (stat.isSymbolicLink() || !stat.isDirectory()) throw new FactsError("report directory is not a plain directory inside the project");
-      } catch (error) {
-        if (error instanceof FactsError) throw error;
-        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw new FactsError("report directory could not be checked");
-        fs.mkdirSync(full);
-      }
-    }
-    const real = fs.realpathSync(path.join(root, REPORT_DIRECTORY));
-    if (path.relative(root, real) !== path.join(".project", "reports")) throw new FactsError("report directory resolves outside the project");
-    const destination = path.join(real, name);
     const notOwned = (file: string): string => `report-not-owned: ${file} (no matching Archify receipt ${receiptFor(file)} or ${file}${WRITTEN_SUFFIX} record proves this tool wrote it; if it is yours to discard, delete ${REPORT_DIRECTORY}/${file} and any ${file}${WRITTEN_SUFFIX} that is not a hash, then run /state again)`;
-    let exists = false;
     try {
-      const stat = fs.lstatSync(destination);
-      if (stat.isSymbolicLink()) throw new FactsError("Symlink destination forbidden");
-      exists = true;
-    } catch (error) { if (error instanceof FactsError) throw error; }
-    // An existing draft is replaced only when the receipt or this tool's own record proves it wrote exactly those bytes.
-    const owned = exists ? ownedDraft(real, destination, name) : null;
-    if (exists && !owned) throw new FactsError(notOwned(name));
-    // "wx" refuses an existing path; the random suffix makes the temporary name unguessable.
-    const temporary = `${destination}.tmp-${deps.proc.pid}-${Array.from(deps.crypto.randomBytes(6), (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
-    try {
-      fs.writeFileSync(temporary, text, { mode: 0o644, flag: "wx" });
-      if (!owned) {
-        // A new draft is published with a hard link, which fails if anything appeared at the destination meanwhile.
-        try { fs.linkSync(temporary, destination); } catch (error) {
-          if ((error as NodeJS.ErrnoException).code === "EEXIST") throw new FactsError(notOwned(name));
-          // A filesystem without hard links (FAT, some network mounts): re-check absence, then rename (a documented, narrower window).
-          let appeared = true;
-          try { fs.lstatSync(destination); } catch (missing) { if ((missing as NodeJS.ErrnoException).code === "ENOENT") appeared = false; }
-          if (appeared) throw new FactsError(notOwned(name));
-          fs.renameSync(temporary, destination);
-        }
-      } else {
-        // Re-check identity and bytes immediately before replacing; an edit or swap since the ownership check is refused.
-        const again = readPinned(destination, MAX_FILE_BYTES);
-        if (!again || again.dev !== owned.dev || again.ino !== owned.ino || deps.crypto.sha256Hex(again.bytes) !== owned.sha) throw new FactsError(notOwned(name));
-        fs.renameSync(temporary, destination);
-      }
-    } finally { fs.rmSync(temporary, { force: true }); }
-    // Record what was written, so a draft whose Archify validate failed (no receipt) can still be regenerated.
-    const marker = path.join(real, `${name}${WRITTEN_SUFFIX}`);
-    // The marker replaces only an absent path or an earlier marker (one hex line); anything else is left alone and no marker is kept.
-    try {
-      const existing = fs.lstatSync(marker);
-      if (existing.isSymbolicLink() || !existing.isFile() || existing.size > 128 || !/^[0-9a-f]{64}\n?$/.test(String(fs.readFileSync(marker)))) return `${REPORT_DIRECTORY}/${name}`;
+      writeOwned(reportDirectory(root, deps), name, text, deps, { receipt: receiptFor(name), notOwned, maxBytes: MAX_FILE_BYTES });
     } catch (error) {
-      // Only a missing marker is absent; an unreadable one is not ours to replace.
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT") return `${REPORT_DIRECTORY}/${name}`;
+      if (!(error instanceof ArchifyDraftError)) throw error;
+      throw new FactsError(error.message === "symlink destination forbidden" ? "Symlink destination forbidden" : error.message);
     }
-    const markerTemporary = `${marker}.tmp-${deps.proc.pid}-${Array.from(deps.crypto.randomBytes(6), (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
-    try { fs.writeFileSync(markerTemporary, `${deps.crypto.sha256Hex(text)}\n`, { mode: 0o644, flag: "wx" }); fs.renameSync(markerTemporary, marker); } finally { fs.rmSync(markerTemporary, { force: true }); }
     return `${REPORT_DIRECTORY}/${name}`;
   }
 

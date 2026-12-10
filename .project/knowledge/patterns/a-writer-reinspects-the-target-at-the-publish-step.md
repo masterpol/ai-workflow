@@ -2,9 +2,9 @@
 id: a-writer-reinspects-the-target-at-the-publish-step
 type: pattern
 created: 2026-10-19
-updated: 2026-12-08
+updated: 2026-12-10
 tags: [security, toctou, file-writes, workflow-tooling]
-related: [a-vendor-status-command-is-not-a-read-only-probe, a-literal-gitignore-check-must-follow-gits-line-rules, hardening-a-shared-reader-made-its-writer-destructive, sync-tools-refuse-symlinks-in-source-and-destination, a-gate-must-not-trust-its-own-author, backtracking-regex-over-untrusted-text-is-quadratic]
+related: [an-ownership-marker-restore-overwrote-a-concurrent-runs-record, a-vendor-status-command-is-not-a-read-only-probe, a-literal-gitignore-check-must-follow-gits-line-rules, hardening-a-shared-reader-made-its-writer-destructive, sync-tools-refuse-symlinks-in-source-and-destination, a-gate-must-not-trust-its-own-author, backtracking-regex-over-untrusted-text-is-quadratic]
 source: toon-machine-data
 confidence: medium
 ---
@@ -56,3 +56,12 @@ any write: a write that fails half way otherwise leaves a temp file the writer c
 remove only an empty single-link regular file. Clean up only when the file under the temp name is still the one created and, once
 written, still holds what was written. Copy the destination's permission bits to the temp file, and compare the mode at the
 publish recheck as well, or a `chmod` made during the write is undone. See [[edit-one-block-of-an-owner-edited-file]].
+
+## Applied again: the shared report writer (2026-12-10, 13-archify-local-reports)
+
+`archify-draft.mts` `writeOwned` became the one owned-write for three report writers. The ownership marker is now written
+before the data, as a two-hash record (`new`, then `old`) that is collapsed after the publish. Audit added one item: a sidecar
+record is a writer too, so its publish is a compare-and-swap on what this call read. A restore must not put back a stale
+record over another run's (see [[an-ownership-marker-restore-overwrote-a-concurrent-runs-record]]). Without a receipt to fall
+back on, a foreign record is refused up front, naming that record, instead of letting the data publish and then refusing every
+later run.

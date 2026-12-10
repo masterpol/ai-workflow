@@ -21,8 +21,23 @@ node ai-framework/scripts/workflow-metrics.mts report --root . --format markdown
 
 Use a new event ID for each actual occurrence; the example is a manual record, not automatic
 capture. `record` accepts one JSON object on stdin. `report` accepts `json`, `markdown` (default)
-or `html`, emits the selected format on stdout and regenerates both local report views.
+or `explainer`, emits the selected format on stdout and regenerates the local report views.
 Generating reports never records usage or initializes an empty event snapshot.
+
+The browser page is rendered by the installed [Archify](state-report.md) skill, the same way as
+`/state` and the token report. `report` writes the Markdown view under the metrics lease, releases
+the lease, then writes an Archify explainer draft (and the daily chart data) into the Git-ignored
+`.project/reports/`. It runs no Archify process itself; it prints the two commands on stderr:
+
+```sh
+ARCHIFY_UPDATE_CHECK_DISABLED=1 node .project/skills/packages/tt-a1i/archify/archify/bin/archify.mjs validate explainer .project/reports/workflow-usage.explainer.json --json
+ARCHIFY_UPDATE_CHECK_DISABLED=1 node .project/skills/packages/tt-a1i/archify/archify/bin/archify.mjs deliver explainer .project/reports/workflow-usage.explainer.json .project/reports/workflow-usage.html --json
+```
+
+Without Archify, `workflow-usage.md` is the report. A draft is replaced only when Archify's delivery
+receipt or the draft's `.written-sha256` record proves this tool wrote it; anything else is refused
+and left as found. Empty tables appear as a note naming the retained window, never as a missing
+section.
 
 All files live under the target project's Git-ignored `.project/metrics/`:
 
@@ -30,8 +45,18 @@ All files live under the target project's Git-ignored `.project/metrics/`:
 |------|---------|
 | `workflow-usage.json` | Schema 2 event aggregates, time and flow state, and bounded internal bookkeeping |
 | `workflow-usage.dropped` | Transient: one byte per capture that could not take the lease, removed when the next event is recorded |
-| `workflow-usage.md` | Generated readable report |
-| `workflow-usage.html` | Generated static browser report, without scripts or external assets |
+| `workflow-usage.md` | Generated readable report (also the report when Archify is not installed) |
+
+The page and its draft live in the Git-ignored `.project/reports/`:
+
+| File | Purpose |
+|------|---------|
+| `workflow-usage.explainer.json` | Archify explainer draft (`--format explainer` prints it) |
+| `workflow-usage.chart.json` | Daily session starts and phase finishes for the page's chart; absent when no day is retained |
+| `workflow-usage.html` | The page, written by Archify `deliver`, with its `workflow-usage.delivery.json` receipt |
+
+Earlier versions wrote a hand-styled `.project/metrics/workflow-usage.html`; it is no longer
+updated and can be deleted.
 
 The workflow-only JSON report omits project UUIDs, replay hashes and pending activity identifiers.
 Its generator neither imports nor modifies `token-consumption.*` files. Usage starts at the
