@@ -191,6 +191,7 @@
 .opencode/plugins/token-consumption.ts
 AGENTS.md
 CLAUDE.md
+ai-framework/docs/configuration.md
 ai-framework/docs/design-notes.md
 ai-framework/docs/extending.md
 ai-framework/docs/knowledge-graph.md
@@ -199,6 +200,7 @@ ai-framework/docs/setup-validator.md
 ai-framework/docs/setup.md
 ai-framework/docs/testing.md
 ai-framework/docs/token-consumption.md
+ai-framework/docs/untrusted-projects.md
 ai-framework/docs/vendors.md
 ai-framework/docs/versioning-and-sync.md
 ai-framework/docs/what-you-get.md
