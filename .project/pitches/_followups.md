@@ -984,6 +984,8 @@ recovered under another.
   `/state` collectors list nothing from it; today only single linked files are tested (2026-12-09).
 - Pitch 11 audit N6: `fit`, `scalar` and `indentOf` are duplicated across `facts-pages.mts`, `facts-ci.mts` and `facts-deploy.mts`;
   share them at `/cooldown`. Also tune the audit scratch copy to include `ai-framework/rules/` so reviewers can walk their checklists.
+- Ignore `.claude/worktrees/` in `.gitignore`: a concurrent session's agent worktrees made the shipped-files manifest test fail at
+  pitch 11's ship (2026-12-09). Owner click-through of the multi-page `state.html` is still open.
 
 ## From the 12-ccusage-token-tracking audit (2026-12-09)
 
