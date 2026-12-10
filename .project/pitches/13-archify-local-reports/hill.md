@@ -18,9 +18,9 @@
 
 | Scope | Position | Last moved | Notes |
 |-------|----------|------------|-------|
-| T1 | uphill 0% | 2026-12-10 | |
-| T2 | uphill 0% | 2026-12-10 | |
-| T3 | uphill 0% | 2026-12-10 | |
+| T1 | done | 2026-12-10 | exit criteria met |
+| T2 | done | 2026-12-10 | exit criteria met |
+| T3 | done | 2026-12-10 | exit criteria met |
 
 ## Hill positions reference
 
