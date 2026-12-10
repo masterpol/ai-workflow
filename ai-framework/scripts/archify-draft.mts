@@ -37,7 +37,7 @@ const codeOf = (error: unknown): string | undefined => (error as { code?: string
 // Text. Characters Archify's inline language would parse become inert look-alikes.
 const INERT: Record<string, string> = { "<": "‹", ">": "›", "`": "'", "*": "∗", "[": "(", "]": ")", "|": "¦", "{": "(", "}": ")", "\\": "/", "~": "-", "_": "-", "#": "№", "!": "." };
 /** Inert look-alikes for any length of fixed prose (notes, reasons); `inert` also caps a label at 200 characters. */
-export const inertProse = (text: string): string => text.replace(/[<>`*[\]|{}\\~_#!]/g, (c) => INERT[c] ?? c);
+export const inertProse = (text: string): string => text.replace(/[\p{Cc}\p{Cf}\u2028\u2029]+/gu, " ").replace(/[<>`*[\]|{}\\~_#!]/g, (c) => INERT[c] ?? c);
 export const inert = (text: string): string => inertProse(text).slice(0, 200);
 export function formatTokens(n: number): string {
   if (n >= 1e9) return `${(n / 1e9).toFixed(2)}B`;
@@ -121,7 +121,10 @@ export function reportDirectory(root: string, deps: RuntimeDeps): ReportDir {
     } catch (error) {
       if (error instanceof ArchifyDraftError) throw error;
       if (codeOf(error) !== "ENOENT") throw refused("report directory could not be checked");
-      fs.mkdirSync(full, { recursive: false });
+      // A second first run may create it in between; the lstat below then judges what is there.
+      try { fs.mkdirSync(full, { recursive: false }); } catch (made) { if (codeOf(made) !== "EEXIST") throw refused("report directory could not be created"); }
+      const created = fs.lstatSync(full);
+      if (created.isSymbolicLink() || !created.isDirectory()) throw refused("report directory is not a plain directory inside the project");
     }
   }
   let realRoot: string, real: string;
@@ -211,9 +214,10 @@ function readMarker(markerPath: string, deps: RuntimeDeps): MarkerState {
 
 /**
  * Writes `text` as the marker with a temp file and a rename. The marker is replaced only while it is still absent or
- * a valid marker. Returns the new marker's identity.
+ * a valid marker, and only while it still holds `expected` (compare-and-swap): a concurrent run that changed it meanwhile
+ * makes this call fail instead of overwriting that run's record. Returns the new marker's identity.
  */
-function publishMarker(dir: ReportDir, markerPath: string, text: string, deps: RuntimeDeps): { dev: number; ino: number } {
+function publishMarker(dir: ReportDir, markerPath: string, text: string, expected: MarkerState, deps: RuntimeDeps): { dev: number; ino: number } {
   const { fs } = deps;
   const temporary = `${markerPath}.tmp-${deps.proc.pid}-${randomSuffix(deps)}`;
   let id: { dev: number; ino: number; size: number } | null = null;
@@ -222,7 +226,11 @@ function publishMarker(dir: ReportDir, markerPath: string, text: string, deps: R
     id = createExclusive(temporary, text, deps);
     recheckDirectory(dir, deps);
     if (!stillIs(temporary, id, deps)) throw new ArchifyDraftError("report marker changed while it was written");
-    if (readMarker(markerPath, deps).kind === "foreign") throw new ArchifyDraftError("report marker is not ours to replace");
+    const current = readMarker(markerPath, deps);
+    if (current.kind === "foreign") throw new ArchifyDraftError("report marker is not ours to replace");
+    if (current.kind !== expected.kind || (current.kind === "valid" && expected.kind === "valid" && current.text !== expected.text)) {
+      throw new ArchifyDraftError("report changed while it was written (another run?); run the report again");
+    }
     fs.renameSync(temporary, markerPath);
     return { dev: id.dev, ino: id.ino };
   } finally { removeOwnTemp(dir, temporary, id, deps); }
@@ -271,14 +279,21 @@ export function writeOwned(dir: ReportDir, name: string, text: string, deps: Run
   const temporary = `${destination}.tmp-${deps.proc.pid}-${randomSuffix(deps)}`;
   let temporaryId: { dev: number; ino: number; size: number } | null = null;
   const priorMarker: MarkerState = readMarker(markerPath, deps);
+  // Without a receipt, a marker this tool cannot read as its own record would leave the new file unprovable on the next
+  // run: refuse now, naming the marker, instead of publishing once and refusing forever after. With a receipt, the
+  // delivery can still prove the file, so the foreign marker is left alone and the data publishes.
+  if (priorMarker.kind === "foreign" && !options.receipt) throw new ArchifyDraftError(`report-not-owned: ${REPORT_DIRECTORY}/${name}${WRITTEN_SUFFIX} is not a hash record this tool wrote (a link, a folder, too large or not a hash); delete it if it is yours to discard, then run the report again`);
   let wroteMarker: { dev: number; ino: number } | null = null;
+  let written = "";
   try {
     recheckDirectory(dir, deps);
     temporaryId = createExclusive(temporary, text, deps);
 
     // 1. Record the new hash (and the old one, when replacing) BEFORE the data moves.
     if (priorMarker.kind !== "foreign") {
-      wroteMarker = publishMarker(dir, markerPath, owned ? `${newSha}\n${owned.sha}\n` : `${newSha}\n`, deps);
+      const markerText = owned ? `${newSha}\n${owned.sha}\n` : `${newSha}\n`;
+      wroteMarker = publishMarker(dir, markerPath, markerText, priorMarker, deps);
+      written = markerText;
     }
 
     // 2. Publish the data after re-inspecting everything.
@@ -307,7 +322,7 @@ export function writeOwned(dir: ReportDir, name: string, text: string, deps: Run
       try {
         recheckDirectory(dir, deps);
         if (stillIs(markerPath, wroteMarker, deps)) {
-          if (priorMarker.kind === "valid") publishMarker(dir, markerPath, priorMarker.text, deps);
+          if (priorMarker.kind === "valid") publishMarker(dir, markerPath, priorMarker.text, { kind: "valid", text: written }, deps);
           else fs.rmSync(markerPath, { force: true });
         }
       } catch { /* a changed chain or marker is left as found */ }
@@ -318,6 +333,6 @@ export function writeOwned(dir: ReportDir, name: string, text: string, deps: Run
   // 3. The data is live: collapse the marker to the single new hash. The two-hash marker already proves ownership, so a
   // failure here changes nothing the next run depends on.
   if (wroteMarker && owned) {
-    try { publishMarker(dir, markerPath, `${newSha}\n`, deps); } catch { /* keep the two-hash marker */ }
+    try { publishMarker(dir, markerPath, `${newSha}\n`, { kind: "valid", text: written }, deps); } catch { /* keep the two-hash marker */ }
   }
 }

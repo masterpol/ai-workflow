@@ -1,7 +1,7 @@
 # Graph Report - ai-workflow-portable  (2026-12-10)
 
 ## Corpus Check
-- 844 files · ~983,858 words
+- 844 files · ~984,531 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 31 file(s) not represented in the graph (top: .toml 18, (none) 9, .toon 4)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `9e671d1f`
+- Built from commit: `1ad593f7`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 

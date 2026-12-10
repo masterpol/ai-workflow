@@ -298,22 +298,43 @@ test("a crash with the marker already written (no restore possible) is still own
   } finally { done(); }
 });
 
-test("a marker that is a symlink or oversized is left alone and the data still publishes", () => {
+test("a foreign marker (symlink or oversized) is left alone; without a receipt the write is refused naming the marker", () => {
   const { root, deps, done } = project();
   try {
     const dir = reportDirectory(root, deps);
     const outside = path.join(root, "outside.txt");
     fs.writeFileSync(outside, "keep\n");
     fs.symlinkSync(outside, path.join(dir.path, `a.json${WRITTEN_SUFFIX}`));
-    writeOwned(dir, "a.json", "one\n", deps);
+    assert.throws(() => writeOwned(dir, "a.json", "one\n", deps), /a\.json\.written-sha256 is not a hash record this tool wrote/);
     assert.equal(fs.readFileSync(outside, "utf8"), "keep\n");
-    assert.equal(fs.readFileSync(path.join(dir.path, "a.json"), "utf8"), "one\n");
+    assert.equal(fs.existsSync(path.join(dir.path, "a.json")), false, "nothing is published that the next run could not prove");
     assert.ok(fs.lstatSync(path.join(dir.path, `a.json${WRITTEN_SUFFIX}`)).isSymbolicLink());
-    fs.rmSync(path.join(dir.path, "a.json"));
+    // With a receipt the delivery can still prove the file: the data publishes and the foreign marker is kept.
     fs.rmSync(path.join(dir.path, `a.json${WRITTEN_SUFFIX}`));
     fs.writeFileSync(path.join(dir.path, `a.json${WRITTEN_SUFFIX}`), "x".repeat(200));
-    writeOwned(dir, "a.json", "one\n", deps);
+    writeOwned(dir, "a.json", "one\n", deps, { receipt: "a.delivery.json" });
+    assert.equal(fs.readFileSync(path.join(dir.path, "a.json"), "utf8"), "one\n");
     assert.equal(markerOf(dir, "a.json"), "x".repeat(200));
+  } finally { done(); }
+});
+
+test("a concurrent run that changed the marker makes this run fail without overwriting that run's record", () => {
+  const { root, deps, done } = project();
+  try {
+    const dir = reportDirectory(root, deps);
+    writeOwned(dir, "a.json", "old\n", deps);
+    let raced = false;
+    const racing = { ...deps, fs: { ...deps.fs, openSync: (file: string, flags: string, mode?: number) => {
+      // Run A completes in full while run B (this call) is between reading the marker and publishing its own.
+      if (!raced && flags === "wx" && String(file).includes(`${WRITTEN_SUFFIX}.tmp-`)) { raced = true; writeOwned(dir, "a.json", "A\n", deps); }
+      return deps.fs.openSync(file, flags, mode);
+    } } } as typeof deps;
+    assert.throws(() => writeOwned(dir, "a.json", "B\n", racing), /changed while it was written/);
+    assert.ok(raced);
+    assert.equal(fs.readFileSync(path.join(dir.path, "a.json"), "utf8"), "A\n");
+    assert.equal(markerOf(dir, "a.json"), `${sha("A\n")}\n`);
+    writeOwned(dir, "a.json", "next\n", deps);
+    assert.equal(fs.readFileSync(path.join(dir.path, "a.json"), "utf8"), "next\n", "the next run still owns the file");
   } finally { done(); }
 });
 
@@ -347,6 +368,7 @@ test("labels named like Object internals are counted, not lost", () => {
 test("inert and number formats keep their output", () => {
   assert.equal(inert("<b>`x`*[a](b)|{c}\\~_#!"), "‹b›'x'∗(a)(b)¦(c)/--№.");
   assert.equal(inert("a".repeat(300)).length, 200);
+  assert.equal(inert("a\nb\r\u202e\u0000c\u2028d"), "a b c d", "line breaks, controls and bidi overrides become one space");
   assert.equal(formatTokens(999), "999");
   assert.equal(formatTokens(1500), "1.5k");
   assert.equal(formatTokens(2_500_000), "2.5M");

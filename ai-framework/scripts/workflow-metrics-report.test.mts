@@ -220,14 +220,22 @@ test("preserves event state after unsafe destination or report-write failure and
   const reports = deps.path.join(root, ".project/reports"); deps.fs.mkdirSync(reports, { recursive: true });
   const draft = deps.path.join(root, REPORT_DRAFT); deps.fs.writeFileSync(draft, "USER DRAFT");
   const refused = await generateReport(root, "markdown", deps);
-  assert.equal(refused.written, false); assert.match(refused.reason!, /^report-not-owned: \.project\/reports\/workflow-usage\.explainer\.json/);
+  // The Markdown is current and still returned; only the draft is refused, and the chart data is not written beside it.
+  assert.equal(refused.written, true); assert.equal(refused.output, deps.fs.readFileSync(markdown));
+  assert.match(refused.draftError!, /^report-not-owned: \.project\/reports\/workflow-usage\.explainer\.json/);
   assert.equal(deps.fs.readFileSync(draft), "USER DRAFT");
+  assert.equal(deps.fs.existsSync(deps.path.join(reports, "workflow-usage.chart.json")), false);
+  const warned = runScript(deps, deps.path.join(import.meta.dirname, "workflow-metrics.mts"), ["report", "--root", root, "--format", "json"], { env: { ...process.env, AI_WORKFLOW_RUNNER: deps.runtime }, timeoutMs: 10_000 });
+  assert.equal(warned.status, 0); assert.ok(JSON.parse(warned.stdout));
+  assert.match(warned.stderr, /workflow-usage\.md was updated, but the Archify draft was not written: report-not-owned/);
+  const explainerRun = runScript(deps, deps.path.join(import.meta.dirname, "workflow-metrics.mts"), ["report", "--root", root, "--format", "explainer"], { env: { ...process.env, AI_WORKFLOW_RUNNER: deps.runtime }, timeoutMs: 10_000 });
+  assert.equal(explainerRun.status, 1, "--format explainer asked for the draft itself");
   deps.fs.unlinkSync(draft); deps.fs.symlinkSync(precious, draft);
-  assert.match((await generateReport(root, "markdown", deps)).reason!, /symlink destination forbidden/);
+  assert.match((await generateReport(root, "markdown", deps)).draftError!, /symlink destination forbidden/);
   assert.equal(deps.fs.readFileSync(precious), "PRECIOUS");
   deps.fs.unlinkSync(draft);
   const recovered = await generateReport(root, "markdown", deps);
-  assert.equal(recovered.written, true); assert.deepEqual(recovered.drafts, [".project/reports/workflow-usage.chart.json", REPORT_DRAFT]);
+  assert.equal(recovered.written, true); assert.deepEqual(recovered.drafts, [REPORT_DRAFT, ".project/reports/workflow-usage.chart.json"]);
   assert.equal((await generateReport(root, "markdown", deps)).written, true, "a draft this tool wrote is replaced on the next run");
   deps.fs.writeFileSync(deps.path.join(directory, ".token-consumption.lock"), "");
   assert.equal((await generateReport(root, "json", deps)).reason, "legacy metrics lock is present");

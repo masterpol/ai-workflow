@@ -187,7 +187,7 @@ export function createReports(input: unknown, at: string): { report: UsageReport
   if ([outputs.json, outputs.markdown, outputs.explainer, outputs.chart ?? ""].some(text => new TextEncoder().encode(text).length > LIMITS.stateBytes)) throw new Error("report exceeds 4 MiB");
   return outputs;
 }
-export interface ReportResult { written: boolean; output?: string; reason?: string; drafts?: string[]; archify?: boolean; commands?: { validate: string; deliver: string } }
+export interface ReportResult { written: boolean; output?: string; reason?: string; drafts?: string[]; archify?: boolean; commands?: { validate: string; deliver: string }; draftError?: string }
 /**
  * Writes `workflow-usage.md` under the metrics lease, releases it, then writes the Archify draft (and chart data) into
  * `.project/reports/` through the shared owned-write. No Archify process runs here: the caller prints the two commands.
@@ -206,11 +206,19 @@ export async function generateReport(root: string, format: Format, deps: Runtime
     }, deps);
     if (!leased.written) return leased;
     const { outputs } = leased;
-    const reports = reportDirectory(root, deps);
+    // The Markdown is already replaced: a draft failure from here on is reported beside the output, never instead of it.
     const drafts: string[] = [];
-    if (outputs.chart) { writeOwned(reports, CHART_DATA, outputs.chart, deps); drafts.push(`${REPORT_DIRECTORY}/${CHART_DATA}`); }
-    writeOwned(reports, EXPLAINER_DRAFT, outputs.explainer, deps, { receipt: DELIVERY_RECEIPT });
-    drafts.push(`${REPORT_DIRECTORY}/${EXPLAINER_DRAFT}`);
+    try {
+      const reports = reportDirectory(root, deps);
+      const bound = { maxBytes: LIMITS.stateBytes };
+      // The draft first: a refused draft then leaves the chart data as it was, so the two never disagree.
+      writeOwned(reports, EXPLAINER_DRAFT, outputs.explainer, deps, { ...bound, receipt: DELIVERY_RECEIPT });
+      drafts.push(`${REPORT_DIRECTORY}/${EXPLAINER_DRAFT}`);
+      if (outputs.chart) { writeOwned(reports, CHART_DATA, outputs.chart, deps, bound); drafts.push(`${REPORT_DIRECTORY}/${CHART_DATA}`); }
+    } catch (error) {
+      const draftError = error instanceof ArchifyDraftError ? error.message.replace(/[\r\n]+/g, " ").slice(0, 400) : `report draft failed (${errorCode(error)})`;
+      return { written: true, output: outputs[format], drafts, draftError };
+    }
     return { written: true, output: outputs[format], drafts, archify: archifyInstalled(root, deps), commands: archifyCommands(EXPLAINER_DRAFT, PAGE) };
   } catch (error) {
     if (error instanceof ArchifyDraftError) return { written: false, reason: error.message.replace(/[\r\n]+/g, " ").slice(0, 400) };

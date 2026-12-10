@@ -28,6 +28,11 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
       deps.io.stdout.write(result.output!);
       // The page is Archify's: name the drafts and the two fixed commands on stderr, so stdout stays the chosen format.
       for (const draft of result.drafts ?? []) deps.io.stderr.write(`[workflow-metrics] wrote ${draft}\n`);
+      if (result.draftError) {
+        // workflow-usage.md is current; only the Archify draft is stale. --format explainer asked for the draft itself.
+        deps.io.stderr.write(`[workflow-metrics] .project/metrics/workflow-usage.md was updated, but the Archify draft was not written: ${result.draftError}\n`);
+        return format === "explainer" ? 1 : 0;
+      }
       if (result.commands) deps.io.stderr.write(result.archify
         ? `[workflow-metrics] next, validate then deliver the page with Archify (update check off):\n  ${result.commands.validate}\n  ${result.commands.deliver}\n`
         : "[workflow-metrics] Archify is not installed; .project/metrics/workflow-usage.md is the report.\n");
