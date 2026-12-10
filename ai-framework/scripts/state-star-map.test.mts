@@ -170,7 +170,7 @@ test("the config keeps Archify's default excludes and adds the workflow's folder
   assert.equal(excludeConfig(JSON.stringify({ exclude: "x" })), null);
   assert.equal(excludeConfig(JSON.stringify({ exclude: [1] })), null);
   assert.deepEqual(JSON.parse(excludeConfig(JSON.stringify({ exclude: ["**/.claude/worktrees/**"] }))!), { exclude: [...new Set(["**/.claude/worktrees/**", ...WORKFLOW_EXCLUDES])] });
-  for (const required of ["**/.project/skills/packages/**", "**/.claude/worktrees/**", "**/.project/reports/**"]) assert.ok(WORKFLOW_EXCLUDES.includes(required), required);
+  for (const required of ["**/.project/skills/packages/**", "**/.claude/worktrees/**", "**/.project/reports/**", "**/.project/evals/runs/**", "**/graphify-out/**"]) assert.ok(WORKFLOW_EXCLUDES.includes(required), required);
   const h = harness(t, { [DEFAULTS_PATH]: "{" });
   assert.equal((await apply(h)).code, 1);
   assert.equal(h.calls.length, 0);
