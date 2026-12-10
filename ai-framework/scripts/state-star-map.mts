@@ -143,7 +143,8 @@ function runFolder(work: string, deps: RuntimeDeps): { run: string; pin: Pin } {
   }
   let run: string;
   try { run = fs.mkdtempSync(path.join(work, "run-")); } catch { throw new StarMapError("work-folder-not-created"); }
-  const made = fs.lstatSync(run);
+  let made;
+  try { made = fs.lstatSync(run); } catch { throw new StarMapError("work-folder-not-created"); }
   if (made.isSymbolicLink() || !made.isDirectory()) throw new StarMapError("work-folder-not-owned");
   return { run, pin: { dev: made.dev, ino: made.ino } };
 }
@@ -193,9 +194,11 @@ async function apply(root: string, deps: RuntimeDeps): Promise<number> {
     const held = deps.fs.lstatSync(work);
     workPin = { dev: held.dev, ino: held.ino };
     out = runFolder(work, deps);
-    configFile = writeConfig(out.run, config, deps);
   } catch (error) { if (error instanceof StarMapError) return fail(error.message); throw error; }
-  try { return await build(); } finally {
+  try {
+    try { configFile = writeConfig(out.run, config, deps); } catch (error) { if (error instanceof StarMapError) return fail(error.message); throw error; }
+    return await build();
+  } finally {
     // This run's folder goes once its page is copied (or the run failed); only while it is still the plain folder it made.
     if (samePlainDir(out.run, out.pin, deps)) { try { deps.fs.rmSync(out.run, { recursive: true, force: true }); } catch { /* next run removes it */ } }
   }
