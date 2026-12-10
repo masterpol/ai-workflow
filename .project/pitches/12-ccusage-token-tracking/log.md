@@ -8,3 +8,5 @@
 - 2026-12-10 /build B3: done, Approve → B4 (owner pre-approved recommended picks, 2026-12-10). flow-report JSON lost `sources.history`, `windows.historyGeneratedAt` and per-pitch `history`; no consumer in the bundle reads them. The upgrade test once failed its no-op check while a subagent was editing flow files in the same checkout; rerun alone it passed (3/3).
 - 2026-12-10 /build B4: old `.project/metrics/token-consumption.{json,md,html}` moved to `.project/metrics/_retired-2026-12-10/` (Git-ignored; move back to restore).
 - Note: in this checkout the doctor's runtime-boundary check and `invariants.test.mts` fail only because another thread's `.claude/worktrees/readme-pro` worktree sits inside it; verification runs in a clean clone.
+- 2026-12-10 /build end: B1-B4 done, Approve → /audit (owner pre-approved recommended picks, 2026-12-10).
+- 2026-12-10 /audit cycle 1: 0 must-fix (three canaries caught), 5 should-fix fixed in 05f76af, nits fixed or acknowledged. Approve → /ship-pitch (owner pre-approved recommended picks, 2026-12-10).
