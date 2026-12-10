@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 2,
+  "slug": "13-archify-local-reports",
+  "sections": [
+    {
+      "source": "SHIPPED.md#scopes",
+      "class": "behavior",
+      "disposition": "extracted",
+      "destination": ".project/knowledge/decisions/local-reports-render-through-archify-from-one-owned-draft-writer.md",
+      "helps": "Know what flow-report and workflow-usage write, where, and in what order relative to the metrics lease.",
+      "bodyHash": "sha256:ebcb56793cee2cfd96c2649cee21fefbfb8039a8d7ff994bcf555a883d02dc06"
+    },
+    {
+      "source": "SHIPPED.md#no-gos-honored",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/local-reports-render-through-archify-from-one-owned-draft-writer.md",
+      "helps": "Keep reports from copying Archify CSS, running Archify, or committing pages.",
+      "bodyHash": "sha256:f8ec2f07bfe0688bfa0fb6d4a3e83d8cd74a3c44003ecb20665e4b259183dff0"
+    },
+    {
+      "source": "SHIPPED.md#rabbit-holes",
+      "class": "decision",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/local-reports-render-through-archify-from-one-owned-draft-writer.md",
+      "helps": "Why the generation id is a visible fact and old HTML is left in place.",
+      "bodyHash": "sha256:6f8d5dc57f0a5f19dd8f02224b1185bf4b9e063ae421ea893466ddd9808e4758"
+    },
+    {
+      "source": "SHIPPED.md#audit",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/a-word-boundary-secret-pattern-misses-a-glued-key.md",
+      "helps": "Write secret patterns that catch glued keys without redacting slugs.",
+      "bodyHash": "sha256:75d71b1dd420ae074db559c11b3938b1bff6385c0e183e65746b476e7c79dabf"
+    },
+    {
+      "source": "SHIPPED.md#verification",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:2b8ffd7f2b0234d299c114958c806368b057be27f215202c1beec938c5225030"
+    },
+    {
+      "source": "SHIPPED.md#followups-generated",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "duplicate",
+      "bodyHash": "sha256:5cc3aa594b0dbda5189afb642603f1a383af1404362e29c2b7843990d0e17f2d"
+    },
+    {
+      "source": "SHIPPED.md#doc-updates",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:6d8dfafdac4499839868034c0e09607eba6a5137714ea4cea072aa15ce8b9b51"
+    },
+    {
+      "source": "pitch.md#no-gos",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/local-reports-render-through-archify-from-one-owned-draft-writer.md",
+      "helps": "The pitch's no-gos as standing constraints on report rendering.",
+      "bodyHash": "sha256:5d1554e48e54c2ef0a2f9dbcf087f963b50e405f68abd1ba63b73c3ff3affb13"
+    },
+    {
+      "source": "pitch.md#rabbit-holes",
+      "class": "decision",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/local-reports-render-through-archify-from-one-owned-draft-writer.md",
+      "helps": "Empty data, who runs Archify, table shape and reset decisions.",
+      "bodyHash": "sha256:32f10927dd0cdd57a433d1fe5a7380cac170cca372b43c1dfe9b5c83bcc2f289"
+    },
+    {
+      "source": "log.md#gates-track-b",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:a0e917d26c28e0ca042957cce229aa7e232b190a9d8e2390a2fa2cc880a7c07b"
+    }
+  ],
+  "otherFiles": [
+    {
+      "path": "SHIPPED.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/local-reports-render-through-archify-from-one-owned-draft-writer.md",
+      "helps": "Track B reconciliation; the run record keeps the full text.",
+      "hash": "sha256:9b957343742b8ea307954ea04e6b085b5c24ee8a628df7fb832d43610098240d"
+    },
+    {
+      "path": "SHIPPED-A.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/local-reports-render-through-archify-from-one-owned-draft-writer.md",
+      "helps": "Track A reconciliation: the shared module and workflow-usage.",
+      "hash": "sha256:d3b006b74aa30684cb00bc2f14abed5ff5df9f459ca5cc4d018e19ce2351e3b2"
+    },
+    {
+      "path": "log.md",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:4f1eecb5bdd88854963a922466d5acb86ae27b35d978c219250b777e2099d12f"
+    },
+    {
+      "path": "pitch.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/local-reports-render-through-archify-from-one-owned-draft-writer.md",
+      "helps": "Problem, bet and constraints of the pitch.",
+      "hash": "sha256:cb7c38a69adc6296fb7fb7e137bf0e55f8d3c6fa734382315ecc7dac2d6ebb5a"
+    },
+    {
+      "path": "plan.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/local-reports-render-through-archify-from-one-owned-draft-writer.md",
+      "helps": "Track A and B decisions taken at /plan.",
+      "hash": "sha256:012bf36b7210e6ba8f061df7b76bceda665002d8853d5010fb63c6a056e85c11"
+    },
+    {
+      "path": "hill.md",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:b991ce654613356889f96c97f20b9594e1ab14d246f4a123f523912a57923ebe"
+    },
+    {
+      "path": "audit.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/an-ownership-marker-restore-overwrote-a-concurrent-runs-record.md",
+      "helps": "Track A audit lesson: the concurrent marker race.",
+      "hash": "sha256:445a9d9fc7b5f7863228e679269a28a73d64a9f4e138a4fa46fd44f0778a21b1"
+    },
+    {
+      "path": "audit-B.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/a-word-boundary-secret-pattern-misses-a-glued-key.md",
+      "helps": "Track B audit lesson: glued secret keys.",
+      "hash": "sha256:0ea4d7be9c85353a456bf50623b2b4849cfd40b6f0d6b5e62a35acd58e14ccec"
+    }
+  ],
+  "coverage": 0.6,
+  "gaps": [],
+  "acceptedGaps": [],
+  "committedAt": "2026-12-10T15:24:54.408Z"
+}

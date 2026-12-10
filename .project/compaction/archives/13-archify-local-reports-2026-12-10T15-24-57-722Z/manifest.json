@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "slug": "13-archify-local-reports",
+  "sourceRoot": ".project/pitches/13-archify-local-reports",
+  "archivedAt": "2026-12-10T15:24:57.723Z",
+  "files": {
+    "SHIPPED-A.md": {
+      "hash": "146fa092b3efded15e4bf07566dc93c2444c09c8017fbac88ffd5a3f4d3b7327",
+      "mode": 420
+    },
+    "SHIPPED.md": {
+      "hash": "6150ab490c31c4746e037412c68bb7443bb282330428ad985d10391ecc70bcce",
+      "mode": 420
+    },
+    "audit-B.md": {
+      "hash": "5edcf551681c8fa6170a07137a2cb9df5ff49541b6693ebf577897d57680c020",
+      "mode": 420
+    },
+    "audit.md": {
+      "hash": "272f712860e30949111a4b0e532f07816adb6fd7d7e380c8889a6f1410e7c42a",
+      "mode": 420
+    },
+    "hill.md": {
+      "hash": "1169e4d14c1a0345a551fa476f457045e9ac08ef1b5be8057a270b29330e75ab",
+      "mode": 420
+    },
+    "log.md": {
+      "hash": "f342287b04e84e07d96b61b04747ed1e178f30b44f2c38aacbda19b47bdd0a63",
+      "mode": 420
+    },
+    "pitch.md": {
+      "hash": "8f4fb19bca71732d17ab3d50ae295d5a0ef035ace14f33980ea8ce0f488d7a7e",
+      "mode": 420
+    },
+    "plan.md": {
+      "hash": "33cc4d61843be181ea6b6634522ead6d46a599376837a27ad17c36c81c66689b",
+      "mode": 420
+    }
+  }
+}
