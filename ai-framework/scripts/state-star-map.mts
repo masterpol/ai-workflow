@@ -1,0 +1,156 @@
+import { runDirect } from "./runtime/cli.mts";
+import type { RuntimeDeps } from "./runtime/types.mts";
+import { ARCHIFY_BIN, ArchifyDraftError, REPORT_DIRECTORY, archifyInstalled, readPinned, recheckDirectory, reportDirectory, writeOwned } from "./archify-draft.mts";
+import type { ReportDir } from "./archify-draft.mts";
+
+/*
+ * The dependency star map page of /state (pitch 11 Track B). It runs Archify Code Analysis `prepare` on the project and copies
+ * the page it renders to `.project/reports/state-star-map.html`, beside the other /state pages, so the report map can link it.
+ *
+ * The spike (`.project/analysis/2026-12-star-map-spike.md`) showed `prepare` runs no project code and uses no network when it
+ * gets no `--ir`, `--pr` or `--config`. Those conditions are fixed here, not left to a playbook:
+ * - the arguments are a fixed list;
+ * - the child gets an allow-listed environment, never the caller's tokens, `GIT_*` or `ARCHIFY_GO`;
+ * - Archify works only inside a folder this script created and marked (`.project/reports/.state-star-map/`).
+ * A failed run records a short, allow-listed reason in `state-star-map.json` and keeps any earlier page.
+ */
+
+export const STAR_MAP_PAGE = "state-star-map.html";
+export const STAR_MAP_RESULT = "state-star-map.json";
+export const WORK_DIRECTORY = ".state-star-map";
+export const OWNER_MARKER = ".ai-workflow-star-map";
+export const MARKER_TEXT = "Created by ai-framework/scripts/state-star-map.mts; Archify Code Analysis output for /state. Safe to delete.\n";
+export const TIMEOUT_MS = 180_000;
+export const HEAP = "--max-old-space-size=4096";
+const OUTPUT_BYTES = 16 * 1024 * 1024;
+export const PAGE_BYTES = 32 * 1024 * 1024;
+const CODE = /^[a-z0-9][a-z0-9/-]{0,79}$/;
+const USAGE = "Usage: state-star-map.mts [--root <dir>] [--apply]\n";
+
+export interface StarMapResult {
+  schemaVersion: 1;
+  status: "ok" | "failed";
+  generatedAt: string;
+  reason?: string;
+  language?: string;
+  filesAnalyzed?: number;
+  findings?: number;
+}
+
+class StarMapError extends Error {}
+
+/** The only environment the child sees: home, search path, Windows' system folders, update check off and a fixed heap. */
+export function starMapEnv(env: Record<string, string | undefined>, platform: string): Record<string, string> {
+  const keys = platform === "win32" ? ["HOME", "PATH", "SystemRoot", "TEMP", "TMP", "USERPROFILE"] : ["HOME", "PATH"];
+  const out: Record<string, string> = {};
+  for (const key of keys) {
+    // Windows environment names are case-insensitive (`Path`); take the first spelling present.
+    const found = platform === "win32" ? Object.keys(env).find(name => name.toLowerCase() === key.toLowerCase()) : key;
+    const value = found === undefined ? undefined : env[found];
+    if (typeof value === "string" && value && !value.includes("\0")) out[key] = value;
+  }
+  return { ...out, ARCHIFY_UPDATE_CHECK_DISABLED: "1", NODE_OPTIONS: HEAP };
+}
+
+/** The fixed `prepare` command line. Never `serve`, `start`, `--pr`, `--ir` or `--config`. */
+export function prepareArgs(bin: string, root: string, work: string): string[] {
+  return [bin, "code-analysis", "prepare", root, "--out", work, "--locale", "en"];
+}
+
+/** Creates the work folder with its marker, or accepts one that carries this script's marker; refuses anything else. */
+export function workFolder(dir: ReportDir, deps: RuntimeDeps): string {
+  const { fs, path } = deps;
+  const work = path.join(dir.path, WORK_DIRECTORY), marker = path.join(work, OWNER_MARKER);
+  let stat;
+  try { stat = fs.lstatSync(work); } catch (error) {
+    if ((error as { code?: string }).code !== "ENOENT") throw new StarMapError("work-folder-unreadable");
+  }
+  if (stat === undefined) {
+    try { fs.mkdirSync(work, { recursive: false }); } catch { throw new StarMapError("work-folder-not-created"); }
+    const made = fs.lstatSync(work);
+    if (made.isSymbolicLink() || !made.isDirectory()) throw new StarMapError("work-folder-not-owned");
+    const fd = fs.openSync(marker, "wx");
+    try { fs.writeSync(fd, MARKER_TEXT); } finally { fs.closeSync(fd); }
+    return work;
+  }
+  if (stat.isSymbolicLink() || !stat.isDirectory()) throw new StarMapError("work-folder-not-owned");
+  const held = readPinned(deps, marker, 4096);
+  if (!held || new TextDecoder().decode(held.bytes) !== MARKER_TEXT) throw new StarMapError("work-folder-not-owned");
+  return work;
+}
+
+/** Reads `prepare`'s JSON receipt; any doubt becomes a fixed reason, never Archify's or the project's text. */
+export function readReceipt(run: { status: number | null; signal: string | null; stdout: string; errorCode?: string }):
+  { ok: true; language?: string; filesAnalyzed?: number; findings?: number } | { ok: false; reason: string } {
+  if (run.errorCode === "ETIMEDOUT") return { ok: false, reason: "timeout" };
+  if (run.errorCode === "ENOBUFS") return { ok: false, reason: "output-too-large" };
+  let receipt: unknown;
+  try { receipt = JSON.parse(run.stdout); } catch { return { ok: false, reason: run.status === null ? "crashed" : "unreadable-output" }; }
+  const record = (value: unknown): Record<string, unknown> => (value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {});
+  const body = record(receipt);
+  if (body.status !== "ok" || run.status !== 0) {
+    const first = Array.isArray(body.diagnostics) ? record(body.diagnostics[0]).code : undefined;
+    return { ok: false, reason: typeof first === "string" && CODE.test(first) ? first : "prepare-failed" };
+  }
+  const summary = record(body.summary), coverage = record(summary.coverage), counts = record(summary.counts), files = record(coverage.files);
+  const whole = (value: unknown): number | undefined => (Number.isSafeInteger(value) && (value as number) >= 0 ? value as number : undefined);
+  const language = typeof coverage.language === "string" && /^[a-z]{1,10}$/.test(coverage.language) ? coverage.language : undefined;
+  return { ok: true, language, filesAnalyzed: whole(files.analyzed), findings: whole(counts.findings) };
+}
+
+function record(dir: ReportDir, result: StarMapResult, deps: RuntimeDeps): void {
+  writeOwned(dir, STAR_MAP_RESULT, `${JSON.stringify(result, null, 2)}\n`, deps);
+}
+
+async function apply(root: string, deps: RuntimeDeps): Promise<number> {
+  const say = (message: string): number => { deps.io.stderr.write(`state-star-map: ${message}\n`); return 1; };
+  const generatedAt = new Date(deps.clock.now()).toISOString();
+  let dir: ReportDir;
+  try { dir = reportDirectory(root, deps); } catch (error) { return say(error instanceof ArchifyDraftError ? error.message : "report directory could not be checked"); }
+  const fail = (reason: string): number => {
+    try { record(dir, { schemaVersion: 1, status: "failed", generatedAt, reason }, deps); } catch (error) {
+      return say(`not built: ${reason}; the result could not be recorded: ${error instanceof ArchifyDraftError ? error.message.replace(/[\r\n]+/g, " ").slice(0, 400) : "write failed"}`);
+    }
+    return say(`not built: ${reason}; recorded in ${REPORT_DIRECTORY}/${STAR_MAP_RESULT}, and an earlier page, if any, is kept`);
+  };
+  if (!archifyInstalled(root, deps)) return fail("archify-not-installed");
+  let work: string;
+  try { work = workFolder(dir, deps); } catch (error) { if (error instanceof StarMapError) return fail(error.message); throw error; }
+  const bin = deps.path.join(root, ARCHIFY_BIN);
+  let run;
+  try {
+    run = await deps.child.run(deps.proc.execPath, prepareArgs(bin, root, work), {
+      cwd: work, env: starMapEnv(deps.proc.env, deps.proc.platform), timeoutMs: TIMEOUT_MS, maxBufferBytes: OUTPUT_BYTES,
+    });
+  } catch { return fail("not-started"); }
+  const receipt = readReceipt(run);
+  if (!receipt.ok) return fail(receipt.reason);
+  try { recheckDirectory(dir, deps); } catch { return fail("report-directory-changed"); }
+  const page = readPinned(deps, deps.path.join(work, "analysis", "repo.analysis.html"), PAGE_BYTES);
+  if (!page) return fail("page-missing");
+  try {
+    writeOwned(dir, STAR_MAP_PAGE, new TextDecoder().decode(page.bytes), deps, { maxBytes: PAGE_BYTES });
+  } catch (error) {
+    return fail(error instanceof ArchifyDraftError && error.message.startsWith("report-not-owned") ? "page-not-owned" : "page-not-written");
+  }
+  const result: StarMapResult = { schemaVersion: 1, status: "ok", generatedAt, language: receipt.language, filesAnalyzed: receipt.filesAnalyzed, findings: receipt.findings };
+  try { record(dir, result, deps); } catch { return say(`wrote ${REPORT_DIRECTORY}/${STAR_MAP_PAGE}, but ${STAR_MAP_RESULT} could not be recorded; the report map will not link it`); }
+  const counts = [receipt.filesAnalyzed === undefined ? null : `${receipt.filesAnalyzed} files analyzed`, receipt.findings === undefined ? null : `${receipt.findings} findings`, receipt.language ? `language ${receipt.language}` : null].filter(Boolean).join(", ");
+  deps.io.stdout.write(`state-star-map: wrote ${REPORT_DIRECTORY}/${STAR_MAP_PAGE}${counts ? ` (${counts})` : ""}. It holds source excerpts and local paths: keep it local.\n`);
+  return 0;
+}
+
+export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
+  let root: string | undefined, applyRun = false;
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === "--apply") applyRun = true;
+    else if (argv[i] === "--root" && i + 1 < argv.length && argv[i + 1] && !argv[i + 1].startsWith("--")) root = argv[++i];
+    else { deps.io.stderr.write(`state-star-map: unknown or incomplete option\n${USAGE}`); return 2; }
+  }
+  const base = root ?? deps.proc.cwd();
+  if (applyRun) return apply(base, deps);
+  deps.io.stdout.write(`state-star-map: preview only. --apply runs Archify Code Analysis on this project (no project code, no network) and writes ${REPORT_DIRECTORY}/${STAR_MAP_PAGE}:\n  node ${ARCHIFY_BIN} code-analysis prepare . --out ${REPORT_DIRECTORY}/${WORK_DIRECTORY} --locale en\n`);
+  return 0;
+}
+
+runDirect(import.meta.url, main);
