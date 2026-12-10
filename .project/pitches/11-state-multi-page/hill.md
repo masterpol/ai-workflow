@@ -14,6 +14,15 @@
 | S5 | done | 2026-12-09 | agents + incident builders; 58 pass 0 fail; both validate ok from this checkout and from a fixture |
 | S6 | done | 2026-12-09 | playbook + mirrors, contract, multi-page reset (90 sync tests), v2.74.0; suite 3106/3109 (1 orca-dispatch timing flake, passes 3/3 alone; 2 skipped); setup-validator READY, graph and relations checks pass; end-to-end /state on this checkout: 4 pages validated and delivered |
 
+## Track B positions
+
+| Scope | Position | Last moved | Notes |
+|-------|----------|------------|-------|
+| S0 (spike) | done | 2026-12-10 | `.project/analysis/2026-12-star-map-spike.md` |
+| B1 | uphill 0% | 2026-12-10 | |
+| B2 | uphill 0% | 2026-12-10 | |
+| B3 | uphill 0% | 2026-12-10 | |
+
 ## Hill positions reference
 
 - `uphill 0%` — not started
