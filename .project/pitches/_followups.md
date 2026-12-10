@@ -1018,3 +1018,8 @@ recovered under another.
 ## From the 13-archify-local-reports Track B audit (2026-12-10)
 
 - An apply-level test of flow-report's "report exceeds 4 MiB; nothing published" path (`renderFormats` returning null is tested; `applyReport` line 199 is not).
+
+## From the 11-state-multi-page Track B audit (2026-12-10)
+
+- Hash-pin the Archify install before `state-star-map.mts` (and the map's validate and deliver) runs it; a repository can track a fake `bin/archify.mjs` under `.project/skills/packages/` (audit A1).
+- Run the star map once on Windows to confirm the child's environment allow-list is enough (audit N4).
