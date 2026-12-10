@@ -102,28 +102,32 @@ async function launched(t: TestContext) {
 
 test("a post-launch ledger update waits for another coordinator's lock, and still reports a lock that never frees", async (t: TestContext) => {
   // Another coordinator takes the mutation lock while this one's worker starts, and lets it go 100 ms later.
-  const held = (root: string, releaseMs: number | null) => {
+  // A fake clock: each sleep advances it, and the lock is released on the given sleep (never, for a crashed owner).
+  const held = (root: string, releaseOnSleep: number | null) => {
     const orca = fakeOrca();
     const lock = path.join(root, ".project/metrics/orca-ledger", MUTATION_LOCK);
     const start = orca.deps.child.run;
-    let fakeMs = 0;
-    const clock = releaseMs === null
-      ? { ...nodeDeps.clock, monotonicMs: () => fakeMs, sleep: async (ms: number) => { fakeMs += ms; } }
-      : nodeDeps.clock;
+    const counter = { ms: 0, sleeps: 0 };
+    const clock = { ...nodeDeps.clock, monotonicMs: () => counter.ms, sleep: async (ms: number) => {
+      counter.ms += ms; counter.sleeps++;
+      if (counter.sleeps === releaseOnSleep) fs.unlinkSync(lock);
+    } };
     const deps: RuntimeDeps = { ...orca.deps, clock, child: { ...orca.deps.child, run: async (command, args, options) => {
       const answer = await start(command, args, options);
       fs.writeFileSync(lock, "{}", { flag: "wx" });
-      if (releaseMs !== null) setTimeout(() => fs.unlinkSync(lock), releaseMs);
       return answer;
     } } };
-    return deps;
+    return { deps, counter };
   };
-  const root = fixture(t);
-  const outcome = await dispatchScope(base(root, held(root, 100)));
+  const root = fixture(t), waiting = held(root, 3);
+  const outcome = await dispatchScope(base(root, waiting.deps));
   assert.deepEqual([outcome.route, outcome.reason], ["launched", "launched"]);
   assert.equal(stateOf(root, attemptKeyOf("a1")), "launched");
-  const stuck = fixture(t);
-  const blocked = await dispatchScope(base(stuck, held(stuck, null)));
+  assert.equal(waiting.counter.sleeps, 3);
+  const stuck = fixture(t), never = held(stuck, null);
+  const blocked = await dispatchScope(base(stuck, never.deps));
+  assert.equal(stateOf(stuck, attemptKeyOf("a1")), "claimed");
+  assert.ok(never.counter.ms >= LEDGER_BUSY_WAIT_MS && never.counter.ms < LEDGER_BUSY_WAIT_MS + 2 * LEDGER_BUSY_POLL_MS);
   assert.deepEqual([blocked.route, blocked.reason], ["blocked", "ledger-update-failed"]);
   assert.ok(LEDGER_BUSY_WAIT_MS >= 1000 && LEDGER_BUSY_POLL_MS <= 100);
 });

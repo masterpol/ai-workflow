@@ -1018,3 +1018,7 @@ recovered under another.
 ## From the 13-archify-local-reports Track B audit (2026-12-10)
 
 - An apply-level test of flow-report's "report exceeds 4 MiB; nothing published" path (`renderFormats` returning null is tested; `applyReport` line 199 is not).
+
+## From fix-orca-ledger-update-busy (2026-12-10)
+
+- `resumeExisting` (orca-dispatch) and orca-reconcile's two ledger updates fail at once on a busy mutation lock; they are re-runnable, but a bounded retry like `dispatchScope`'s would avoid needless failures.
