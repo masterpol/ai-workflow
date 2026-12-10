@@ -115,7 +115,7 @@ exercised end to end only in **Claude Code**; OpenCode passes command text throu
 the same way, but Codex and Cursor invocation with an inline argument, and whether each host
 honors an installed skill's wrapper, are **unverified** — do not assume parity without running
 it there. A vendor that cannot dispatch nested agents applies the mode in its sequential role
-pass. Token reports label the mode per record and show `Unavailable` where none is configured.
+pass. 
 
 ## Instance-managed Skills
 
@@ -127,51 +127,25 @@ overridden by `.project/skills/vendors.json`, and all wrappers load the same pac
 a wrapper per vendor keeps each host's own discovery path covered without relying on that.
 See `ai-framework/integrations/skills.md` for the contract.
 
-## Token Consumption Collector
+## Token Usage
 
-The bundle records completion metrics in a bounded local snapshot at
-`.project/metrics/token-consumption.json`, with regenerated
-`token-consumption.md` and `token-consumption.html` views. The directory is ignored by Git and
-contains only numeric usage, cost, identifiers, and model metadata: never prompts, responses, or
-transcripts.
+Token numbers come from the pinned, offline ccusage report: `node ai-framework/scripts/token-usage-report.mts`
+writes `.project/metrics/tokens.toon` (by pitch and vendor). Details: `ai-framework/docs/token-consumption.md`.
+Cursor is not tracked. No hook collects tokens.
 
-- **OpenCode:** `.opencode/plugins/token-consumption.ts` automatically records completed assistant
-  messages. Its native event includes total message tokens and actual cost. The plugin also passes
-  the message's `variant` as reasoning effort and counts skill tool calls by name. Both were
-  written against OpenCode's type definitions (plugin 1.17.20) and are unverified in a live
-  session; if a field is absent the report shows `Unreported`.
-- **Claude Code:** `.claude/settings.json` records every `SubagentStop`; its `Agent` PostToolUse
-  hook supplements foreground agents with final-request usage when Claude exposes it. That usage
-  is intentionally labeled `partial`, not a full agent-run total. An async subagent's `Agent` event
-  fires at launch, so it only leaves a model note that the later `SubagentStop` picks up; it is
-  not counted as a completion. Effort comes from `effort.level`, agent type from `agent_type`,
-  and a `Skill` PostToolUse hook counts skill names (never `tool_input.args`). These fields were
-  captured from live payloads (key names only): see the pitch's `spike-payloads.md`.
-- **Codex:** `.codex/hooks.json` records every `SubagentStop`. Codex completion hooks do not expose
-  token or cost fields, so those records truthfully show `unavailable` instead of zero.
-- **Cursor and other harnesses:** no portable completion payload is available. Run
-  `node ai-framework/hooks/scripts/token-consumption.mts --vendor <vendor> --event agent-complete`
-  after an agent only when its caller can provide a supported numeric payload on stdin; otherwise
-  the collector records the completion as unavailable.
+Workflow capture per vendor:
 
-The snapshot keeps only current and previous completions for comparison, lifetime aggregates, and
-at most 100 idempotency keys (plus 50 for skill events and 50 async-agent model notes). It does not
-create per-run log files.
+- **OpenCode:** `.opencode/plugins/workflow-capture.ts` forwards workflow events to `workflow-capture.mts`.
+- **Claude Code:** `.claude/settings.json` hooks call `workflow-capture.mts`.
+- **Codex:** `.codex/hooks.json` hooks call `workflow-capture.mts`; Codex has no session capture yet.
+- **Cursor:** not wired.
 
-Schema v2 adds aggregates by vendor, model, agent, effort, and skill under `dimensions`, counted from
-`dimensions.since`. Each vendor keeps at most 25 distinct names per dimension; further names, and
-the reserved names `__proto__`, `constructor`, and `prototype`, fold into `(other)`, and names are
-cut at 80 characters. A v1 file migrates in place with its lifetime totals intact, but an older
-collector cannot read a v2 file and would start a blank snapshot, so update every checkout that
-shares one `.project/metrics/` together. Rendering lives in `ai-framework/hooks/scripts/token-report.mts`.
-
-Automatic workflow activity capture uses `ai-framework/hooks/scripts/workflow-capture.mts` alongside the
-token collector. Claude captures session starts, prompt/Stop turns, session ends, subagent starts/stops,
+Automatic workflow activity capture uses `ai-framework/hooks/scripts/workflow-capture.mts`. Claude captures session starts, prompt/Stop turns, session ends, subagent starts/stops,
 and phase starts from slash-command expansion or Skill tool use; OpenCode captures V2 step starts,
 ends and failures plus phase skill calls in V1/V2. It never reads prompt, response or transcript text.
 OpenCode wait is `Unavailable` when no verified user-turn boundary exists; V1 completions do not imply
 intervals. Codex and Cursor automatic workflow activity capture is not wired. Capture writes bounded
-metadata to `.project/metrics/workflow-usage.json`; token and capture collectors acquire their leases separately.
+metadata to `.project/metrics/workflow-usage.json`.
 
 ## Sub-agent Dispatch
 

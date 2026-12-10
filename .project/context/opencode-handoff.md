@@ -36,7 +36,7 @@ OpenCode's coordinator role is `normal` (no special routing). Its workers are Cl
 | `.codex/agents/*.toml` | 16 | present and passing doctor |
 | `.agents/skills/*/SKILL.md` | 29 | present and passing doctor |
 | `.opencode/opencode.json` | 1 | present and passing doctor |
-| `.opencode/plugins/token-consumption.ts` | 1 | present and passing doctor |
+| `.opencode/plugins/workflow-capture.ts` | 1 | present and passing doctor |
 | `.opencode/package.json` | 1 | present as local instance data (git-ignored) |
 | `.codex/config.toml` | 1 | present and passing doctor |
 | `.codex/hooks.json` | 1 | present and passing doctor |
@@ -96,7 +96,7 @@ In other words: Orca is installed, reachable, and the right version, but **this 
 
 1. **No live Orca session context.** `caller-unverified` means real cross-vendor dispatches from this OpenCode session are unproven.
 2. **Active Codex parity pitch is blocked at live dispatch.** `.project/pitches/codex-orca-coordinator-parity/pitch.md` attempted critique dispatches with `coordinator: codex` and each returned `launch-failed:unproven`. No retry, release, or fallback was performed. This suggests worker launches can fail even when policy says they are allowed; the OpenCode path has no equivalent trial yet.
-3. **OpenCode plugin untested live.** `harnesses.md` notes the `token-consumption.ts` plugin field mapping was written against type stubs and is unverified in a live session.
+3. **OpenCode plugin untested live.** The `workflow-capture.ts` plugin event mapping was written against type stubs and is unverified in a live session.
 4. **Adapter drift prevention is manual.** Unlike Cursor mirrors (`skill-vendors.mts cursor-mirrors`), OpenCode/Codex pointer stubs have no in-repo generator; adding a new canonical skill/agent requires hand-editing three mirror trees.
 
 ## How to verify

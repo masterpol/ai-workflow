@@ -150,8 +150,7 @@ Nothing extra to convert — Claude Code auto-discovers `.claude/agents/` and `.
 OpenCode reads `AGENTS.md`, `.opencode/commands/`, and `.opencode/agents/` natively.
 
 - Keep `.opencode/opencode.json`; OpenCode discovers the native phase wrappers in `.agents/skills/`.
-- `.opencode/plugins/token-consumption.ts` automatically records completed assistant message
-  usage and actual cost into the local metrics snapshot.
+- `.opencode/plugins/workflow-capture.ts` forwards OpenCode workflow events to the capture hook.
 - The included adapters intentionally do not pin a provider/model. Select available models by the
   `fast` / `standard` / `deep` profiles in `ai-framework/integrations/harnesses.md`.
 - Quit and restart OpenCode after changing its config, commands, agents, or skills.
@@ -341,17 +340,12 @@ with a one-line rationale each, before writing.
 
 First rebuild the graph so it includes the files Step 4 or 5 wrote: `node ai-framework/scripts/graphify.mts`.
 
-Claude Code's `.claude/settings.json` ships with the token-consumption hooks enabled. Merge it
-with an existing settings file; never overwrite `settings.local.json`. The collector writes only
-three regenerated, Git-ignored local files under `.project/metrics/`:
+Claude Code's `.claude/settings.json` ships with the workflow-capture hooks enabled. Merge it
+with an existing settings file; never overwrite `settings.local.json`.
 
-- `token-consumption.json` — bounded machine-readable snapshot with current, previous, and
-  lifetime aggregates.
-- `token-consumption.md` — readable comparison and totals.
-- `token-consumption.html` — standalone visual dashboard.
-
-The ccusage token report is separate from those hooks and optional. To use it, run
-`node ai-framework/scripts/token-tool.mts install` once, then `node ai-framework/scripts/token-tool.mts report`. It runs
+The token report is optional and needs no hook. To use it, run
+`node ai-framework/scripts/token-tool.mts install` once, then `node ai-framework/scripts/token-usage-report.mts`, which writes
+`.project/metrics/tokens.toon`. It runs
 the pinned ccusage offline with telemetry off and reads only usage numbers from local agent logs. Pitch attribution
 starts when the session ledger starts, and Cursor is not tracked. Details: `ai-framework/docs/token-consumption.md`.
 

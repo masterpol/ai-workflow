@@ -19,7 +19,7 @@ Written 2026-10-08 for a Codex session that continues work on this repository. F
 
 ## Run and verify
 - Node 22.18+ runs `.mts` directly; Bun 1.4 also works. The project's `ai_workflow_env.json` (git-ignored) selects the runner; process env wins. Use `AI_WORKFLOW_RUNNER=node` when a test empties PATH.
-- Tests: `node --experimental-strip-types --disable-warning=ExperimentalWarning --test <file>` or `bun test <file>`. Full suites: Node 1239 tests (1 skipped), Bun 1230 (1 skipped), 0 failures expected. Run Node and Bun one after the other, not at the same time (one `token-consumption` test is timing-sensitive under load).
+- Tests: `node --experimental-strip-types --disable-warning=ExperimentalWarning --test <file>` or `bun test <file>`. Full suites: Node 1239 tests (1 skipped), Bun 1230 (1 skipped), 0 failures expected.
 - Checks: `node ai-framework/scripts/setup-validator.mts` (READY), `node ai-framework/scripts/workflow-doctor.mts` (exit 0), `node ai-framework/scripts/graphify.mts --check` (CLEAN). No build, typecheck, lint or i18n command exists.
 - Production `.mts` files may not import `node:*` or use `any`; take capabilities through `RuntimeDeps` (`runtime/invariants.test.mts`, `runtime/validate.mts`). The doctor's `Runtime boundary` line must stay at 0 production violations.
 
