@@ -278,3 +278,18 @@ ccusage report became the only token source: [[ccusage-is-the-only-token-source-
 - Audits: each track had one cycle, 0 must-fix after verification, canaries caught.
 - Limits: attribution starts at Track A; Track A followups (ledger rotation race, worktree sessions) stay open.
   Fixture lesson: [[a-new-doctor-ignore-check-breaks-every-fixture-that-writes-its-own-gitignore]].
+
+## 13-archify-local-reports — shipped 2026-12-10
+
+Shipped in two tracks, 2.76.0 and 2.78.0 (both 2026-12-10). The owner wanted local reports to look exactly like Archify output, so
+the reports stopped rendering HTML themselves: [[local-reports-render-through-archify-from-one-owned-draft-writer]].
+
+- Track A: shared `archify-draft.mts` (pinned reports chain, owned write by receipt or written record, compare-and-swap marker) used
+  by the token report and `/state`; workflow-usage became an Archify explainer with a daily chart. Race lesson:
+  [[an-ownership-marker-restore-overwrote-a-concurrent-runs-record]].
+- Track B: flow-report's hand-styled HTML replaced by an explainer draft written after the metrics lease; the generation id is a
+  visible fact; `--format html` exits 2; old metrics HTML left as found.
+- No script runs Archify; without it the Markdown is the report. Nothing under `.project/reports/` is committed.
+- Audits: one cycle per track, 0 must-fix after verification, canaries caught. Track B also fixed glued secret keys slipping
+  redaction: [[a-word-boundary-secret-pattern-misses-a-glued-key]].
+- Limits: open followups are draft-builder guard tests, a temp-file sweep and an apply-level test of flow-report's 4 MiB refusal.
