@@ -997,3 +997,7 @@ recovered under another.
   match `git worktree list` roots when choosing "this project" (audit S3).
 - token-tool nits: read the arch through `deps` (`hostPlatformKey`), and have `run` use the realpath of the root like `report`
   (audit N1, N2).
+- Fixture `.gitignore` files copy the doctor's required ignore lines by hand; a shared test helper built from the doctor's
+  own list would stop a new rule from breaking them (issue `a-new-doctor-ignore-check-breaks-every-fixture-that-writes-its-own-gitignore`).
+- `orca-dispatch.test.mts` "concurrent coordinators cannot double-own a task or exceed the worker cap" also fails on `main` under
+  load (2 of 12 runs six-way parallel; pitch 12 ship run: once in a full suite, green on rerun). Pre-existing, not pitch 12 code.
