@@ -107,3 +107,6 @@ script), `ai-framework/rules/machine-data-format.md` (no new machine data file; 
   the receipt moved to `options.receipt`; `archifyCommands` returns `{ validate, deliver }`. S2 and S3 change call sites, not only imports.
 - S1: `runtime/invariants.test.mts` fails in this shared checkout only because another thread's worktree
   (`.claude/worktrees/readme-pro`) is scanned; it passes 8/8 in a clean clone of this branch.
+- S3 (2026-12-10): two facts-gather race tests injected at `writeFileSync` of the temp file; the shared module creates it with
+  `openSync("wx")`, so their hooks moved to `openSync` (assertions unchanged; each still fails when its guard is removed).
+  S2 and S3 subagent commits carried pre-commit `graphify-out` churn; only the source changes were taken.

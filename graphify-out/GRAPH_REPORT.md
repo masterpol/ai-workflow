@@ -1,7 +1,7 @@
 # Graph Report - ai-workflow-portable  (2026-12-10)
 
 ## Corpus Check
-- 844 files · ~981,624 words
+- 844 files · ~981,688 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 31 file(s) not represented in the graph (top: .toml 18, (none) 9, .toon 4)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `5ecc07ef`
+- Built from commit: `86a7c507`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -1907,7 +1907,7 @@ Nodes (4): Hill chart: {slug}, Hill positions reference, Positions, Stuck-uphill
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `RuntimeDeps` connect `RuntimeDeps` to `skill-registry.mts`, `mcp.mts`, `orca-diff-admit.test.mts`, `Followups`, `orca-dispatch.mts`, `token-consumption.mts`, `pitch-archive.mts`, `main`, `workflow-metrics-report.mts`, `config-migrate.mts`, `mcp-registry.mts`, `token-tool.mts`, `spawnSync`, `review-bench.mts`, `token-usage-report.mts`, `graphify.mts`, `workspace-report.mts`, `mcp-json-entry.test.mts`, `workflow-metrics-state.mts`, `orca-reconcile.test.mts`, `orca-contract.mts`, `project-state.mts`, `workflow-capture.mts`, `session-ledger.mts`, `archify-draft.test.mts`, `mcp.test.mts`, `mcp-install.mts`, `mcp-sync.mts`, `review-bench.test.mts`, `orca-evidence.mts`, `flow-join.mts`, `orca-eval-grader.mts`, `workflow-metrics-state.test.mts`, `mcp-remove.mts`, `orca-run.test.mts`, `graphify-relations.mts`, `facts-gather.mts`, `orca-eval-grader.test.mts`, `Issue: a worker's environment differs from the coordinator's, and the first live smoke tests failed for that reason`, `node.mts`, `skill-vendors.mts`, `token-tool.test.mts`, `orca-dispatch.test.mts`, `project-state.test.mts`, `setup-validator.mts`, `flow-report.test.mts`, `workflow-doctor.test.mts`, `config.mts`, `flow-report.mts`, `orca-run.mts`, `mcp-vendors.mts`, `outcome-record.mts`, `orca-policy.test.mts`, `workflow-capture.test.mts`, `legacy-upgrade.mts`, `orca-ledger.mts`, `types.mts`, `pre-ship-verify.mts`, `config-migrate.test.mts`, `data-file.mts`, `orca-policy.mts`, `skill-sync.mts`, `facts-project.test.mts`, `test-helpers.mts`, `orca-start.test.mts`, `facts-project.mts`, `consolidation-migrate.mts`, `skill-source.mts`, `orca-apply.mts`, `opencode-service.mts`, `add-skill.mts`, `orca-preflight.mts`, `skill-registry.test.mts`, `orcaMultiAgentEnabled`, `validate.test.mts`, `orca-apply.test.mts`, `bundle-sync.mts`, `MCP servers: server list and access contract`, `browser-runtime.test.mts`, `changelog.mts`, `stuck-uphill-detector.mts`, `migrate.mts`, `add-skill.test.mts`, `transcript-usage.mts`, `orca-launch-gate.mts`, `pitch-compress.mts`, `metrics-lock.test.mts`, `Compaction record: ts-runtime-injection`, `code`, `skill-vendors.test.mts`, `token-consumption.test.mts`, `orca-start.mts`, `.project/knowledge/patterns/a-gate-must-not-trust-its-own-author.md`, `Source-review supplement: state-ai-authoring`?**
-  _High betweenness centrality (0.144) - this node is a cross-community bridge._
+  _High betweenness centrality (0.148) - this node is a cross-community bridge._
 - **Are the 9 inferred relationships involving `RuntimeDeps` (e.g. with `Event contract` and `Boundary validator`) actually correct?**
   _`RuntimeDeps` has 9 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `TsDiagnostic`, `Plain`, `testDeps` to the rest of the system?**
@@ -1915,7 +1915,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `skill-registry.mts` be split into smaller, more focused modules?**
   _Cohesion score 0.13978494623655913 - nodes in this community are weakly interconnected._
 - **Why does `connected-memory-consolidation` connect `connected-memory-consolidation` to `ledger-schema.mts`, `.claude/skills/bundle-sync/SKILL.md`, `Decision: workflow-tooling pitches share the same no-gos, and the installer's design answers stand`, `graphify-relations.mts`, `.project/knowledge/patterns/a-gate-must-not-trust-its-own-author.md`, `Closing criteria requiring an owner decision`, `_followups.md`, `legacy-upgrade.mts`, `Decision: how `/pitch-compress` decides a deletion is safe`, `Audit cycle1 — P2d and P2c (separate from completed P1/P2a audit)`?**
-  _High betweenness centrality (0.040) - this node is a cross-community bridge._
+  _High betweenness centrality (0.041) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `createNodeDeps()` (e.g. with `readStdin()` and `Build decisions and deviations`) actually correct?**
   _`createNodeDeps()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **Should `mcp.mts` be split into smaller, more focused modules?**
