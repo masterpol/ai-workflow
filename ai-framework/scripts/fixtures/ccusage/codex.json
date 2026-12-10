@@ -1,0 +1,137 @@
+{
+  "sessions": [
+    {
+      "cacheCreationTokens": 0,
+      "cacheReadTokens": 75701120,
+      "costUSD": 18.5012546,
+      "directory": "2026/10/18",
+      "inputTokens": 1659560,
+      "lastActivity": "2026-10-19T02:28:24.269Z",
+      "models": {
+        "gpt-6.1-sol": {
+          "cacheCreationTokens": 0,
+          "cacheReadTokens": 75701120,
+          "inputTokens": 1659560,
+          "isFallback": true,
+          "outputTokens": 403340,
+          "reasoningOutputTokens": 195843,
+          "tierBreakdowns": [
+            {
+              "cacheCreationTokens": 0,
+              "cacheReadTokens": 75701120,
+              "inputTokens": 1659560,
+              "outputTokens": 403340,
+              "tier": "standard"
+            }
+          ],
+          "totalTokens": 77764020
+        }
+      },
+      "outputTokens": 403340,
+      "reasoningOutputTokens": 195843,
+      "sessionFile": "rollout-2026-10-18T00-00-00-01990000-0000-7000-8000-000000000000.jsonl",
+      "sessionId": "2026/10/18/rollout-2026-10-18T00-00-00-01990000-0000-7000-8000-000000000000",
+      "totalTokens": 77764020
+    },
+    {
+      "cacheCreationTokens": 0,
+      "cacheReadTokens": 12660352,
+      "costUSD": 18.9517864,
+      "directory": "2026/09/26",
+      "inputTokens": 597413,
+      "lastActivity": "2026-09-28T03:28:52.048Z",
+      "models": {
+        "gpt-6-astra": {
+          "cacheCreationTokens": 0,
+          "cacheReadTokens": 12012160,
+          "inputTokens": 482939,
+          "isFallback": false,
+          "outputTokens": 33804,
+          "reasoningOutputTokens": 5938,
+          "tierBreakdowns": [
+            {
+              "cacheCreationTokens": 0,
+              "cacheReadTokens": 12012160,
+              "inputTokens": 482939,
+              "outputTokens": 33804,
+              "tier": "standard"
+            }
+          ],
+          "totalTokens": 12528903
+        },
+        "gpt-6-sol": {
+          "cacheCreationTokens": 0,
+          "cacheReadTokens": 648192,
+          "inputTokens": 114474,
+          "isFallback": false,
+          "outputTokens": 6145,
+          "reasoningOutputTokens": 299,
+          "tierBreakdowns": [
+            {
+              "cacheCreationTokens": 0,
+              "cacheReadTokens": 586624,
+              "inputTokens": 90231,
+              "outputTokens": 5721,
+              "tier": "standard"
+            },
+            {
+              "cacheCreationTokens": 0,
+              "cacheReadTokens": 61568,
+              "inputTokens": 24243,
+              "outputTokens": 424,
+              "tier": "unknown"
+            }
+          ],
+          "totalTokens": 768811
+        }
+      },
+      "outputTokens": 39949,
+      "reasoningOutputTokens": 6237,
+      "sessionFile": "rollout-2026-09-26T00-00-01-01991000-0000-7000-8000-000000000001.jsonl",
+      "sessionId": "2026/09/26/rollout-2026-09-26T00-00-01-01991000-0000-7000-8000-000000000001",
+      "totalTokens": 13297714
+    },
+    {
+      "cacheCreationTokens": 0,
+      "cacheReadTokens": 59476224,
+      "costUSD": 13.022775800000002,
+      "directory": "2026/10/19",
+      "inputTokens": 1003289,
+      "lastActivity": "2026-10-20T17:42:59.450Z",
+      "models": {
+        "gpt-6.1-sol": {
+          "cacheCreationTokens": 0,
+          "cacheReadTokens": 59476224,
+          "inputTokens": 1003289,
+          "isFallback": true,
+          "outputTokens": 228031,
+          "reasoningOutputTokens": 94232,
+          "tierBreakdowns": [
+            {
+              "cacheCreationTokens": 0,
+              "cacheReadTokens": 59476224,
+              "inputTokens": 1003289,
+              "outputTokens": 228031,
+              "tier": "standard"
+            }
+          ],
+          "totalTokens": 60707544
+        }
+      },
+      "outputTokens": 228031,
+      "reasoningOutputTokens": 94232,
+      "sessionFile": "rollout-2026-10-19T00-00-02-01992000-0000-7000-8000-000000000002.jsonl",
+      "sessionId": "2026/10/19/rollout-2026-10-19T00-00-02-01992000-0000-7000-8000-000000000002",
+      "totalTokens": 60707544
+    }
+  ],
+  "totals": {
+    "cacheCreationTokens": 0,
+    "cacheReadTokens": 147837696,
+    "costUSD": 50.475817,
+    "inputTokens": 3260262,
+    "outputTokens": 671320,
+    "reasoningOutputTokens": 296312,
+    "totalTokens": 151769278
+  }
+}

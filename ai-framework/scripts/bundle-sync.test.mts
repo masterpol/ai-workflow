@@ -693,6 +693,30 @@ test("report reset removes only matching receipt-owned files and names re-run /s
   assert.ok(steps.every(step => step.kind === "reports" && /Removed.*re-run \/state/.test(step.message)));
 });
 
+test("report reset covers every page of the multi-page report, each by its own receipt", async (t) => {
+  const { target, reset } = await reportFixture(t);
+  const digest = (text) => testDeps.crypto.sha256Hex(new TextEncoder().encode(text));
+  const deliver = (stem, draft, page, spec) => {
+    write(target, `.project/reports/${stem}.html`, page);
+    write(target, `.project/reports/${draft}`, spec);
+    write(target, `.project/reports/${stem}.delivery.json`, JSON.stringify({ artifact: { sha256: digest(page) }, specification: { sha256: digest(spec) } }));
+  };
+  deliver("state-agents", "state-agents.workflow.json", "<html>agents</html>", "{}");
+  deliver("state-incident", "state-incident.workflow.json", "<html>incident</html>", "{}");
+  write(target, ".project/reports/state-incident.html", "hand edit");
+  write(target, ".project/reports/state-deploy.delivery.json", "{oops");
+  write(target, ".project/reports/state-deploy.html", "<html>deploy</html>");
+  write(target, ".project/reports/notes.md", "mine");
+  const steps = await reset();
+  for (const name of ["state-agents.html", "state-agents.workflow.json", "state-agents.delivery.json", "state.html", "state.delivery.json"]) assert.equal(exists(target, `.project/reports/${name}`), false, name);
+  assert.equal(read(target, ".project/reports/state-incident.html"), "hand edit");
+  assert.ok(exists(target, ".project/reports/state-incident.delivery.json"), "a page with a kept file keeps its receipt");
+  assert.equal(exists(target, ".project/reports/state-incident.workflow.json"), false, "its matching draft is still removed");
+  assert.ok(exists(target, ".project/reports/state-deploy.html") && exists(target, ".project/reports/state-deploy.delivery.json"), "an invalid receipt refuses only its page");
+  assert.ok(exists(target, ".project/reports/notes.md"));
+  assert.ok(steps.some((step) => step.message === "Report reset refused: report-invalid-receipt for state-deploy.html; kept its files. Review before re-running /state."));
+});
+
 for (const name of ["state.html", "state.explainer.json"]) {
   test(`report reset preserves edited ${name} and the receipt`, async (t) => {
     const { target, reset } = await reportFixture(t);
@@ -787,7 +811,7 @@ for (const [label, contents, reason] of [
     const { target, reset } = await reportFixture(t);
     write(target, ".project/reports/state.delivery.json", contents);
     const steps = await reset();
-    assert.equal(steps[0].message, `Report reset refused: ${reason}; kept remaining files. Review before re-running /state.`);
+    assert.equal(steps[0].message, `Report reset refused: ${reason} for state.html; kept its files. Review before re-running /state.`);
     for (const name of ["state.html", "state.explainer.json", "state.delivery.json"]) assert.ok(exists(target, `.project/reports/${name}`));
   });
 }

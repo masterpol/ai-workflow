@@ -532,7 +532,7 @@ test("doctor validates the toon Orca policy without probing, creating or rewriti
   // No project-local registry/packages or their external wrappers belong to this bundle fixture.
   fs.rmSync(path.join(root, ".opencode/skills"), { recursive: true, force: true });
   // An installed project carries the MCP local-data ignore rules (SETUP.md step 2); the doctor fails without them.
-  fs.writeFileSync(path.join(root, ".gitignore"), ".project/evals/runs/\n.project/evals/.cache/\n.project/mcp/\n");
+  fs.writeFileSync(path.join(root, ".gitignore"), ".project/evals/runs/\n.project/evals/.cache/\n.project/mcp/\n.project/tools/\n");
   const toonFile = path.join(root, "ai-workflow.toon");
   const example = fs.readFileSync(path.join(bundle, "ai-framework/templates/ai-workflow.example.toon"));
   // Project-owned routing keeps this Orca-policy test independent of the host's own agent model routes.

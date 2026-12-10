@@ -1,0 +1,91 @@
+{
+  "sessions": [
+    {
+      "cacheCreationTokens": 0,
+      "cacheReadTokens": 404819,
+      "inputTokens": 47030,
+      "modelBreakdowns": [
+        {
+          "cacheCreationTokens": 0,
+          "cacheReadTokens": 404819,
+          "cost": 0.0,
+          "inputTokens": 47030,
+          "missingPricing": true,
+          "modelName": "space-bunny-free",
+          "outputTokens": 3988
+        }
+      ],
+      "modelsUsed": [
+        "space-bunny-free"
+      ],
+      "outputTokens": 3988,
+      "sessionId": "ses_synthetic0AbCdEfGhIjKlMn",
+      "totalCost": 0.0,
+      "totalTokens": 466262
+    },
+    {
+      "cacheCreationTokens": 0,
+      "cacheReadTokens": 19416064,
+      "inputTokens": 1561579,
+      "modelBreakdowns": [
+        {
+          "cacheCreationTokens": 0,
+          "cacheReadTokens": 17676800,
+          "cost": 6.716670000000002,
+          "inputTokens": 1236355,
+          "modelName": "gpt-5.6-terra",
+          "outputTokens": 37267
+        },
+        {
+          "cacheCreationTokens": 0,
+          "cacheReadTokens": 1739264,
+          "cost": 3.1078720000000004,
+          "inputTokens": 325224,
+          "modelName": "gpt-5.6-sol",
+          "outputTokens": 13181
+        }
+      ],
+      "modelsUsed": [
+        "gpt-5.6-sol",
+        "gpt-5.6-terra"
+      ],
+      "outputTokens": 50448,
+      "sessionId": "ses_synthetic1AbCdEfGhIjKlMn",
+      "totalCost": 9.824542000000001,
+      "totalTokens": 21057097
+    },
+    {
+      "cacheCreationTokens": 0,
+      "cacheReadTokens": 84752896,
+      "inputTokens": 3326210,
+      "modelBreakdowns": [
+        {
+          "cacheCreationTokens": 0,
+          "cacheReadTokens": 84752896,
+          "cost": 35.439003600000014,
+          "inputTokens": 3326210,
+          "modelName": "gpt-5.6-terra",
+          "outputTokens": 114129
+        }
+      ],
+      "modelsUsed": [
+        "gpt-5.6-terra"
+      ],
+      "outputTokens": 114129,
+      "sessionId": "ses_synthetic2AbCdEfGhIjKlMn",
+      "totalCost": 35.439003600000014,
+      "totalTokens": 88280819
+    }
+  ],
+  "totals": {
+    "cacheCreationTokens": 0,
+    "cacheReadTokens": 104573779,
+    "inputTokens": 4934819,
+    "outputTokens": 168565,
+    "totalCost": 45.263546,
+    "totalTokens": 109804178,
+    "unpricedModels": [
+      "space-bunny-free"
+    ]
+  }
+}

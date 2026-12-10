@@ -40,8 +40,8 @@ Codex, and Cursor** — install once, open with whichever tool you have.
   lifetime totals, and a small idempotency window in one JSON snapshot, plus regenerated Markdown
   and HTML views. It never retains prompts, responses, or transcripts.
 - **A snapshot of where the project stands.** `/state` gathers facts (installed version, active pitches, knowledge
-  counts, installed skills) from a fixed list of project files and renders one page to `.project/reports/state.html`
-  (git-ignored) with the [Archify](https://github.com/tt-a1i/archify) skill, which you install per checkout. Every fact
+  counts, installed skills, deploy files, CI workflows, the workflow's agents and gates) from a fixed list of project files and
+  renders a multi-page report whose entry is `.project/reports/state.html`, a map of the pages (git-ignored) with the [Archify](https://github.com/tt-a1i/archify) skill, which you install per checkout. Every fact
   carries a status (observed, proposed, stale, unavailable, unconfigured) and the file it came from. Without Archify it
   stops after the facts and prints the install command. See [State report](ai-framework/integrations/state-report.md).
 - **History stays small.** After a pitch ships, `/pitch-compress` extracts what is worth keeping into the knowledge
@@ -219,7 +219,7 @@ the full decision table: [Orca vendors](ai-framework/integrations/orca-vendors.m
 | Topic | What it covers |
 |---|---|
 | [Set up](ai-framework/docs/setup.md) | Install, what setup does, OpenCode model setup |
-| [Token Consumption](ai-framework/docs/token-consumption.md) | Local usage metrics and their views |
+| [Token Consumption](ai-framework/docs/token-consumption.md) | Pinned ccusage token report by pitch and vendor (offline), and the legacy collector |
 | [Workflow Doctor](ai-framework/docs/workflow-doctor.md) | Diagnose and safely repair an installed workflow |
 | [Setup Validator](ai-framework/docs/setup-validator.md) | Verify generated context, entry files and mirrors |
 | [Testing](ai-framework/docs/testing.md) | Running the bundle's own tests |

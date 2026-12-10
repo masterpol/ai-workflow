@@ -16,6 +16,8 @@ ai-workflow.toon
 .project/mcp/access.json
 .project/mcp/managed.json
 .project/mcp/journal.json
+# Pinned third-party tools (ccusage): local instance data, unpacked by token-tool install and never committed.
+.project/tools/
 # /state output; the README scaffold stays tracked so a fresh clone passes the doctor scaffold check.
 .project/reports/*
 !.project/reports/README.md

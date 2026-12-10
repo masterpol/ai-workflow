@@ -980,3 +980,26 @@ recovered under another.
 - `orca-dispatch.test.mts` "concurrent coordinators cannot double-own a task or exceed the worker cap" failed once in a full-suite run
   (2026-12-09, after archive-only changes) and passed 3 of 3 reruns of its file; likely timing under full-suite load. Same shape as the
   unidentified one-off failure recorded in pitch 10's deviations.
+- Pitch 11 audit S5: add tests that symlink a whole directory (`.github`, `docs`, `deploy`) outside the project and assert the
+  `/state` collectors list nothing from it; today only single linked files are tested (2026-12-09).
+- Pitch 11 audit N6: `fit`, `scalar` and `indentOf` are duplicated across `facts-pages.mts`, `facts-ci.mts` and `facts-deploy.mts`;
+  share them at `/cooldown`. Also tune the audit scratch copy to include `ai-framework/rules/` so reviewers can walk their checklists.
+- Ignore `.claude/worktrees/` in `.gitignore`: a concurrent session's agent worktrees made the shipped-files manifest test fail at
+  pitch 11's ship (2026-12-09). Owner click-through of the multi-page `state.html` is still open.
+
+## From the 12-ccusage-token-tracking audit (2026-12-09)
+
+- Share the owned-write of report drafts between `token-usage-report.mts` (`writeOwned`, `readPinned`) and `facts-gather.mts`
+  (`writeReport`) instead of two copies; while doing it, write the `.written-sha256` marker before publishing the data so a crash
+  in between cannot leave a file the next run refuses as not owned (audit S9).
+- Session ledger rotation: two hooks crossing the 1 MiB cap together can both rename, and the second moves the fresh file over
+  `.1`, losing a generation; re-check the inode before the rename or take the metrics lock (audit S7).
+- Doctor check that `.project/reports/` stays Git-ignored, beside the new `.project/tools/` check (audit S8).
+- Claude sessions run in a worktree of this project count as other projects and leave every total (171 on the first live run);
+  match `git worktree list` roots when choosing "this project" (audit S3).
+- token-tool nits: read the arch through `deps` (`hostPlatformKey`), and have `run` use the realpath of the root like `report`
+  (audit N1, N2).
+- Fixture `.gitignore` files copy the doctor's required ignore lines by hand; a shared test helper built from the doctor's
+  own list would stop a new rule from breaking them (issue `a-new-doctor-ignore-check-breaks-every-fixture-that-writes-its-own-gitignore`).
+- `orca-dispatch.test.mts` "concurrent coordinators cannot double-own a task or exceed the worker cap" also fails on `main` under
+  load (2 of 12 runs six-way parallel; pitch 12 ship run: once in a full suite, green on rerun). Pre-existing, not pitch 12 code.

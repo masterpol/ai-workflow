@@ -8,6 +8,12 @@ import { runDirect } from "./runtime/cli.mts";
 import { createNodeDeps } from "./runtime/node.mts";
 import type { RuntimeDeps } from "./runtime/types.mts";
 import { SECRET_PATTERNS, createProjectFacts } from "./facts-project.mts";
+import { MAP_DRAFT, PAGE_DRAFTS, PAGES, buildMap, createWorkflowPages, pageResult } from "./facts-pages.mts";
+export { PAGE_DRAFTS };
+import { loadManifest } from "./graphify-relations.mts";
+import { deliveryPage, readCi } from "./facts-ci.mts";
+import { deployPage, readDeploy } from "./facts-deploy.mts";
+import type { PageResult } from "./facts-pages.mts";
 
 export const STATUSES = ["observed", "proposed", "stale", "unavailable", "unconfigured"] as const;
 export type Status = (typeof STATUSES)[number];
@@ -30,7 +36,12 @@ const MARKDOWN_LIMIT = 64 * 1024;
 const FIELD_LIMIT = 200;
 const MAX_ROWS = 100;
 export const REPORT_DIRECTORY = ".project/reports";
-const RECEIPT_NAME = "state.delivery.json";
+/** The receipt Archify's `deliver` writes beside the page a draft is delivered to. */
+export function receiptFor(draft: string): string {
+  const page = Object.prototype.hasOwnProperty.call(PAGE_DRAFTS, draft) ? PAGE_DRAFTS[draft] : undefined;
+  if (!page) throw new FactsError(`not a report draft: ${draft}`);
+  return `${page.slice(0, -".html".length)}.delivery.json`;
+}
 const RECEIPT_BYTES = 64 * 1024;
 /** Beside a written draft: the SHA-256 of what this tool wrote, so its own undelivered draft stays replaceable. */
 const WRITTEN_SUFFIX = ".written-sha256";
@@ -407,7 +418,7 @@ export function createFactsGather(deps: RuntimeDeps = createNodeDeps(), limits: 
     if (!target) return null;
     const sha = deps.crypto.sha256Hex(target.bytes);
     const recorded: unknown[] = [];
-    const receipt = readPinned(path.join(directory, RECEIPT_NAME), RECEIPT_BYTES);
+    const receipt = readPinned(path.join(directory, receiptFor(name)), RECEIPT_BYTES);
     if (receipt) { try { recorded.push((JSON.parse(new TextDecoder().decode(receipt.bytes)) as { specification?: { sha256?: unknown } })?.specification?.sha256); } catch { /* not a receipt */ } }
     const marker = readPinned(path.join(directory, `${name}${WRITTEN_SUFFIX}`), 128);
     if (marker) recorded.push(new TextDecoder().decode(marker.bytes).trim());
@@ -415,7 +426,7 @@ export function createFactsGather(deps: RuntimeDeps = createNodeDeps(), limits: 
   }
 
   function writeReport(root: string, name: string, text: string): string {
-    if (!/^[a-z0-9][a-z0-9.-]{0,60}\.explainer\.json$/.test(name)) throw new FactsError("--explainer takes a plain file name ending in .explainer.json");
+    if (!Object.prototype.hasOwnProperty.call(PAGE_DRAFTS, name)) throw new FactsError(`a report draft takes a plain file name from the page list (${Object.keys(PAGE_DRAFTS).join(", ")})`);
     // Check each existing directory with lstat before creating the next, so a hostile `.project` link never gets a new directory behind it.
     for (const relative of [".project", REPORT_DIRECTORY]) {
       const full = path.join(root, relative);
@@ -431,7 +442,7 @@ export function createFactsGather(deps: RuntimeDeps = createNodeDeps(), limits: 
     const real = fs.realpathSync(path.join(root, REPORT_DIRECTORY));
     if (path.relative(root, real) !== path.join(".project", "reports")) throw new FactsError("report directory resolves outside the project");
     const destination = path.join(real, name);
-    const notOwned = (file: string): string => `report-not-owned: ${file} (no matching Archify receipt or ${file}${WRITTEN_SUFFIX} record proves this tool wrote it; if it is yours to discard, delete ${REPORT_DIRECTORY}/${file} and any ${file}${WRITTEN_SUFFIX} that is not a hash, then run /state again)`;
+    const notOwned = (file: string): string => `report-not-owned: ${file} (no matching Archify receipt ${receiptFor(file)} or ${file}${WRITTEN_SUFFIX} record proves this tool wrote it; if it is yours to discard, delete ${REPORT_DIRECTORY}/${file} and any ${file}${WRITTEN_SUFFIX} that is not a hash, then run /state again)`;
     let exists = false;
     try {
       const stat = fs.lstatSync(destination);
@@ -477,11 +488,47 @@ export function createFactsGather(deps: RuntimeDeps = createNodeDeps(), limits: 
     return `${REPORT_DIRECTORY}/${name}`;
   }
 
+  const workflowPages = createWorkflowPages({
+    read, clean, fs, join: (...parts: string[]) => path.join(...parts),
+    loadRelations: (root, rel, optional) => { try { return loadManifest(root, rel, deps, optional); } catch { return { entries: [], present: false, fatal: true }; } },
+  });
+
+  const ci = (root: string) => readCi(root, { read, fs, join: (...parts: string[]) => path.join(...parts) });
+
+  /** Page builders. Pages that have no builder yet are reported as skipped with that reason, never guessed. */
+  function buildPages(root: string, facts: Facts, stamp: string): PageResult[] {
+    const notYet = { reason: "not built by this version" };
+    let cached: ReturnType<typeof ci> | undefined;
+    const ciFacts = () => (cached ??= ci(root));
+    return PAGES.map((entry) => {
+      if (entry.key === "overview") return pageResult("overview", { spec: explainer(facts, path.basename(root), stamp) });
+      if (entry.key === "deploy") return pageResult("deploy", deployPage(readDeploy(root, { read, fs, join: (...parts: string[]) => path.join(...parts) }, ciFacts()), clean));
+      if (entry.key === "delivery") return pageResult("delivery", deliveryPage(ciFacts(), clean));
+      if (entry.key === "agents") return pageResult("agents", workflowPages.agents(root));
+      if (entry.key === "incident") return pageResult("incident", workflowPages.incident(root));
+      return pageResult(entry.key, notYet);
+    });
+  }
+
+  /** Writes every built page draft, then the map last, each through `writeReport`'s ownership rules. One line per page. */
+  function writePages(root: string, facts: Facts, stamp: string): string[] {
+    const results = buildPages(root, facts, stamp);
+    const lines: string[] = [];
+    for (const result of results) {
+      if (result.status === "built" && result.spec) lines.push(`wrote ${writeReport(root, result.draft, `${JSON.stringify(result.spec, null, 2)}\n`)}`);
+      else lines.push(`skipped ${result.draft}: ${result.reason ?? "not built"}`);
+    }
+    const map = buildMap(results, clean(path.basename(root)), clean(stamp));
+    lines.push(`wrote ${writeReport(root, MAP_DRAFT, `${JSON.stringify(map, null, 2)}\n`)}`);
+    return lines;
+  }
+
   function cli(argv: string[]): string {
-    let root = deps.proc.cwd(), asJson = false, out: string | undefined, now: string | undefined, depth: "simple" | "project" | "auto" = "auto";
+    let root = deps.proc.cwd(), asJson = false, pages = false, out: string | undefined, now: string | undefined, depth: "simple" | "project" | "auto" = "auto";
     for (let index = 0; index < argv.length; index++) {
       const arg = argv[index];
       if (arg === "--json") asJson = true;
+      else if (arg === "--pages") pages = true;
       else if (arg === "--explainer" && argv[index + 1] !== undefined) out = argv[++index];
       else if (arg === "--root" && argv[index + 1] !== undefined) root = argv[++index];
       else if (arg === "--depth" && argv[index + 1] !== undefined) {
@@ -495,6 +542,8 @@ export function createFactsGather(deps: RuntimeDeps = createNodeDeps(), limits: 
     try { root = fs.realpathSync(root); } catch { throw new FactsError("--root does not exist or is not resolvable"); }
     const facts = gather(root, resolveDepth(root, depth));
     const stamp = now ?? new Date(deps.clock.now()).toISOString();
+    if (pages && out) throw new FactsError("--pages and --explainer are separate: --pages writes every page draft");
+    if (pages) return writePages(root, facts, stamp).join("\n");
     if (out) {
       const written = writeReport(root, out, `${JSON.stringify(explainer(facts, path.basename(root), stamp), null, 2)}\n`);
       return `wrote ${written}`;
@@ -506,10 +555,10 @@ export function createFactsGather(deps: RuntimeDeps = createNodeDeps(), limits: 
       if (value && typeof value === "object") for (const child of Object.values(value)) walk(child);
     };
     walk(facts);
-    return `facts for ${clean(path.basename(root))}: ${Object.entries(counts).map(([status, n]) => `${n} ${status}`).join(", ")}\npreview only (pass --explainer <name>.explainer.json to write the Archify draft)`;
+    return `facts for ${clean(path.basename(root))}: ${Object.entries(counts).map(([status, n]) => `${n} ${status}`).join(", ")}\npreview only (pass --pages to write every report page draft, or --explainer <name>.explainer.json for one)`;
   }
 
-  return { gather, explainer, clean, cli, writeReport, resolveDepth };
+  return { gather, explainer, clean, cli, writeReport, resolveDepth, buildPages, writePages };
 }
 
 export function main(argv: string[], deps: RuntimeDeps): number {

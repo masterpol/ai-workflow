@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { createTestDeps, tempFixture, spawnSync, urlPath } from "../../scripts/runtime/test-helpers.mts";
 import { applyEvent, blankState, normalizeEvent, validState, readWorkflowState, STATE_FILE } from "../../scripts/workflow-metrics-state.mts";
+import { LEDGER_FILE, readSessionLedger } from "./session-ledger.mts";
 import { resolvePhaseContext } from "./token-consumption.mts";
 import { CAPTURE_MESSAGES, captureWorkflowEvent, main, mapClaudeEvent, mapOpenCodeEvent } from "./workflow-capture.mts";
 
@@ -463,4 +464,51 @@ test("runs the exact registered shell command with only Node available despite B
   assert.notEqual(missing.status, 0); assert.notEqual(missing.status, 2); assert.equal(missing.stdout, "");
   assert.match(missing.stderr, /node.*(?:not found|No such file)/);
   assert.equal(h.deps.fs.readFileSync(h.file), before);
+});
+
+test("main appends raw-session-id ledger rows for Claude phase and turn events without prompt text", async t => {
+  const h = captureFixture(t), marker = "CAPTURE-TEXT-MARKER", ledger = h.deps.path.join(h.deps.fs.realpathSync(h.root), ".project/metrics", LEDGER_FILE);
+  h.at(NOW);
+  await h.run(claude("UserPromptExpansion", { expansion_type: "slash_command", command_name: "build", command_args: `capture-fixture S3 ${marker}` }));
+  h.at(NOW + 5000);
+  await h.run(claude("Stop", { stop_hook_active: false, prompt: marker }));
+  fixedOutput(h);
+  assert.deepEqual(readSessionLedger(h.root, h.deps), [{ schema: 1, vendor: "claude", sessionId: "session-one", pitch: "capture-fixture", phase: "build", scope: "S3",
+    start: new Date(NOW).toISOString(), end: new Date(NOW + 5000).toISOString() }]);
+  assert.equal(h.deps.fs.statSync(ledger).mode & 0o777, 0o600);
+  assert.doesNotMatch(h.deps.fs.readFileSync(ledger), /CAPTURE-TEXT-MARKER/);
+  // A session that never started a phase gets no row.
+  await h.run(claude("Stop", { session_id: "other-session", stop_hook_active: false }));
+  assert.equal(readSessionLedger(h.root, h.deps).length, 1);
+});
+
+test("in-process OpenCode capture appends ledger rows keyed by the raw session id", async t => {
+  const h = captureFixture(t);
+  await captureWorkflowEvent("opencode", { type: "tool.execute.after", data: { sessionID: "oc-session_9", tool: "skill", input: { name: "audit" } } }, h.root, h.deps);
+  await captureWorkflowEvent("opencode", openCode("session.step.ended", { sessionID: "oc-session_9", assistantMessageID: "step-9" }), h.root, h.deps);
+  const spans = readSessionLedger(h.root, h.deps);
+  assert.equal(spans.length, 1);
+  assert.equal(spans[0].vendor, "opencode"); assert.equal(spans[0].sessionId, "oc-session_9"); assert.equal(spans[0].phase, "audit");
+});
+
+test("a failing or symlinked ledger never blocks or prints and does not stop the state write", async t => {
+  const h = captureFixture(t), ledger = h.deps.path.join(h.deps.fs.realpathSync(h.root), ".project/metrics", LEDGER_FILE);
+  const target = h.deps.path.join(h.root, "target.txt");
+  h.deps.fs.mkdirSync(h.directory, { recursive: true });
+  h.deps.fs.writeFileSync(target, "KEEP");
+  h.deps.fs.symlinkSync(target, ledger);
+  const phase = claude("UserPromptExpansion", { expansion_type: "slash_command", command_name: "build", command_args: "capture-fixture S3" });
+  assert.equal(await h.run(phase), 0);
+  fixedOutput(h); assert.equal(h.stderr, "");
+  assert.equal(h.deps.fs.readFileSync(target), "KEEP");
+  assert.ok(Object.values(h.state().pending).some(p => p.kind === "phase"));
+  h.deps.fs.unlinkSync(ledger);
+  let errors = "", outputs = "";
+  const broken: RuntimeDeps = { ...h.deps, fs: { ...h.deps.fs, openSync: (file, flags, mode) => {
+    if (String(file).includes("session-ledger")) throw new Error("ledger-boom");
+    return h.deps.fs.openSync(file, flags, mode);
+  } }, io: { ...h.deps.io, stdout: { ...h.deps.io.stdout, write: s => { outputs += s; } }, stderr: { ...h.deps.io.stderr, write: s => { errors += s; } } } };
+  await captureWorkflowEvent("claude", phase, h.root, broken);
+  assert.equal(errors, ""); assert.equal(outputs, "");
+  assert.equal(h.deps.fs.existsSync(ledger), false);
 });

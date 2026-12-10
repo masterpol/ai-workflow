@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createTestDeps, spawnSync, tempFixture } from "./runtime/test-helpers.mts";
-import { createFactsGather, main, STATUSES } from "./facts-gather.mts";
+import { createFactsGather, main, PAGE_DRAFTS, receiptFor, STATUSES } from "./facts-gather.mts";
 import type { Fact, Facts } from "./facts-gather.mts";
 
 const deps = createTestDeps();
@@ -129,7 +129,7 @@ test("writeReport accepts only a plain name inside .project/reports and refuses 
   try {
     assert.equal(api.writeReport(root, "state.explainer.json", "{}\n"), ".project/reports/state.explainer.json");
     assert.equal(readFileSync(join(root, ".project/reports/state.explainer.json")), "{}\n");
-    for (const bad of ["../x.explainer.json", "a/b.explainer.json", "state.json", ".hidden.explainer.json", "x.explainer.json/"]) assert.throws(() => api.writeReport(root, bad, "{}"), /plain file name/);
+    for (const bad of ["../x.explainer.json", "a/b.explainer.json", "state.json", ".hidden.explainer.json", "x.explainer.json/", "x.explainer.json", "state-foo.workflow.json", "constructor", "__proto__"]) assert.throws(() => api.writeReport(root, bad, "{}"), /plain file name/);
     rmSync(join(root, ".project/reports"), { recursive: true, force: true });
     symlinkSync(outside, join(root, ".project/reports"));
     assert.throws(() => api.writeReport(root, "state.explainer.json", "{}"), /plain directory/);
@@ -433,6 +433,33 @@ test("the ERD keeps the 30 most-connected entities, says at least, and counts de
     assert.match(JSON.stringify(draft), /20 more relationship\(s\) are not drawn/);
     for (const relation of erd.relationships!) assert.ok(erd.entities!.some((entity) => entity.id === relation.from) && erd.entities!.some((entity) => entity.id === relation.to));
     assert.match(JSON.stringify(draft), /Showing the 30 most-connected of at least 36 tables/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("writeReport accepts every page draft and proves each one by its own page's receipt", () => {
+  const root = project();
+  const dir = join(root, ".project/reports");
+  const receipt = (hash: string) => JSON.stringify({ schemaVersion: 1, specification: { sha256: hash } });
+  try {
+    for (const name of Object.keys(PAGE_DRAFTS)) assert.equal(api.writeReport(root, name, `${name}\n`), `.project/reports/${name}`);
+    assert.equal(receiptFor("state-agents.workflow.json"), "state-agents.delivery.json");
+    assert.equal(receiptFor("state.architecture.json"), "state.delivery.json");
+    assert.throws(() => receiptFor("toString"), /not a report draft/);
+    // Drop this tool's own records: from here only a receipt can vouch for a draft.
+    for (const name of Object.keys(PAGE_DRAFTS)) rmSync(join(dir, `${name}.written-sha256`));
+    writeFileSync(join(dir, "state-agents.delivery.json"), receipt(sha("state-agents.workflow.json\n")));
+    // The agents receipt vouches for the agents draft only: the incident draft beside it stays refused.
+    api.writeReport(root, "state-agents.workflow.json", "agents two\n");
+    assert.equal(readFileSync(join(dir, "state-agents.workflow.json")), "agents two\n");
+    assert.throws(() => api.writeReport(root, "state-incident.workflow.json", "x\n"), /report-not-owned: state-incident\.workflow\.json .*state-incident\.delivery\.json/);
+    // A receipt naming the right hash under another page's name proves nothing.
+    writeFileSync(join(dir, "state-delivery.delivery.json"), receipt(sha("state-incident.workflow.json\n")));
+    assert.throws(() => api.writeReport(root, "state-incident.workflow.json", "x\n"), /report-not-owned/);
+    // A symlinked per-page receipt is refused.
+    writeFileSync(join(root, "real-receipt.json"), receipt(sha("state-incident.workflow.json\n")));
+    symlinkSync(join(root, "real-receipt.json"), join(dir, "state-incident.delivery.json"));
+    assert.throws(() => api.writeReport(root, "state-incident.workflow.json", "x\n"), /report-not-owned/);
+    assert.equal(readFileSync(join(dir, "state-incident.workflow.json")), "state-incident.workflow.json\n");
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
