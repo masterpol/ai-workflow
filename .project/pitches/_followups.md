@@ -1023,3 +1023,7 @@ recovered under another.
 
 - Hash-pin the Archify install before `state-star-map.mts` (and the map's validate and deliver) runs it; a repository can track a fake `bin/archify.mjs` under `.project/skills/packages/` (audit A1).
 - Run the star map once on Windows to confirm the child's environment allow-list is enough (audit N4).
+
+## From fix-orca-ledger-update-busy (2026-12-10)
+
+- `resumeExisting` (orca-dispatch) and orca-reconcile's two ledger updates fail at once on a busy mutation lock; they are re-runnable, but a bounded retry like `dispatchScope`'s would avoid needless failures.

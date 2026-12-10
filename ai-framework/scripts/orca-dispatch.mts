@@ -82,6 +82,9 @@ export interface DispatchOutcome {
 
 /** Let Orca finish its own bounded wait before our process kill deadline. */
 export const ORCA_TIMEOUT_MARGIN_MS = 5000;
+/** How long a post-launch ledger update waits for another coordinator's mutation lock, and how often it retries. */
+export const LEDGER_BUSY_WAIT_MS = 3000;
+export const LEDGER_BUSY_POLL_MS = 25;
 const REQUEST_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const RUN_ID = RUN_ID_PATTERN;
 /** Extra pick-and-claim tries after a `load-changed` claim; the last one claims without the load check. */
@@ -549,12 +552,22 @@ async function dispatchCore(options: DispatchOptions, evidence: McpEvidence | un
     return deps.child.run(command, Number.isSafeInteger(timeoutMs) && timeoutMs >= 1000 ? [...launchArgs, "--timeout-ms", String(timeoutMs)] : launchArgs, spawnOptions);
   } } };
   const launch = await launchWorker({ ...gateOptions, deps: launchDeps, command: options.launcher, args, workerContext: false });
-  const recorded = (patch: Parameters<Ledger["update"]>[1]): boolean => ledger.update(attemptKey, patch).status === "ok";
+  // Another coordinator may hold the ledger's mutation lock for a moment (its own reserve); wait a bounded time rather than
+  // report a running worker as an unrecorded one. The wait is not cut by the dispatch deadline: that budget decides whether to
+  // start a worker, and once one runs, recording it matters more than finishing early. A lock that never frees still ends here.
+  const recorded = async (patch: Parameters<Ledger["update"]>[1]): Promise<boolean> => {
+    const until = deps.clock.monotonicMs() + LEDGER_BUSY_WAIT_MS;
+    for (;;) {
+      const status = ledger.update(attemptKey, patch).status;
+      if (status !== "busy" || deps.clock.monotonicMs() >= until) return status === "ok";
+      await deps.clock.sleep(LEDGER_BUSY_POLL_MS);
+    }
+  };
   const requestId = requestIdOf(launch.stdout) ?? requestIdOf(launch.stderr);
   const requestIdentity = requestId ? { requestId } : {};
   const requestAction = requestId ? `; inspect the request with orca orchestration request-show --request ${requestId}` : "";
   if ([launch.stdout, launch.stderr].some((text) => obj(receiptOf(text)?.mutation).replayed === true)) {
-    recorded({ state: "unknown-liveness", ...requestIdentity });
+    await recorded({ state: "unknown-liveness", ...requestIdentity });
     return { route: "blocked", reason: "launch-replayed", attemptKey, ...requestIdentity,
       humanAction: `inspect the existing worker before dispatching this task again${requestAction}` };
   }
@@ -563,26 +576,26 @@ async function dispatchCore(options: DispatchOptions, evidence: McpEvidence | un
     const dispatchId = dispatchIdOf(receiptOf(launch.stdout) ?? {});
     if (!dispatchId) {
       // The worker started but cannot be matched to its report: keep ownership and tell a person.
-      recorded({ state: "unknown-liveness", ...requestIdentity });
+      await recorded({ state: "unknown-liveness", ...requestIdentity });
       return { route: "resume", reason: "launched-without-dispatch-id", attemptKey, ...requestIdentity, humanAction: "find the worker with worker-list and record its dispatch id" };
     }
-    if (!recorded({ state: "launched", dispatchId, ...requestIdentity })) return { route: "blocked", reason: "ledger-update-failed", attemptKey, dispatchId, ...requestIdentity, humanAction: "a worker is running; repair the ledger record before anything else" };
+    if (!await recorded({ state: "launched", dispatchId, ...requestIdentity })) return { route: "blocked", reason: "ledger-update-failed", attemptKey, dispatchId, ...requestIdentity, humanAction: "a worker is running; repair the ledger record before anything else" };
     return { route: "launched", reason: "launched", attemptKey, dispatchId, ...requestIdentity };
   }
   if (launch.reason === "launch-cleanup-unconfirmed") {
-    recorded({ state: "unknown-liveness", ...(launch.ownerPid ? { processOwnerPid: launch.ownerPid } : {}) });
+    await recorded({ state: "unknown-liveness", ...(launch.ownerPid ? { processOwnerPid: launch.ownerPid } : {}) });
     return { route: "blocked", reason: launch.reason, attemptKey, ...(launch.ownerPid ? { ownerPid: launch.ownerPid } : {}),
       humanAction: "inspect and reconcile the local process owner and its descendants before retrying or clearing its ledger ownership" };
   }
   // A timeout, overflow or signal exit means a worker may exist: ownership is preserved and the attempt is inspected, never repeated.
   const killed = launch.reason === "launch-failed" && (Boolean(launch.signal) || launch.status === null || launch.status === undefined);
   if (launch.reason === "launch-timeout" || launch.reason === "launch-output-limit" || killed) {
-    recorded({ state: "unknown-liveness", ...requestIdentity });
+    await recorded({ state: "unknown-liveness", ...requestIdentity });
     return { route: "resume", reason: launch.reason, attemptKey, ...requestIdentity, humanAction: `inspect the Run with worker-list before any retry${requestAction}` };
   }
   if (launch.reason !== "launch-failed") {
     // The gate refused after the claim (version drift, deadline, launcher): nothing was spawned.
-    recorded({ state: "failed" });
+    await recorded({ state: "failed" });
     return { route: "normal", reason: launch.reason, attemptKey };
   }
   // Orca prints the failure receipt on stdout; read stderr too so a receipt on either stream is honoured.
@@ -595,7 +608,7 @@ async function dispatchCore(options: DispatchOptions, evidence: McpEvidence | un
   const staged = receipts.some((receipt) => receipt.failedStage !== undefined && receipt.failedStage !== null);
   if (residual || staged) {
     // A failed stage/residual receipt does not prove that every writer exited. Keep both the task and capacity.
-    recorded({ state: "unknown-liveness", ...requestIdentity });
+    await recorded({ state: "unknown-liveness", ...requestIdentity });
     return { route: "blocked", reason: failedStage ? `launch-failed:${failedStage}` : residual ? "launch-failed:residual" : "launch-failed:unproven", attemptKey, ...requestIdentity,
       humanAction: `a person must resolve the blocker (trust prompt, port, funds) and clean residual resources; no automatic retry${requestAction}` };
   }
@@ -603,7 +616,7 @@ async function dispatchCore(options: DispatchOptions, evidence: McpEvidence | un
   // a bare object, a non-list) means a worker or its resources may exist: keep ownership and have a person inspect.
   const proven = receipts.some((receipt) => Array.isArray(receipt.residualResources) && receipt.residualResources.length === 0);
   if (!proven) {
-    recorded({ state: "unknown-liveness", ...requestIdentity });
+    await recorded({ state: "unknown-liveness", ...requestIdentity });
     // A structured CLI refusal ({ ok: false, error: { code } }) says why Orca stopped but does not prove that nothing was created, so
     // ownership stays unknown. Only a strict token is reported; the message and any other text from the receipt are never echoed.
     const code = receipts.map((receipt) => obj(receipt.error).code).find((value): value is string => typeof value === "string" && REFUSAL_CODE.test(value));
@@ -611,7 +624,7 @@ async function dispatchCore(options: DispatchOptions, evidence: McpEvidence | un
       humanAction: `Orca refused the start with code ${code}; that does not prove nothing was created, so ownership is kept. Inspect the Run with worker-list before dispatching this task again${requestAction}` };
     return { route: "blocked", reason: "launch-failed:unproven", attemptKey, ...requestIdentity, humanAction: `inspect the Run with worker-list before dispatching this task again${requestAction}` };
   }
-  recorded({ state: "failed", ...requestIdentity });
+  await recorded({ state: "failed", ...requestIdentity });
   return { route: "blocked", reason: "launch-failed", attemptKey, retryable: true, ...requestIdentity };
 }
 
