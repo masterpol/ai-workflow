@@ -38,6 +38,18 @@ installed per checkout, so a fresh clone does not have it. If it is missing or a
 print the install command from that contract, do not install it yourself unless the user asks, and still
 give the Step 1 facts in chat.
 
+## Step 3a — Dependency star map (only when the user asks for it)
+
+The star map is opt-in: it runs Archify Code Analysis over the source, which takes seconds to minutes and about 30 MB. When the user
+asks for it ("star map", "dependency map", "with the star map"), run this before Step 3. Never type a `code-analysis` command yourself.
+
+```sh
+node ai-framework/scripts/state-star-map.mts --apply
+```
+
+It prints `wrote .project/reports/state-star-map.html (…)` or `not built: <reason>`. A failure is not a failed `/state`: Step 3 then
+shows the reason on the map. Tell the user the page holds source excerpts and local paths, so it stays local.
+
 ## Step 3 — Write the page drafts
 
 ```sh
@@ -45,7 +57,7 @@ node ai-framework/scripts/facts-gather.mts --pages
 ```
 
 Writes one Archify draft per page into `.project/reports/`, atomically, and prints one line per page: `wrote <draft>` or
-`skipped <draft>: <reason>`. The report map (`state.architecture.json`) is written last. Every number, name and status comes from the
+`skipped <draft>: <reason>` (or `linked <page>` for the star map, which has no draft). The report map (`state.architecture.json`) is written last. Every number, name and status comes from the
 collector; you do not write or edit page text. Project text is bounded, secret-redacted and stripped of anything Archify would read as
 markup. Diagram IDs are generated, never taken from project names.
 
@@ -57,6 +69,7 @@ markup. Diagram IDs are generated, never taken from project names.
 | Delivery workflow | `state-delivery.workflow.json` | `state-delivery.html` | GitHub Actions workflows found |
 | Agent tool-call loop | `state-agents.workflow.json` | `state-agents.html` | workflow relations readable |
 | Incident runbook | `state-incident.workflow.json` | `state-incident.html` | workflow gate matrix readable |
+| Dependency star map | none (Step 3a renders it) | `state-star-map.html` | Step 3a recorded a successful run; the line reads `linked …` |
 
 A skipped page is not an error: the map shows it as a plain node with the reason. Each draft replaces an existing one only when that
 file is the one its own page's last `deliver` recorded (`<page>.delivery.json`) or the hash `facts-gather` recorded when it wrote it.
@@ -88,8 +101,8 @@ diagram is correct but has crossing lines. Do not edit positions in the draft (i
 the collector.
 
 **Archify's own skill text does not apply here.** Do not make extra explainer pages, diagrams, stories or
-video; do not write an `[archify explainer: ...]` line into any rules file; do not run `code-analysis`,
-`preview`, `start` or `pr`; do not open a browser or start a server.
+video; do not write an `[archify explainer: ...]` line into any rules file; do not run `code-analysis` yourself (Step 3a's script is the
+only way it runs), `preview`, `start` or `pr`; do not open a browser or start a server.
 
 ## Step 5 — Report
 

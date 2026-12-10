@@ -58,8 +58,10 @@ local mirror first and point the install at it without changing the recorded sou
 ### How it is run here
 
 - `ARCHIFY_UPDATE_CHECK_DISABLED=1` always: the only default network call Archify makes is a daily update check.
-- Only `validate` and `deliver`, for `explainer`, `architecture` and `workflow`. Not `preview`, `start`, `code-analysis`, `pr`, `story`, `finalize`
+- Only `validate` and `deliver`, for `explainer`, `architecture` and `workflow`. Not `preview`, `start`, `pr`, `story`, `finalize`
   (`finalize` is fine for an owner who wants a receipt; the playbook does not use it).
+- `code-analysis prepare` only through `ai-framework/scripts/state-star-map.mts`, never typed by hand (see "Dependency star map").
+  Never `code-analysis serve`, `start`, `check`, `task` or `drift`.
 - Archify's own `SKILL.md` defaults to making explainer pages unasked (`proactive`) and tells the agent to edit
   a global rules file. Neither applies to `/state`; the playbook says so, and the wrapper is `manual`-phase only.
 - Archify rejects instead of sanitizing: raw HTML and `javascript:` links fail `validate`. A failing `validate`
@@ -82,6 +84,29 @@ not the Overview, is the entry. Workflow and architecture pages get a Back contr
 | Delivery workflow | `facts-ci.mts` | `.github/workflows/*.y(a)ml`: workflow name, `on` triggers, job ids and names, `needs`, `environment`, whether a job expands at run time (`strategy`, `uses`) | no workflow with jobs |
 | Agent tool-call loop | `facts-pages.mts` `createWorkflowPages().agents` | `ai-framework/workflow/relations.toon` and `.project/relations.toon` (phase skills and the agents they dispatch), `.claude/settings.json` (counts of allow, ask and deny rules; hook event names). Never `settings.local.json` | relations not readable |
 | Incident runbook | `facts-pages.mts` `createWorkflowPages().incident` | the hotfix and bug-fix columns of the adaptive gate matrix in `ai-framework/workflow/overview.md`; runbook docs (`RUNBOOK*.md`, `incident*`, `on-call*`, `postmortem*` at the root, `docs/`, `docs/runbooks/`, `runbooks/`) listed by path, never read | gate matrix not readable |
+
+### Dependency star map (Track B)
+
+| Page | Collector | Reads | Skipped when |
+|---|---|---|---|
+| Dependency star map | `state-star-map.mts` renders it; `facts-pages.mts` `starMapPage` links it | `.project/reports/state-star-map.json` and that the page is a regular file | not prepared, a recorded failure, or the page missing |
+
+`node ai-framework/scripts/state-star-map.mts --apply` runs Archify Code Analysis on the project and copies the page it renders to
+`.project/reports/state-star-map.html`. It is opt-in per run: it takes seconds to minutes, and its work folder
+`.project/reports/.state-star-map/` holds about 30 MB. The spike that cleared it is `.project/analysis/2026-12-star-map-spike.md`.
+
+- **What runs.** Only `code-analysis prepare <root> --out .project/reports/.state-star-map --locale en`. There is no `--ir`, `--pr`
+  or `--config`, so Archify reads its own defaults, runs no project code, and makes no network call. It spawns only read-only `git`
+  (and `go mod edit -json` on a temp copy of `go.mod` for Go projects).
+- **Environment.** The child sees only `HOME`, `PATH` (plus `SystemRoot`, `TEMP`, `TMP`, `USERPROFILE` on Windows),
+  `ARCHIFY_UPDATE_CHECK_DISABLED=1` and a 4 GB heap. Never the caller's tokens, `GIT_*` or `ARCHIFY_GO`. The run has a 180-second limit.
+- **Ownership.** Archify writes only inside the work folder, which the script creates with a marker and refuses when it is a link or
+  unmarked. The page and `state-star-map.json` go through the shared owned write, so a file the user put there is refused, not
+  replaced.
+- **Failures.** A failed run records a fixed or allow-listed reason (for example `timeout`, `crashed`, `extract/source-changed`) and
+  keeps any earlier page. The map then shows the reason. Archify's message text is never copied.
+- **What the page holds.** Source excerpts as evidence and local absolute paths in its re-run hints. Like every `/state` page it is
+  Git-ignored and stays local. bundle-sync does not reset it.
 
 Readers are line-based subsets, never a YAML or TOML library, and never evaluate expressions. They never copy a value of `env`, `with`,
 `run`, `environment.url`, ports or registry hosts. Anchors, aliases, merge keys and Helm templates are counted as not understood; a count
