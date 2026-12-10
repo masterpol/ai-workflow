@@ -1,7 +1,7 @@
 # Graph Report - ai-workflow-portable  (2026-12-09)
 
 ## Corpus Check
-- 839 files · ~975,615 words
+- 839 files · ~975,802 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 31 file(s) not represented in the graph (top: .toml 18, (none) 9, .toon 4)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `b38c19a5`
+- Built from commit: `f7f71647`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -1800,7 +1800,7 @@ Nodes (4): Hill chart: {slug}, Hill positions reference, Positions, Stuck-uphill
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `RuntimeDeps` connect `RuntimeDeps` to `skill-registry.mts`, `mcp.mts`, `orca-diff-admit.test.mts`, `Followups`, `orca-dispatch.mts`, `token-consumption.mts`, `pitch-archive.mts`, `workflow-metrics-report.mts`, `config-migrate.mts`, `mcp-registry.mts`, `token-tool.mts`, `mcp-remove.mts`, `review-bench.mts`, `token-usage-report.mts`, `graphify.mts`, `workspace-report.mts`, `mcp-json-entry.test.mts`, `orca-eval-grader.test.mts`, `workflow-metrics-state.mts`, `orca-diff-admit.mts`, `orca-contract.mts`, `project-state.mts`, `session-ledger.mts`, `skill-sync.test.mts`, `Entity: Graphify (knowledge-graph front end)`, `mcp-install.mts`, `mcp-sync.mts`, `orca-evidence.mts`, `flow-join.mts`, `orca-eval-grader.mts`, `workflow-metrics-state.test.mts`, `MCP servers: server list and access contract`, `add-skill.test.mts`, `Issue: a worker's environment differs from the coordinator's, and the first live smoke tests failed for that reason`, `orca-run.test.mts`, `graphify-relations.mts`, `facts-gather.mts`, `orca-preflight.mts`, `config.test.mts`, `token-tool.test.mts`, `orca-dispatch.test.mts`, `setup-validator.mts`, `project-state.test.mts`, `workflow-doctor.test.mts`, `skill-defaults.test.mts`, `config.mts`, `browser-runtime.test.mts`, `orca-run.mts`, `mcp-vendors.mts`, `outcome-record.mts`, `orca-start.test.mts`, `orca-ledger.mts`, `entry.mts`, `pre-ship-verify.mts`, `types.mts`, `config-migrate.test.mts`, `data-file.mts`, `orca-policy.mts`, `runtime.test.mts`, `facts-project.test.mts`, `mcp.test.mts`, `createTestDeps`, `facts-project.mts`, `done-work-index.mts`, `skill-source.mts`, `orca-apply.mts`, `skill-vendors.test.mts`, `skill-sync.mts`, `legacy-upgrade.mts`, `bundle-sync.mts`, `validate.test.mts`, `orca-apply.test.mts`, `workflow-doctor.mts`, `legacy-upgrade.test.mts`, `stuck-uphill-detector.mts`, `transcript-usage.mts`, `workflow-capture.mts`, `pitch-compress.mts`, `createNodeDeps`, `pitch-archive.test.mts`, `flow-report.mts`, `skill-vendors.mts`, `token-consumption.test.mts`, `.project/knowledge/patterns/a-gate-must-not-audit-its-own-instrument.md`, `skill-compress-guard.test.mts`?**
-  _High betweenness centrality (0.138) - this node is a cross-community bridge._
+  _High betweenness centrality (0.137) - this node is a cross-community bridge._
 - **Are the 9 inferred relationships involving `RuntimeDeps` (e.g. with `Event contract` and `Boundary validator`) actually correct?**
   _`RuntimeDeps` has 9 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `TsDiagnostic`, `Plain`, `testDeps` to the rest of the system?**
