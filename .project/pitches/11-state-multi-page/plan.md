@@ -174,3 +174,99 @@ never read secret files) apply to S3–S5 and are part of their test lists above
   this checkout already differed from the template and was left alone.
 - 2026-12-09 S6: the manual browser check (open `state.html`, drill into each page and back) was not run: the browser pane refused both
   `file://` and a loopback server. The run on an installed project was not done either, to avoid writing into another repository.
+
+---
+
+# Plan: Track B (dependency star map), 2026-12-10
+
+**Appetite**: small-batch. Gates are taken as the owner's pre-approved recommended picks (2026-12-10, "Run through, recommended
+picks"). Spike S0 passed: `.project/analysis/2026-12-star-map-spike.md`. `T` = `node --experimental-strip-types
+--disable-warning=ExperimentalWarning --test`. No build, typecheck or lint command exists.
+
+**Facts from the spike that shape the scopes**
+- `archify code-analysis prepare <root> --out <dir>` writes a self-contained `analysis/repo.analysis.html` (about 6 MB, no
+  external resource) plus about 25 MB of JSON. Without `--ir`, `--pr` or `--config` it spawns only read-only `git` calls (and,
+  for Go, `go mod edit -json` on a temp copy of `go.mod`).
+- Archify drilldown links are same-folder only (`relativeHtmlHref`: no `/`). So the page must sit flat in `.project/reports/`:
+  `state-star-map.html`.
+- The page embeds local absolute paths (repo root, output folder) in its "re-run" hints, and quotes source lines as evidence.
+  It is a local page like every other `/state` page (Git-ignored), never committed or shared as is.
+
+**Decisions taken here (recommended picks)**
+- One new script, `ai-framework/scripts/state-star-map.mts`, runs `prepare` itself. The spike's conditions are code, not
+  playbook prose:
+  - fixed arguments (`code-analysis prepare <root> --out <work> --locale en`), never `serve`, `start`, `--pr`, `--ir` or `--config`;
+  - an allow-listed environment: `HOME`, `PATH` (and `SystemRoot`, `TEMP`, `TMP` on Windows), `ARCHIFY_UPDATE_CHECK_DISABLED=1` and
+    `NODE_OPTIONS=--max-old-space-size=4096`; nothing else from the caller's environment;
+  - a timeout (180 s) and an output cap.
+- The work folder is `.project/reports/.state-star-map/`. The script creates it with an owner marker and refuses one it did not
+  create, or a link. It copies `analysis/repo.analysis.html` to `.project/reports/state-star-map.html` through the shared
+  `writeOwned`, plus a small `state-star-map.json` result (status, language, files analyzed, findings, generated at, git revision
+  when readable). A failed run records its reason there and leaves any earlier page in place.
+- Failure reasons are Archify's diagnostic code only when it matches `^[a-z0-9][a-z0-9/-]{0,79}$`; otherwise a fixed reason.
+  No message text from Archify or the project is echoed.
+- `facts-gather --pages` adds a "Dependency star map" node to the report map. It is built when `state-star-map.json` says `ok`
+  and `state-star-map.html` is a regular file, and it drills down to that page. Otherwise it is a skipped node whose reason is
+  the recorded failure or "not prepared (run state-star-map.mts)". The collector never runs Archify. No draft is written for
+  this page, so Step 4 validates and delivers nothing new.
+- The star map is opt-in per run (Step 3a of `/state`), because it costs seconds to minutes and 30 MB of disk. bundle-sync does
+  not reset it.
+- The Archify pin stays at v3.3.0 (pitch decision 4).
+
+## Scopes
+
+| ID | Name | Files | LOC est | Depends on | Parallel with | Subagent? | Dispatch model |
+|----|------|-------|---------|------------|---------------|-----------|----------------|
+| B1 | Star map runner | `ai-framework/scripts/state-star-map.mts` (+ test) | ~220 | — | B2 | no: Orca is `ready` here, and a two-file scope does not justify an Orca run (same as Track A S3/S4) | — |
+| B2 | Map node | `facts-pages.mts`, `facts-gather.mts` (+ tests) | ~80 | — | B1 | no (as B1) | — |
+| B3 | Playbook, contract, release | `.claude/skills/state/SKILL.md` (+ `.cursor` byte copy), `ai-framework/integrations/state-report.md`, `shipped-files.txt` | ~60 | B1, B2 | — | no: real Archify run on this Mac | — |
+
+## Exit criteria per scope (machine-checkable)
+
+**B1**
+- `T ai-framework/scripts/state-star-map.test.mts` exit 0, with tests that:
+  - the spawned command and arguments are exactly the fixed list, and the environment holds only the allow-listed keys even
+    when `GH_TOKEN`, `GITHUB_TOKEN`, `ARCHIFY_GO` and `GIT_DIR` are set in the caller's environment;
+  - a work folder without the owner marker, or a link in its place, is refused and nothing is spawned;
+  - a non-zero exit, a timeout, unparsable output and an Archify `error` status each record a bounded reason and keep the
+    earlier page;
+  - a hostile diagnostic code is replaced by the fixed reason;
+  - a user's own `state-star-map.html` is refused (`report-not-owned`).
+- `grep -c "process.env" ai-framework/scripts/state-star-map.mts` is 0 (the environment comes through `deps`).
+
+**B2**
+- `T ai-framework/scripts/facts-pages.test.mts ai-framework/scripts/facts-gather.test.mts` exit 0, with tests for the built
+  node (drilldown `state-star-map.html`), the skipped node with the recorded reason, the "not prepared" node, and no draft
+  written for this page.
+
+**B3**
+- Live, in a clean clone of this branch with Archify linked in: `node ai-framework/scripts/state-star-map.mts --root <clone>
+  --apply` exit 0, then `facts-gather.mts --root <clone> --pages` writes a map whose star map node drills down, and Archify
+  `validate architecture` on that map exits 0.
+- `git check-ignore -q .project/reports/state-star-map.html` and `.project/reports/.state-star-map/` exit 0.
+- `cmp .claude/skills/state/SKILL.md .cursor/skills/state/SKILL.md` exit 0.
+- `node ai-framework/scripts/docs-links.mts ai-framework/integrations .claude/skills/state` reports 0 broken links.
+
+## Risks
+
+| Risk | Scope | Spike? | Mitigation |
+|------|-------|--------|------------|
+| A large tree (or a nested worktree) runs out of the default heap | B1 | done (S0) | fixed 4 GB heap; a crash is a recorded reason, not a failed `/state` |
+| Another process edits files during the run (`extract/source-changed`) | B1 | done (S0) | recorded reason; rerun |
+| Archify's own `rmSync` of `analysis.previous` inside the work folder | B1 | no | it only ever acts inside our marked folder |
+| The page shows source lines and local paths | B3 | no | stated in the contract; Git-ignored like every `/state` page |
+| A Go project needs `go` on `PATH` | B1 | no | `extract/go-unavailable` becomes the recorded reason |
+
+## Dispatch plan
+
+All three scopes run on the coordinator, one after another (Orca is `ready`; no silent fallback to ordinary subagents).
+- 2026-12-10 B3 (Track B): the spike's "never `--config`" became "only the script's own config". In a clean clone a run with no config
+  analyzed 337 files, because Archify does not honour `.gitignore` and mapped the installed Archify package itself. On this checkout it
+  ran out of memory even at 8 GB, because the TypeScript adapter captured about 10k eval-run `.ts` copies. The script now writes
+  `analysis-config.json` into its marked work folder: Archify's bundled default excludes, read from the pinned package because a config
+  array replaces the default one, plus the workflow's own folders. The project still cannot supply a config, and nothing but `exclude`
+  is set, so `duplicates`/jscpd stays off. Result: 95 files in 3.7 s (clean clone) and 7.8 s (this checkout).
+- 2026-12-10 audit (Track B): the B1 exit criterion "a user's own page is refused (`report-not-owned`)" is met as the recorded reason `page-not-owned` (the shared writer's `report-not-owned` message is mapped to a fixed reason; Archify-style text is never recorded).
+- 2026-12-10 audit (Track B): Archify now writes only into a fresh `mkdtemp` run folder inside the marked work folder, pinned and
+  re-checked around the spawn, because the security review showed a shipped work folder with a copied marker and an `analysis`
+  symlink could steer Archify's writes outside it. The plan's single fixed work folder as `--out` is replaced by this.

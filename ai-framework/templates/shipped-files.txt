@@ -414,6 +414,8 @@ ai-framework/scripts/skill-sync.mts
 ai-framework/scripts/skill-sync.test.mts
 ai-framework/scripts/skill-vendors.mts
 ai-framework/scripts/skill-vendors.test.mts
+ai-framework/scripts/state-star-map.mts
+ai-framework/scripts/state-star-map.test.mts
 ai-framework/scripts/token-tool.mts
 ai-framework/scripts/token-tool.test.mts
 ai-framework/scripts/token-usage-report.mts
