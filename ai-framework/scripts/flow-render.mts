@@ -91,7 +91,7 @@ export function renderMarkdown(report: FlowReport, generationId: string): string
 
 const LABEL_LIMIT = 100;
 /** Archify labels: look-alike inert, and cut visibly at the label limit (the full value stays in the Markdown). */
-const short = (value: string): string => { const clean = inert(value); return clean.length > LABEL_LIMIT ? `${clean.slice(0, LABEL_LIMIT - 1)}…` : clean || "none"; };
+const short = (value: string): string => { const clean = inert(value).trim(); return clean.length > LABEL_LIMIT ? `${clean.slice(0, LABEL_LIMIT - 1)}…` : clean || "none"; };
 const prose = (value: string): string => inertProse(value).trim() || "none";
 const slug = (title: string): string => title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "section";
 const windowText = (report: FlowReport): string => [report.windows.tokensSince && `tokens since ${report.windows.tokensSince}`, report.windows.usageSince && `usage since ${report.windows.usageSince}`].filter(Boolean).join(" and ") || "the observed windows";
