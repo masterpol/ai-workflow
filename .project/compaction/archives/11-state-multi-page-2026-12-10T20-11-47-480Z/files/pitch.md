@@ -139,3 +139,8 @@ Track B, behind a no-project-code spike; (3) layout repair is a quality step, no
 Critique skipped by owner direction (see above).
 ☐ Re-shape — named gap: {…}
 ☐ Pass — moved to `.project/pitches/_parked/11-state-multi-page/`; reason: {…}
+
+## Close (2026-12-10)
+
+Tracks A (2.74.0) and B (2.79.0) shipped. Track C: ☑ **Pass**, by the owner after five security cycles; moved to
+`.project/pitches/_parked/11c-state-request-chain/`.

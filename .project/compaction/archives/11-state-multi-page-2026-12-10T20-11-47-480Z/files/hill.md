@@ -1,4 +1,4 @@
-# Hill chart: 11-state-multi-page (Track A)
+# Hill chart: 11-state-multi-page (Tracks A and B)
 
 **Initialized**: 2026-12-09
 
@@ -13,12 +13,7 @@
 | S4 | done | 2026-12-09 | `facts-ci.mts` GitHub Actions reader + delivery page; 63 pass 0 fail incl. real validate |
 | S5 | done | 2026-12-09 | agents + incident builders; 58 pass 0 fail; both validate ok from this checkout and from a fixture |
 | S6 | done | 2026-12-09 | playbook + mirrors, contract, multi-page reset (90 sync tests), v2.74.0; suite 3106/3109 (1 orca-dispatch timing flake, passes 3/3 alone; 2 skipped); setup-validator READY, graph and relations checks pass; end-to-end /state on this checkout: 4 pages validated and delivered |
-
-## Track B positions
-
-| Scope | Position | Last moved | Notes |
-|-------|----------|------------|-------|
-| S0 (spike) | done | 2026-12-10 | `.project/analysis/2026-12-star-map-spike.md` |
+| B-S0 (spike) | done | 2026-12-10 | `.project/analysis/2026-12-star-map-spike.md` |
 | B1 | done | 2026-12-10 | c9cabf1; 11 tests |
 | B2 | done | 2026-12-10 | 41a9ad2; facts-pages+gather 60/60 incl. real map validate |
 | B3 | done | 2026-12-10 | live: clean clone 95 files 3.7 s, map validates; this checkout 7.8 s |

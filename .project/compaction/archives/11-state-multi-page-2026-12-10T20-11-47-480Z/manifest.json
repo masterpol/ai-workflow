@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "slug": "11-state-multi-page",
+  "sourceRoot": ".project/pitches/11-state-multi-page",
+  "archivedAt": "2026-12-10T20:11:47.481Z",
+  "files": {
+    "SHIPPED-A.md": {
+      "hash": "9f8ccf87f5710ce525bdb9a13102aad901dbc46582aada4200a28d263a26a314",
+      "mode": 420
+    },
+    "SHIPPED-B.md": {
+      "hash": "1ef2fe7d3f534a333ba08f0a360361399db1cf5292f4819357357b7ef19e2e26",
+      "mode": 420
+    },
+    "SHIPPED.md": {
+      "hash": "df3a1e3cb88e79eec50b6390f49639cde1fe872aadf7cb450cf1b68c36fa2d86",
+      "mode": 420
+    },
+    "audit-B.md": {
+      "hash": "bbc4dc32a057b07898f89be58a7a49acce8533f711079c4a8162187161462bf7",
+      "mode": 420
+    },
+    "audit.md": {
+      "hash": "ecbc8b71df79165266ebf12e8a85a86cc09b5c8dc663ca10d4e6fc2f5c792758",
+      "mode": 420
+    },
+    "hill.md": {
+      "hash": "be04400fbd4d4e11158525fbd31ef257c6c85de26afe5196092d3a341eb8a9bd",
+      "mode": 420
+    },
+    "log.md": {
+      "hash": "2b8ed8fc56d9cf627e88c7b9bdd4c0c4f1c25f2c30b7c71d6bef32321df0ec86",
+      "mode": 420
+    },
+    "pitch.md": {
+      "hash": "e42f381ab08fbbfe75ebefbe51553506d8e7affa606a267ef24762d5b5fec6eb",
+      "mode": 420
+    },
+    "plan.md": {
+      "hash": "5a6782d33d264d9f315ee851149ee664c045f46e12c49b918ba8a42e72e7cce9",
+      "mode": 420
+    }
+  }
+}
