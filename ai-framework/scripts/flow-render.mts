@@ -1,26 +1,28 @@
 import { FLOW_LIMITS } from "./flow-join.mts";
+import { emptyCallout, inert, inertProse } from "./archify-draft.mts";
 import type { FlowNode, FlowReport, TokenCell } from "./flow-join.mts";
 
 /*
  * Pure renderers for the sanitized flow report. All three formats are built from the same report model,
  * so source status, windows, coverage, provisional timing, omitted counts and unavailable metrics cannot
- * drift between them. Each carries a format-specific generator marker plus one generation ID, which is
- * how a later apply recognises its own files and how a mixed set of generations is detected.
+ * drift between them. JSON and Markdown carry a format-specific generator marker plus one generation ID, which is
+ * how a later apply recognises its own files and how a mixed set of generations is detected. The explainer is an
+ * Archify draft (the page is Archify's): it shows the generation ID as a visible fact, since a page cannot carry the marker.
  */
 export const GENERATOR = "ai-workflow/flow-report";
-export const FORMATS = ["json", "markdown", "html"] as const;
+export const FORMATS = ["json", "markdown", "explainer"] as const;
+/** The formats `--apply` publishes into `.project/metrics`; the explainer draft goes to `.project/reports` through the shared owned write. */
+export const PUBLISHED = ["json", "markdown"] as const;
 export type Format = typeof FORMATS[number];
-export const FILE_NAMES: Record<Format, string> = { json: "flow-report.json", markdown: "flow-report.md", html: "flow-report.html" };
+export const FILE_NAMES: Record<Format, string> = { json: "flow-report.json", markdown: "flow-report.md", explainer: "flow-report.explainer.json" };
 const ID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const MARKER_LINE = (format: Format, id: string): string => `<!-- generator: ${GENERATOR}; format: ${format}; generation: ${id} -->`;
-const MARKER_START: Record<"markdown" | "html", RegExp> = {
-  markdown: new RegExp(`^<!-- generator: ${GENERATOR}; format: markdown; generation: ${ID} -->\\n`),
-  html: new RegExp(`^<!doctype html>\\n<!-- generator: ${GENERATOR}; format: html; generation: ${ID} -->\\n`),
-};
+const MARKDOWN_START = new RegExp(`^<!-- generator: ${GENERATOR}; format: markdown; generation: ${ID} -->\\n`);
 
 /** True only for a file this renderer wrote in this format; a bare schemaVersion never counts. */
 export function ownsFormat(format: Format, text: string): boolean {
-  if (format !== "json") return MARKER_START[format].test(text);
+  if (format === "explainer") return false; // the draft is owned through the shared module's receipt, not a marker
+  if (format === "markdown") return MARKDOWN_START.test(text);
   try {
     const value: unknown = JSON.parse(text);
     if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
@@ -87,22 +89,57 @@ export function renderMarkdown(report: FlowReport, generationId: string): string
   return out.join("\n");
 }
 
-const esc = (v: string): string => v.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const STYLE = ":root{color-scheme:light dark}body{font:15px/1.5 system-ui,sans-serif;margin:0 auto;padding:1rem 16px;max-width:80rem}"
-  + ".scroll{overflow-x:auto;border:1px solid #8886}.scroll:focus-visible{outline:2px solid currentColor;outline-offset:2px}"
-  + "table{border-collapse:collapse;width:100%}caption{text-align:left;font-weight:600;padding:.5rem}th,td{border-top:1px solid #8886;padding:.35rem .6rem;text-align:left;vertical-align:top}";
-export function renderHtml(report: FlowReport, generationId: string): string {
-  checked(generationId);
-  const body = tables(report).map((table, i) => {
-    const id = `t${i}`, head = table.header.map(h => `<th scope="col">${esc(h)}</th>`).join("");
-    const rows = table.rows.map(r => `<tr>${r.map((c, j) => (j === 0 ? `<th scope="row">${esc(c)}</th>` : `<td>${esc(c)}</td>`)).join("")}</tr>`).join("");
-    return `<section aria-labelledby="${id}"><h2 id="${id}">${esc(table.title)}</h2>${table.note ? `<p>${esc(table.note)}</p>` : ""}`
-      + (table.rows.length === 0 ? "<p>No rows.</p>" : `<div class="scroll" role="region" aria-labelledby="${id}" tabindex="0"><table><caption>${esc(table.title)}</caption><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`) + "</section>";
-  }).join("\n");
-  return `<!doctype html>\n${MARKER_LINE("html", generationId)}\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">`
-    + `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><meta name="generator" content="${GENERATOR}">`
-    + `<title>Flow report</title><style>${STYLE}</style></head><body><main><h1>Flow report</h1><p>Generated ${esc(report.generatedAt)} · generation ${generationId}</p>\n${body}\n`
-    + `<section aria-labelledby="notes"><h2 id="notes">Notes</h2><ul>${report.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul></section></main></body></html>\n`;
+const LABEL_LIMIT = 100;
+/** Archify labels: look-alike inert, and cut visibly at the label limit (the full value stays in the Markdown). */
+const short = (value: string): string => { const clean = inert(value); return clean.length > LABEL_LIMIT ? `${clean.slice(0, LABEL_LIMIT - 1)}…` : clean || "none"; };
+const prose = (value: string): string => inertProse(value).trim() || "none";
+const slug = (title: string): string => title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "section";
+const windowText = (report: FlowReport): string => [report.windows.tokensSince && `tokens since ${report.windows.tokensSince}`, report.windows.usageSince && `usage since ${report.windows.usageSince}`].filter(Boolean).join(" and ") || "the observed windows";
+const count = (n: number | null | undefined): string => (typeof n === "number" ? String(n) : "unavailable");
+
+/** The answer line is built only from parsed numbers and fixed status words, never from stored labels. */
+function summary(report: FlowReport): string {
+  const tokens = report.totals.tokens === null ? null : report.totals.tokens.reduce((sum, c) => sum + (typeof c.tokens === "number" ? c.tokens : 0), 0);
+  const rows = report.pitches.length, vendors = report.totals.tokens?.length ?? 0;
+  const timing = report.timing.provisional === true ? " Timing is provisional." : "";
+  if (rows === 0 && tokens === null) return `No joined flow rows are available: the token report is ${report.sources.tokens.status} and the usage store is ${report.sources.usage.status}.${timing}`;
+  return `${count(rows)} pitch rows joined: token report ${report.sources.tokens.status}, usage store ${report.sources.usage.status}; ${tokens === null ? "no vendor token total" : `${tokens} reported tokens across ${vendors} vendor rows`}, ${count(report.totals.time?.activeMs)} active ms.${timing}`;
+}
+
+/** The Archify explainer draft: one panel per table, built from the same `tables(report)` data as the Markdown. */
+function explainer(report: FlowReport, generationId: string): unknown {
+  const used = new Set<string>();
+  const idFor = (title: string): string => { let id = `t-${slug(title)}`; for (let n = 2; used.has(id); n++) id = `t-${slug(title)}-${n}`; used.add(id); return id; };
+  const panels: unknown[] = [{ id: "generation", title: "How was this generated?", blocks: [
+    { id: "generation-facts", type: "facts", entries: [
+      { key: "Generated", value: prose(report.generatedAt) },
+      { key: "Generation", value: prose(generationId) },
+      { key: "Token window start", value: prose(text(report.windows.tokensSince)) },
+      { key: "Usage window start", value: prose(text(report.windows.usageSince)) },
+      { key: "Windows aligned", value: prose(text(report.windows.aligned)) },
+      { key: "Timing provisional", value: prose(text(report.timing.provisional)) },
+    ] },
+  ] }];
+  for (const table of tables(report)) {
+    const id = idFor(table.title), blocks: unknown[] = [];
+    if (table.note) blocks.push({ id: `${id}-note`, type: "callout", level: "note", text: prose(table.note) });
+    if (table.rows.length) blocks.push({ id, type: "comparison", labelColumn: short(table.header[0]), columns: table.header.slice(1).map(short),
+      rows: table.rows.map((row, index) => ({ id: `${id}-${index + 1}`, label: short(row[0]), cells: row.slice(1).map(cell => ({ text: prose(cell) })) })) });
+    else blocks.push({ ...emptyCallout(short(table.title), windowText(report), "rows"), id: `${id}-empty`, title: undefined });
+    panels.push({ id: `panel-${id}`, title: short(table.title), blocks });
+  }
+  panels.push({ id: "notes", title: "Notes", blocks: [{ id: "notes-list", type: "list", items: (report.notes.length ? report.notes : ["No notes."]).map(prose) }] });
+  return {
+    schema_version: 1, diagram_type: "explainer",
+    meta: { id: "flow-report", title: "Flow report", locale: "en", feedback_links: false },
+    answer: {
+      summary: summary(report),
+      reasons: report.notes.slice(0, 3).map(prose),
+      scope: "Token totals from the ccusage report and workflow time from the usage store, joined by exact pitch only; not a complete measure of activity or productivity.",
+    },
+    panels,
+    sources: [{ id: "src-tokens", title: "ccusage token report", path: ".project/metrics/tokens.toon" }, { id: "src-usage", title: "Workflow usage event state", path: ".project/metrics/workflow-usage.json" }, { id: "src-doc", title: "Workflow metrics", path: "ai-framework/integrations/workflow-metrics.md" }],
+  };
 }
 
 export function renderJson(report: FlowReport, generationId: string): string {
@@ -111,7 +148,8 @@ export function renderJson(report: FlowReport, generationId: string): string {
   return `${JSON.stringify({ schemaVersion, generator: GENERATOR, format: "json", generationId, ...rest }, null, 2)}\n`;
 }
 export function render(format: Format, report: FlowReport, generationId: string): string {
-  return format === "json" ? renderJson(report, generationId) : format === "markdown" ? renderMarkdown(report, generationId) : renderHtml(report, generationId);
+  checked(generationId);
+  return format === "json" ? renderJson(report, generationId) : format === "markdown" ? renderMarkdown(report, generationId) : `${JSON.stringify(explainer(report, generationId), null, 2)}\n`;
 }
 
 export interface Rendered { format: Format; name: string; text: string }

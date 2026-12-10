@@ -50,14 +50,15 @@ function bytes(deps: RuntimeDeps, dir: string): string {
 
 test("arguments: unknown flags and unsupported formats exit 2 before any read", async t => {
   const h = harness(t, null);
-  for (const args of [["--bogus"], ["--apply", "--format", "json"], ["--format", "xml"], ["--format"], ["--root", "--format", "json"], ["stray"]]) {
+  for (const args of [["--bogus"], ["--apply", "--format", "json"], ["--format", "xml"], ["--format", "html"], ["--format"], ["--root", "--format", "json"], ["stray"]]) {
     const io = h.io();
     assert.equal(await main(args, io), 2, args.join(" "));
     assert.match(io.err.join(""), /^flow-report: .*\nUsage:/s);
     assert.equal(io.out.length, 0);
   }
   assert.equal(h.leases.acquired, 0);
-  assert.deepEqual(parseArgs(["--root", "p", "--format", "html"]), { root: "p", format: "html", apply: false });
+  assert.deepEqual(parseArgs(["--root", "p", "--format", "explainer"]), { root: "p", format: "explainer", apply: false });
+  assert.match((parseArgs(["--format", "html"]) as { error: string }).error, /^--format html is retired; use --format explainer/);
   assert.deepEqual(parseArgs(["--apply"]), { root: null, format: "json", apply: true });
 });
 
@@ -92,7 +93,7 @@ test("the report never reads .project/reports/state.json", async t => {
   const touched: string[] = [];
   const spy = (name: string) => (path: unknown, ...rest: unknown[]) => { touched.push(String(path)); return (h.deps.fs as unknown as Record<string, (...a: unknown[]) => unknown>)[name](path, ...rest); };
   const fs = { ...h.deps.fs, openSync: spy("openSync"), readFileSync: spy("readFileSync"), statSync: spy("statSync"), lstatSync: spy("lstatSync"), readdirSync: spy("readdirSync"), realpathSync: spy("realpathSync") } as unknown as RuntimeDeps["fs"];
-  for (const args of [[], ["--format", "markdown"], ["--format", "html"]]) {
+  for (const args of [[], ["--format", "markdown"], ["--format", "explainer"]]) {
     const io = captureIo({ ...h.deps, fs }), code = await main(["--root", h.root, ...args], io);
     assert.equal(code, 0);
   }
@@ -197,7 +198,8 @@ test("hostile labels are refused or redacted across the whole output", async t =
 
 // ---- Formats and publication ----
 const SOURCES = ["tokens.toon", "workflow-usage.json"];
-const NAMES = ["flow-report.json", "flow-report.md", "flow-report.html"];
+const NAMES = ["flow-report.json", "flow-report.md"];
+const DRAFT = ".project/reports/flow-report.explainer.json";
 const GENERATION = /generation(?:Id)?[": ]+([0-9a-f-]{36})/;
 type Run = typeof main;
 type FsOverrides = Partial<RuntimeDeps["fs"]>;
@@ -214,27 +216,33 @@ const outsideDir = (t: TestContext): string => {
 };
 const seeded = (t: TestContext, extra: Record<string, string> = {}): Harness => harness(t, { ...full(createTestDeps()), ...extra });
 
-test("preview renders markdown and html to stdout only, and apply rejects a format", async t => {
+test("preview renders markdown and the explainer draft to stdout only, retires html, and apply rejects a format", async t => {
   const h = seeded(t), before = bytes(h.deps, h.root);
-  const md = await preview(h, ["--format", "markdown"]), html = await preview(h, ["--format", "html"]);
-  assert.deepEqual([md.code, html.code, md.out.startsWith("<!-- generator: ai-workflow/flow-report; format: markdown"), html.out.startsWith("<!doctype html>\n<!-- generator")], [0, 0, true, true]);
+  const md = await preview(h, ["--format", "markdown"]), draft = await preview(h, ["--format", "explainer"]);
+  assert.deepEqual([md.code, draft.code, md.out.startsWith("<!-- generator: ai-workflow/flow-report; format: markdown")], [0, 0, true]);
+  const parsed = JSON.parse(draft.out) as { diagram_type: string; meta: { id: string } };
+  assert.deepEqual([parsed.diagram_type, parsed.meta.id], ["explainer", "flow-report"]);
   assert.equal(bytes(h.deps, h.root), before);
-  assert.equal((await preview(h, ["--apply", "--format", "html"])).code, 2);
+  assert.equal((await preview(h, ["--apply", "--format", "json"])).code, 2);
+  const html = await preview(h, ["--format", "html"]);
+  assert.deepEqual([html.code, html.out], [2, ""]);
+  assert.match(html.err, /^flow-report: --format html is retired; use --format explainer \(the page is rendered by Archify\)\nUsage:/);
+  assert.equal(bytes(h.deps, h.root), before);
 });
 
-test("apply publishes all three files under one generation using a single lease and leaves the sources untouched", async t => {
+test("apply publishes the JSON and Markdown under one generation using a single lease and leaves the sources untouched", async t => {
   const h = seeded(t), sources = SOURCES.map(name => read(h, name));
   const first = await apply(h);
   assert.deepEqual([first.code, first.err, h.leases, listTree(h.deps, h.metrics)], [0, "", { acquired: 1, released: 1 }, [...NAMES, "tokens.toon", "workflow-usage.json"].sort()]);
   assert.match(first.out, /not as an atomic set/);
   const [id] = generations(h);
-  assert.deepEqual(generations(h), [id, id, id]);
+  assert.deepEqual(generations(h), [id, id]);
   assert.equal(h.deps.fs.lstatSync(h.deps.path.join(h.metrics, NAMES[0])).mode & 0o777, 0o644);
   assert.deepEqual(SOURCES.map(name => read(h, name)), sources);
   assert.equal((await apply(h)).code, 0);
   const [next] = generations(h);
   assert.notEqual(next, id);
-  assert.deepEqual(generations(h), [next, next, next]);
+  assert.deepEqual(generations(h), [next, next]);
   assert.equal(h.leases.acquired, 2);
 });
 
@@ -250,9 +258,9 @@ async function unownedScenario(t: TestContext, run: Run): Promise<void> {
   const outside = outsideDir(t), cases: [string, (h: Harness, file: string) => void][] = [
     ["flow-report.json", (h, f) => h.deps.fs.writeFileSync(f, '{"schemaVersion":1,"mine":true}')],
     ["flow-report.md", (h, f) => h.deps.fs.writeFileSync(f, "# my own notes\n")],
-    ["flow-report.html", (h, f) => h.deps.fs.symlinkSync(h.deps.path.join(outside, "keep.txt"), f)],
+    ["flow-report.json", (h, f) => h.deps.fs.symlinkSync(h.deps.path.join(outside, "keep.txt"), f)],
     ["flow-report.md", (h, f) => h.deps.fs.mkdirSync(f)],
-    ["flow-report.html", (h, f) => { assert.equal(h.deps.child.runSync("mkfifo", [f]).status, 0); }],
+    ["flow-report.md", (h, f) => { assert.equal(h.deps.child.runSync("mkfifo", [f]).status, 0); }],
   ];
   for (const [name, make] of cases) {
     const h = seeded(t), file = h.deps.path.join(h.metrics, name);
@@ -304,14 +312,15 @@ test("a target changed or created between preflight and publish is preserved and
   const [old] = generations(h), json = h.deps.path.join(h.metrics, NAMES[0]);
   let fsyncs = 0;
   const changed = await apply(h, { fsyncSync: fd => { if (!fsyncs++) { h.deps.fs.rmSync(json); h.deps.fs.writeFileSync(json, "USER EDIT"); } h.deps.fs.fsyncSync(fd); } });
-  assert.deepEqual([changed.code, read(h, NAMES[0]), generations(h).slice(1)], [1, "USER EDIT", [old, old]]);
+  assert.deepEqual([changed.code, read(h, NAMES[0]), generations(h).slice(1)], [1, "USER EDIT", [old]]);
   assert.match(changed.err, /publication refused: flow-report\.json changed during publish; left unchanged/);
   assert.equal(listTree(h.deps, h.metrics).some(f => f.includes("staging")), false);
-  const fresh = seeded(t), html = fresh.deps.path.join(fresh.metrics, NAMES[2]);
+  const fresh = seeded(t), md = fresh.deps.path.join(fresh.metrics, NAMES[1]);
   let count = 0;
-  const created = await apply(fresh, { fsyncSync: fd => { if (++count === 3) fresh.deps.fs.writeFileSync(html, "USER HTML"); fresh.deps.fs.fsyncSync(fd); } });
-  assert.deepEqual([created.code, read(fresh, NAMES[2]), listTree(fresh.deps, fresh.metrics).some(f => f.includes("staging"))], [1, "USER HTML", false]);
-  assert.match(created.err, /publication incomplete: flow-report\.html appeared during publish; left unchanged\. Published: flow-report\.json, flow-report\.md; generation .*mix generations/);
+  const created = await apply(fresh, { fsyncSync: fd => { if (++count === 2) fresh.deps.fs.writeFileSync(md, "USER MD"); fresh.deps.fs.fsyncSync(fd); } });
+  assert.deepEqual([created.code, read(fresh, NAMES[1]), listTree(fresh.deps, fresh.metrics).some(f => f.includes("staging"))], [1, "USER MD", false]);
+  assert.match(created.err, /publication incomplete: flow-report\.md appeared during publish; left unchanged\. Published: flow-report\.json; generation .*mix generations/);
+  assert.equal(fresh.deps.fs.existsSync(fresh.deps.path.join(fresh.root, DRAFT)), false);
 });
 
 test("a staging directory swapped after a link, during a re-read or after staging never redirects a delete, rename or publish", async t => {
@@ -355,13 +364,13 @@ test("short writes are completed, stalled writes publish nothing, and a rename f
   const text = read(h, NAMES[1]), [first] = generations(h);
   assert.ok(text.endsWith("\n") && ownsAll(h));
   const stalled = await apply(h, { writeSync: () => 0 });
-  assert.deepEqual([stalled.code, read(h, NAMES[1]), generations(h)], [1, text, [first, first, first]]);
+  assert.deepEqual([stalled.code, read(h, NAMES[1]), generations(h)], [1, text, [first, first]]);
   assert.match(stalled.err, /short write/);
   let renames = 0;
   const faulty = await apply(h, { renameSync: (from, to) => { if (++renames === 2) throw Object.assign(new Error("boom"), { code: "EIO" }); h.deps.fs.renameSync(from, to); } });
   const ids = generations(h);
   assert.match(faulty.err, /publication incomplete: publish failed \(EIO\)\. Published: flow-report\.json;.*mix generations/);
-  assert.deepEqual([ids[0] !== first, ids[1], ids[2], listTree(h.deps, h.metrics).some(f => f.includes("staging"))], [true, first, first, false]);
+  assert.deepEqual([ids[0] !== first, ids[1], listTree(h.deps, h.metrics).some(f => f.includes("staging"))], [true, first, false]);
   assert.equal((await apply(h)).code, 0);
   assert.equal(new Set(generations(h)).size, 1);
 });
@@ -379,7 +388,7 @@ async function mutant(t: TestContext, from: string, to: string): Promise<Run> {
 function publishedInsteadOfRefused(error: unknown): boolean {
   return error instanceof assert.AssertionError && error.operator === "deepStrictEqual"
     && Array.isArray(error.actual) && error.actual[0] === 0 && typeof error.actual[1] === "string"
-    && error.actual[1].startsWith("flow-report: published flow-report.json, flow-report.md, flow-report.html")
+    && error.actual[1].startsWith("flow-report: published flow-report.json, flow-report.md")
     && Array.isArray(error.expected) && error.expected[0] === 1;
 }
 test("ownership and ancestor-swap tests fail for the intended reason when the guard is removed", async t => {
@@ -388,4 +397,90 @@ test("ownership and ancestor-swap tests fail for the intended reason when the gu
   const identity = await mutant(t, "stat.ino !== pinned[i].ino || stat.dev !== pinned[i].dev || ", "");
   await assert.rejects(() => swapScenario(t, identity, ".project/metrics", "dir"), publishedInsteadOfRefused);
   await swapScenario(t, main, ".project/metrics", "dir");
+});
+
+// ---- The Archify draft: written after the lease, beside the metrics files ----
+const draftPath = (h: Harness): string => h.deps.path.join(h.root, DRAFT);
+const REPORTS = ".project/reports";
+/** Lets every call through but records filesystem writes under `.project/reports` and whether the lease was held at that moment. */
+function spyReports(h: Harness): { deps: RuntimeDeps; writes: Array<{ path: string; held: boolean }> } {
+  const writes: Array<{ path: string; held: boolean }> = [];
+  const note = (path: unknown): void => { if (String(path).includes(REPORTS)) writes.push({ path: String(path), held: h.leases.acquired > h.leases.released }); };
+  const fs = { ...h.deps.fs, mkdirSync: (p: string, ...r: unknown[]) => { note(p); return (h.deps.fs.mkdirSync as (...a: unknown[]) => unknown)(p, ...r); },
+    openSync: (p: string, f: string, ...r: unknown[]) => { if (/[wax]/.test(String(f))) note(p); return (h.deps.fs.openSync as (...a: unknown[]) => unknown)(p, f, ...r); },
+    linkSync: (a: string, b: string) => { note(b); return h.deps.fs.linkSync(a, b); }, renameSync: (a: string, b: string) => { note(b); return h.deps.fs.renameSync(a, b); } } as unknown as RuntimeDeps["fs"];
+  return { deps: { ...h.deps, fs }, writes };
+}
+
+test("apply publishes the metrics files first, then writes the draft after the lease is released", async t => {
+  const h = seeded(t), spy = spyReports(h), io = captureIo(spy.deps);
+  const code = await main(["--root", h.root, "--apply"], io), out = io.out.join("");
+  assert.deepEqual([code, io.err.join(""), h.leases], [0, "", { acquired: 1, released: 1 }]);
+  assert.ok(spy.writes.length > 0 && spy.writes.every(w => !w.held), JSON.stringify(spy.writes));
+  assert.deepEqual(listTree(h.deps, h.metrics), [...NAMES, "tokens.toon", "workflow-usage.json"].sort());
+  assert.ok(out.indexOf("published flow-report.json, flow-report.md") < out.indexOf(`wrote ${DRAFT}`));
+  const text = h.deps.fs.readFileSync(draftPath(h)), id = GENERATION.exec(read(h, NAMES[0]))![1];
+  assert.ok(text.includes(id) && JSON.parse(text).meta.id === "flow-report");
+  assert.match(out, /ARCHIFY_UPDATE_CHECK_DISABLED=1 node .*validate explainer \.project\/reports\/flow-report\.explainer\.json --json|Archify is not installed; \.project\/metrics\/flow-report\.md is the report/);
+  assert.equal(out.includes("earlier generation"), false);
+});
+
+test("apply prints the validate and deliver lines when Archify is installed, and says so when it is not", async t => {
+  const without = seeded(t), a = await apply(without);
+  assert.match(a.out, /Archify is not installed; \.project\/metrics\/flow-report\.md is the report\./);
+  const withBin = seeded(t, { ".project/skills/packages/tt-a1i/archify/archify/bin/archify.mjs": "// stub\n" }), b = await apply(withBin);
+  assert.match(b.out, /validate explainer \.project\/reports\/flow-report\.explainer\.json --json\n.*deliver explainer \.project\/reports\/flow-report\.explainer\.json \.project\/reports\/flow-report\.html --json/s);
+});
+
+test("an existing page is named as an earlier generation but never read, compared or deleted, and an old metrics html is untouched", async t => {
+  const h = seeded(t, { ".project/reports/flow-report.html": "OLD PAGE", ".project/metrics/flow-report.html": "OLD METRICS PAGE" });
+  const page = h.deps.path.join(h.root, REPORTS, "flow-report.html"), reads: string[] = [];
+  const fs = { ...h.deps.fs, readFileSync: (p: string, ...r: unknown[]) => { reads.push(p); return (h.deps.fs.readFileSync as (...a: unknown[]) => string)(p, ...r); },
+    openSync: (p: string, f: string, ...r: unknown[]) => { reads.push(p); return (h.deps.fs.openSync as (...a: unknown[]) => number)(p, f, ...r); },
+    unlinkSync: (p: string) => { assert.ok(!p.endsWith(".html"), p); h.deps.fs.unlinkSync(p); }, rmSync: (p: string, ...r: unknown[]) => { assert.ok(!p.endsWith(".html"), p); return (h.deps.fs.rmSync as (...a: unknown[]) => void)(p, ...r); } } as unknown as RuntimeDeps["fs"];
+  const io = captureIo({ ...h.deps, fs }), code = await main(["--root", h.root, "--apply"], io);
+  assert.equal(code, 0);
+  assert.match(io.out.join(""), /\.project\/reports\/flow-report\.html exists and shows an earlier generation until deliver runs/);
+  assert.equal(reads.some(p => p.endsWith("flow-report.html")), false);
+  assert.deepEqual([h.deps.fs.readFileSync(page), h.deps.fs.readFileSync(h.deps.path.join(h.metrics, "flow-report.html"))], ["OLD PAGE", "OLD METRICS PAGE"]);
+});
+
+test("a refused draft is reported beside a successful publish: exit 1, published files and the draft error named", async t => {
+  const h = seeded(t, { ".project/reports/flow-report.explainer.json": "MY OWN NOTES\n" });
+  const result = await apply(h);
+  assert.equal(result.code, 1);
+  assert.match(result.out, /^flow-report: published flow-report\.json, flow-report\.md \(generation /);
+  assert.match(result.err, /^flow-report: published flow-report\.json, flow-report\.md in \.project\/metrics \(generation [0-9a-f-]{36}\), but the Archify draft was not written: report-not-owned: /);
+  assert.ok(result.err.split("\n")[0].length < 700 && result.err.trim().split("\n").length === 1);
+  assert.ok(read(h, NAMES[0]).includes("generationId") && read(h, NAMES[1]).includes("generation"));
+  assert.equal(h.deps.fs.readFileSync(draftPath(h)), "MY OWN NOTES\n");
+  assert.deepEqual(h.leases, { acquired: 1, released: 1 });
+  // A non-draft error keeps a fixed message with its code.
+  const broken = seeded(t);
+  const failing = await apply(broken, { mkdirSync: ((p: string, ...r: unknown[]) => { if (p.includes(REPORTS)) throw Object.assign(new Error("boom"), { code: "EIO" }); return (broken.deps.fs.mkdirSync as (...a: unknown[]) => unknown)(p, ...r); }) as RuntimeDeps["fs"]["mkdirSync"] });
+  assert.equal(failing.code, 1);
+  assert.match(failing.err, /published flow-report\.json, flow-report\.md in \.project\/metrics .*, but the Archify draft was not written: /);
+  assert.ok(read(broken, NAMES[0]).includes("generationId"));
+});
+
+test("a refused metrics publication writes no draft", async t => {
+  const h = seeded(t, { ".project/metrics/flow-report.json": '{"schemaVersion":1,"mine":true}' });
+  const result = await apply(h);
+  assert.equal(result.code, 1);
+  assert.equal(h.deps.fs.existsSync(draftPath(h)), false);
+});
+
+test("the drafts from a full fixture and from an empty store pass archify validate (skipped when Archify is not installed)", async t => {
+  const deps = createTestDeps(), bin = deps.path.join(import.meta.dirname, "../../.project/skills/packages/tt-a1i/archify/archify/bin/archify.mjs");
+  if (!deps.fs.existsSync(bin)) { t.skip("Archify is not installed in this checkout"); return; }
+  for (const [name, files] of [["full", full(deps)], ["empty", null]] as const) {
+    const h = harness(t, files), result = await preview(h, ["--format", "explainer"]);
+    assert.equal(result.code, 0, name);
+    const dir = tempFixture(deps, { "flow-report.explainer.json": result.out });
+    t.after(() => deps.fs.rmSync(dir, { recursive: true, force: true }));
+    const run = await deps.child.run(deps.proc.execPath, [bin, "validate", "explainer", deps.path.join(dir, "flow-report.explainer.json"), "--json"], { env: { ...process.env, ARCHIFY_UPDATE_CHECK_DISABLED: "1" }, timeoutMs: 30_000 });
+    const verdict = JSON.parse(run.stdout) as { ok: boolean; warnings?: unknown[] };
+    assert.equal(verdict.ok, true, `${name}: ${run.stdout.slice(0, 800)}`);
+    assert.equal((verdict.warnings ?? []).length, 0, `${name}: ${JSON.stringify(verdict.warnings)}`);
+  }
 });
