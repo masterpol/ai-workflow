@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 2,
+  "slug": "11-state-multi-page",
+  "sections": [
+    {
+      "source": "SHIPPED.md#scopes",
+      "class": "behavior",
+      "disposition": "extracted",
+      "destination": ".project/knowledge/decisions/state-is-a-multi-page-report-built-only-from-evidence.md",
+      "helps": "Know which /state pages exist, when each is built and which track was never released.",
+      "bodyHash": "sha256:6a4efe88f9d55bcdfb826cef6ddfa65f2ba2cd0db65310d50bdee0b15a159990"
+    },
+    {
+      "source": "SHIPPED.md#why-track-c-was-parked",
+      "class": "know-how",
+      "disposition": "extracted",
+      "destination": ".project/knowledge/patterns/a-page-that-publishes-words-lifted-from-source-cannot-promise-no-secret-reaches-it.md",
+      "helps": "Design the next source-tracing page from citations and fixed labels, and stop patching a leak class that keeps reopening.",
+      "bodyHash": "sha256:057cabbc53203b243f4c892e8c00acefef49c719e9d8bdc942c3c7f0ce149b65"
+    },
+    {
+      "source": "SHIPPED.md#no-gos-honored",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/state-is-a-multi-page-report-built-only-from-evidence.md",
+      "helps": "Keep /state static, offline and read-only on pitch records.",
+      "bodyHash": "sha256:0c542d45d8c14fa3e1e5b6a184d7a48f0678b2d07cc5ef7393e0b3c8ea6d971d"
+    },
+    {
+      "source": "SHIPPED.md#followups-generated",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "duplicate",
+      "bodyHash": "sha256:c161b27e331d60801547985f4b3b46e70cb6147e7f19b3c13148e9a382004d2a"
+    },
+    {
+      "source": "pitch.md#no-gos",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/state-is-a-multi-page-report-built-only-from-evidence.md",
+      "helps": "The pitch's no-gos as standing limits on /state.",
+      "bodyHash": "sha256:c0d26be9fac4fc73ec53503cffe4e647c345abcdbacec6ae3feecd2b16520945"
+    },
+    {
+      "source": "pitch.md#rabbit-holes",
+      "class": "decision",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/state-is-a-multi-page-report-built-only-from-evidence.md",
+      "helps": "Why the entry page is a native diagram, pages sit flat, and the deployment profile stays unset.",
+      "bodyHash": "sha256:ab864256e61860d36b64951e19faef261227c76226c2b6d35c6ce8a1555c450b"
+    },
+    {
+      "source": "log.md#gates-track-b",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "duplicate",
+      "bodyHash": "sha256:913b8178584860b421df55dabfe51f249dda2eab259e23bd7c45bb6501be43bc"
+    }
+  ],
+  "otherFiles": [
+    {
+      "path": "SHIPPED.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/state-is-a-multi-page-report-built-only-from-evidence.md",
+      "helps": "The close of the epic: A and B shipped, C parked.",
+      "hash": "sha256:8d83c26cd39b9bc3489e972dabed05cbb7dc6f74ec12e74ad0f2fbc91622751a"
+    },
+    {
+      "path": "SHIPPED-A.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/state-is-a-multi-page-report-built-only-from-evidence.md",
+      "helps": "Track A behavior and deviations: page set, CI scope, report-only layout repair.",
+      "hash": "sha256:6473d6ad802f5ff9e6b7654f2b92eecb6d6a700edc76b5ad7413efdcf355cbcf"
+    },
+    {
+      "path": "SHIPPED-B.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/state-is-a-multi-page-report-built-only-from-evidence.md",
+      "helps": "Track B behavior: how the star map may run Code Analysis.",
+      "hash": "sha256:aff0a294f006221759c7c98916eaff615f2586f1286fac9a817f7cc3ec2acd09"
+    },
+    {
+      "path": "log.md",
+      "disposition": "omitted",
+      "reason": "duplicate",
+      "hash": "sha256:58764a693f702b85b824a25b29556184ba34c9d6f9122ce1677ee727fa3fdcce"
+    },
+    {
+      "path": "hill.md",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:f153bf0ce1a5f8ced764cdc3ac1b298ee68eec1fe349a2b18bf6dd9055210913"
+    },
+    {
+      "path": "pitch.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/state-is-a-multi-page-report-built-only-from-evidence.md",
+      "helps": "Problem, owner decisions and alternatives of the epic.",
+      "hash": "sha256:b2610dfb82d1b5c0d623ead8b279514b51c6a6edc79eae2fc1fce55f63c578a2"
+    },
+    {
+      "path": "plan.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/state-is-a-multi-page-report-built-only-from-evidence.md",
+      "helps": "Archify facts found at /plan and the deviations that became behavior.",
+      "hash": "sha256:656067fe34099abaed300fc9be401453e57964f71624812e0a0e2905586a37c7"
+    },
+    {
+      "path": "audit.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/patterns/a-config-reader-over-an-untrusted-tree-counts-what-it-cannot-read.md",
+      "helps": "Track A audit lesson: count what a config reader cannot read.",
+      "hash": "sha256:ec6da0146e52f2806321f881640cfa06595b9563143492421e696af69e94dba3"
+    },
+    {
+      "path": "audit-B.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/a-copied-owner-marker-does-not-prove-a-folder-is-yours.md",
+      "helps": "Track B audit lesson: a planted folder with a copied marker redirected writes.",
+      "hash": "sha256:0adc1fa4968b18f08b541ba988f75d9fd332eaffdd0a24a20784ddc015fac229"
+    }
+  ],
+  "coverage": 0.7142857142857143,
+  "gaps": [],
+  "acceptedGaps": [],
+  "committedAt": "2026-12-10T20:11:47.300Z"
+}

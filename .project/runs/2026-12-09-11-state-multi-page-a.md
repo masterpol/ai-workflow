@@ -1,7 +1,7 @@
 # Run: 11-state-multi-page track A (2026-12-09)
 
-Shipped 2.74.0 plus audit fixes. Reconciliation: `pitches/11-state-multi-page/SHIPPED-A.md`. The pitch has no `log.md`; the full log
-snapshot is written once, at the umbrella's final ship (after Tracks B and C), and later track runs link to it.
+Shipped 2.74.0 plus audit fixes. Reconciliation: `SHIPPED-A.md` in the compaction archive `.project/compaction/archives/11-state-multi-page-2026-12-10T20-11-47-480Z/files/`. The pitch has no `log.md`; the full log
+snapshot is in `2026-12-10-11-state-multi-page.md`.
 
 | Scope | Position | Last moved | Notes |
 |-------|----------|------------|-------|
@@ -13,4 +13,4 @@ snapshot is written once, at the umbrella's final ship (after Tracks B and C), a
 | S5 | done | 2026-12-09 | agent loop and incident runbook pages |
 | S6 | done | 2026-12-09 | playbook, contract, reset, 2.74.0 |
 
-Audit: 2 cycles (`pitches/11-state-multi-page/audit.md`), native subagents, every canary caught, 3 must-fix fixed.
+Audit: 2 cycles (`audit.md`, same archive), native subagents, every canary caught, 3 must-fix fixed.

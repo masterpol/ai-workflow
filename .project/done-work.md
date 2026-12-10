@@ -297,3 +297,17 @@ the reports stopped rendering HTML themselves: [[local-reports-render-through-ar
 ## fix-orca-ledger-update-busy — shipped 2026-12-10
 
 A post-launch Orca ledger update in `dispatchScope` now retries a busy mutation lock every 25 ms for up to 3 s, then reports `blocked / ledger-update-failed` as before. Before, one busy answer marked a running worker as unrecorded; it surfaced as a full-suite flake on the pitch 11 Track B verify. Released as 2.78.1, with a fake-clock regression test. Lesson: [[a-lock-that-answers-busy-at-once-turns-contention-into-failure]].
+
+## 11-state-multi-page — shipped 2026-12-10
+
+An epic in three tracks: A (2.74.0, 2026-12-09) and B (2.79.0, 2026-12-10) shipped, C was parked unreleased. `/state` went from one page
+to a report map with one page per view: [[state-is-a-multi-page-report-built-only-from-evidence]].
+
+- Track A: report map, the unchanged Overview, and deployment, delivery, agent-loop and incident pages, each built only when evidence
+  exists. Audit lesson: [[a-config-reader-over-an-untrusted-tree-counts-what-it-cannot-read]].
+- Track B: opt-in dependency star map through Archify Code Analysis with fixed arguments and environment. Lessons:
+  [[a-copied-owner-marker-does-not-prove-a-folder-is-yours]], [[archify-code-analysis-ignores-gitignore]].
+- Track C (API request chain): built, then parked after five security cycles because source text kept reaching the page:
+  [[a-page-that-publishes-words-lifted-from-source-cannot-promise-no-secret-reaches-it]]. Its golden eval was never run. Re-shape card:
+  `.project/pitches/_parked/11c-state-request-chain/pitch.md`.
+- Open: owner click-through of `state.html`, hash-pinning the Archify install, a star map run on Windows.

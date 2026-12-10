@@ -5,15 +5,15 @@ and plan), c9cabf1 (B1), 41a9ad2 (B2), 2a6fc18 (B3), e86f996 and 1dfa54f (exclud
 nits and audit record), and the ship commit.
 
 All gates were pre-approved as recommended picks by the owner on 2026-12-10 ("Run through, recommended picks"). The full pitch log
-stays in `pitches/11-state-multi-page/log.md` until Track C ships and the pitch is compacted.
+is in `2026-12-10-11-state-multi-page.md`.
 
 ## Hill
 
-See `pitches/11-state-multi-page/hill.md`, "Track B positions": S0, B1, B2, B3 done 2026-12-10.
+See `hill.md` in the compaction archive `.project/compaction/archives/11-state-multi-page-2026-12-10T20-11-47-480Z/files/`: S0, B1, B2, B3 done 2026-12-10.
 
 ## Reconciliation
 
-`pitches/11-state-multi-page/SHIPPED-B.md`; audit in `audit-B.md`.
+`SHIPPED-B.md`; audit in `audit-B.md` (same archive).
 
 ## Live checks
 
