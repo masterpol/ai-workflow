@@ -37,7 +37,7 @@ Track A's run: `runs/2026-12-09-12-ccusage-token-tracking-a.md`.
 
 ## Verification
 
-- `pre-ship-verify` in a clean clone of the ship commit (with `ai-workflow.toon` copied in): see the ship line below.
+- `pre-ship-verify` in a clean clone of 369337f (with `ai-workflow.toon` copied in): exit 0, 3062 tests, 3048 pass, 0 fail, 14 skipped (Archify-dependent). Setup-validator, knowledge graph, process relations, workflow-doctor and diff-sanity passed.
 - First clean-clone run at ba55376: 3062 tests, 3046 pass, 2 fail, 14 skipped. Both failures were the doctor's knowledge-graph
   check: `.project/records/shipped/workflow-usage-capture.md` linked to the deleted OpenCode plugin. The link was repointed
   and `graphify.mts --check` is CLEAN.
