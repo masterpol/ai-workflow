@@ -11,3 +11,4 @@
 - 2026-12-10 /build end: B1-B4 done, Approve → /audit (owner pre-approved recommended picks, 2026-12-10).
 - 2026-12-10 /audit cycle 1 (record `audit-B.md`; `audit.md` is Track A's): 0 must-fix (three canaries caught), 5 should-fix fixed in 05f76af, nits fixed or acknowledged. Approve → /ship-pitch (owner pre-approved recommended picks, 2026-12-10).
 - 2026-12-10: the Track B record was first written over Track A's `audit.md`; restored from 541affa and moved to `audit-B.md`.
+- 2026-12-10 /ship-pitch: ship (owner pre-approved recommended picks, 2026-12-10). 2.77.0; SHIPPED.md closes the pitch.
