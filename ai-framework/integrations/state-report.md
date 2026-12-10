@@ -105,9 +105,14 @@ not the Overview, is the entry. Workflow and architecture pages get a Back contr
   with very large generated JSON can exceed the 4 GB heap; the run then records `analysis/prepare-failed` and the map says so.
 - **Environment.** The child sees only `HOME`, `PATH` (plus `SystemRoot`, `TEMP`, `TMP`, `USERPROFILE` on Windows),
   `ARCHIFY_UPDATE_CHECK_DISABLED=1` and a 4 GB heap. Never the caller's tokens, `GIT_*` or `ARCHIFY_GO`. The run has a 180-second limit.
-- **Ownership.** Archify writes only inside the work folder, which the script creates with a marker and refuses when it is a link or
-  unmarked. The page and `state-star-map.json` go through the shared owned write, so a file the user put there is refused, not
-  replaced.
+- **Ownership.** The work folder carries the script's marker and is refused when it is a link or unmarked. Because a project could
+  ship a copy of that marker, Archify never writes into the work folder itself: each run creates a fresh `run-XXXXXX` folder inside
+  it (`mkdtemp`, mode 0700) for `--out` and the config. The work folder and run folder are pinned and re-checked before the spawn
+  and before the page is read, and a link at `analysis` fails the run (`work-folder-changed`). The run folder is removed afterwards;
+  older run folders are removed only when they are plain directories. The page and `state-star-map.json` go through the shared
+  owned write, so a file the user put there is refused, not replaced.
+- **Not pinned.** The script runs the Archify install it finds at `.project/skills/packages/…/bin/archify.mjs`, like the map's
+  validate and deliver steps; that install is not hash-checked. Run the star map only on a project whose installed skills you trust.
 - **Failures.** A failed run records a fixed or allow-listed reason (for example `timeout`, `crashed`, `extract/source-changed`) and
   keeps any earlier page. The map then shows the reason. Archify's message text is never copied.
 - **What the page holds.** Source excerpts as evidence and local absolute paths in its re-run hints. Like every `/state` page it is

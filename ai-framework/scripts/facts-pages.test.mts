@@ -103,6 +103,8 @@ test("star map: linked only when its run is recorded ok and its page is a regula
     [{ ".project/reports/state-star-map.json": JSON.stringify({ status: "failed", reason: "extract/source-changed" }), ".project/reports/state-star-map.html": "<html></html>" }, "Not built: extract/source-changed"],
     [{ ".project/reports/state-star-map.json": JSON.stringify({ status: "failed", reason: "<b>x</b> ghp_abcdefghijklmnopqrstuv" }) }, "Not built: failed"],
     [{ ".project/reports/state-star-map.json": "not json" }, "Star map record unreadable"],
+    [{ ".project/reports/state-star-map.json": "null" }, "Star map record unreadable"],
+    [{ ".project/reports/state-star-map.json": "[1]" }, "Star map record unreadable"],
     [{ ".project/reports/state-star-map.json": OK_RECORD, ".project/reports/state-star-map.html": "<html></html>" }, null],
   ];
   for (const [files, reason] of cases) {

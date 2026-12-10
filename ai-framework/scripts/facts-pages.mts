@@ -81,7 +81,10 @@ export function starMapPage(root: string, helpers: { read: Read }): { linked: tr
   const recorded = helpers.read(root, `.project/reports/${STAR_MAP_RESULT}`, 4096);
   if (recorded.missing) return { reason: "Not prepared: run state-star-map.mts" };
   let result: { status?: unknown; reason?: unknown } = {};
-  try { result = recorded.text === undefined ? {} : JSON.parse(recorded.text); } catch { /* unreadable record */ }
+  try {
+    const parsed: unknown = recorded.text === undefined ? undefined : JSON.parse(recorded.text);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) result = parsed;
+  } catch { /* unreadable record */ }
   if (result.status === "ok") return page.text !== undefined ? { linked: true } : { reason: "Star map page missing" };
   if (result.status === "failed") return { reason: `Not built: ${typeof result.reason === "string" && STAR_MAP_CODE.test(result.reason) ? result.reason : "failed"}` };
   return { reason: "Star map record unreadable" };

@@ -76,10 +76,9 @@ export function excludeConfig(defaultsText: string | undefined): string | null {
   return `${JSON.stringify({ exclude: [...new Set([...list as string[], ...WORKFLOW_EXCLUDES])] }, null, 2)}\n`;
 }
 
-/** Writes the config fresh inside the marked work folder (an old copy is removed first, then created exclusively). */
-function writeConfig(work: string, text: string, deps: RuntimeDeps): string {
-  const file = deps.path.join(work, CONFIG_FILE);
-  try { deps.fs.unlinkSync(file); } catch (error) { if ((error as { code?: string }).code !== "ENOENT") throw new StarMapError("config-not-written"); }
+/** Writes the config into this run's own fresh folder, exclusively. */
+function writeConfig(run: string, text: string, deps: RuntimeDeps): string {
+  const file = deps.path.join(run, CONFIG_FILE);
   let fd: number;
   try { fd = deps.fs.openSync(file, "wx"); } catch { throw new StarMapError("config-not-written"); }
   try { deps.fs.writeSync(fd, text); } finally { deps.fs.closeSync(fd); }
@@ -96,16 +95,57 @@ export function workFolder(dir: ReportDir, deps: RuntimeDeps): string {
   }
   if (stat === undefined) {
     try { fs.mkdirSync(work, { recursive: false }); } catch { throw new StarMapError("work-folder-not-created"); }
-    const made = fs.lstatSync(work);
+    let made;
+    try { made = fs.lstatSync(work); } catch { throw new StarMapError("work-folder-not-created"); }
     if (made.isSymbolicLink() || !made.isDirectory()) throw new StarMapError("work-folder-not-owned");
-    const fd = fs.openSync(marker, "wx");
-    try { fs.writeSync(fd, MARKER_TEXT); } finally { fs.closeSync(fd); }
+    try {
+      const fd = fs.openSync(marker, "wx");
+      try { fs.writeSync(fd, MARKER_TEXT); } finally { fs.closeSync(fd); }
+    } catch {
+      // Leave nothing half-made: an unmarked folder would refuse every later run. Remove only what this call created.
+      try { fs.unlinkSync(marker); } catch { /* not created */ }
+      try { fs.rmdirSync(work); } catch { /* not empty or gone: left as found */ }
+      throw new StarMapError("work-folder-not-created");
+    }
     return work;
   }
   if (stat.isSymbolicLink() || !stat.isDirectory()) throw new StarMapError("work-folder-not-owned");
   const held = readPinned(deps, marker, 4096);
   if (!held || new TextDecoder().decode(held.bytes) !== MARKER_TEXT) throw new StarMapError("work-folder-not-owned");
   return work;
+}
+
+type Pin = { dev: number | bigint; ino: number | bigint };
+/** A plain directory (not a link) that is still the one pinned, else false. */
+function samePlainDir(file: string, pin: Pin | undefined, deps: RuntimeDeps): boolean {
+  try {
+    const now = deps.fs.lstatSync(file);
+    return !now.isSymbolicLink() && now.isDirectory() && (!pin || (now.dev === pin.dev && now.ino === pin.ino));
+  } catch { return false; }
+}
+
+function isLink(file: string, deps: RuntimeDeps): boolean {
+  try { return deps.fs.lstatSync(file).isSymbolicLink(); } catch { return false; }
+}
+
+/**
+ * A fresh, empty output folder this run creates itself (`mkdtemp`, mode 0700): a project cannot plant links in it beforehand, as it
+ * could in a work folder it ships with a copied marker. Earlier run folders are removed only when they are plain directories
+ * (removal does not follow links inside them).
+ */
+function runFolder(work: string, deps: RuntimeDeps): { run: string; pin: Pin } {
+  const { fs, path } = deps;
+  let names: string[] = [];
+  try { names = fs.readdirSync(work); } catch { throw new StarMapError("work-folder-unreadable"); }
+  for (const name of names) {
+    const old = path.join(work, name);
+    if (name.startsWith("run-") && samePlainDir(old, undefined, deps)) { try { fs.rmSync(old, { recursive: true, force: true }); } catch { /* left for the next run */ } }
+  }
+  let run: string;
+  try { run = fs.mkdtempSync(path.join(work, "run-")); } catch { throw new StarMapError("work-folder-not-created"); }
+  const made = fs.lstatSync(run);
+  if (made.isSymbolicLink() || !made.isDirectory()) throw new StarMapError("work-folder-not-owned");
+  return { run, pin: { dev: made.dev, ino: made.ino } };
 }
 
 /** Reads `prepare`'s JSON receipt; any doubt becomes a fixed reason, never Archify's or the project's text. */
@@ -147,18 +187,35 @@ async function apply(root: string, deps: RuntimeDeps): Promise<number> {
   const defaults = readPinned(deps, deps.path.join(deps.path.dirname(bin), DEFAULTS), 256 * 1024);
   const config = excludeConfig(defaults ? new TextDecoder().decode(defaults.bytes) : undefined);
   if (config === null) return fail("archify-defaults-unreadable");
-  let work: string, configFile: string;
-  try { work = workFolder(dir, deps); configFile = writeConfig(work, config, deps); } catch (error) { if (error instanceof StarMapError) return fail(error.message); throw error; }
+  let work: string, out: { run: string; pin: Pin }, configFile: string, workPin: Pin;
+  try {
+    work = workFolder(dir, deps);
+    const held = deps.fs.lstatSync(work);
+    workPin = { dev: held.dev, ino: held.ino };
+    out = runFolder(work, deps);
+    configFile = writeConfig(out.run, config, deps);
+  } catch (error) { if (error instanceof StarMapError) return fail(error.message); throw error; }
+  try { return await build(); } finally {
+    // This run's folder goes once its page is copied (or the run failed); only while it is still the plain folder it made.
+    if (samePlainDir(out.run, out.pin, deps)) { try { deps.fs.rmSync(out.run, { recursive: true, force: true }); } catch { /* next run removes it */ } }
+  }
+
+  async function build(): Promise<number> {
+  if (!samePlainDir(work, workPin, deps)) return fail("work-folder-changed");
   let run;
   try {
-    run = await deps.child.run(deps.proc.execPath, prepareArgs(bin, root, work, configFile), {
-      cwd: work, env: starMapEnv(deps.proc.env, deps.proc.platform), timeoutMs: TIMEOUT_MS, maxBufferBytes: OUTPUT_BYTES,
+    run = await deps.child.run(deps.proc.execPath, prepareArgs(bin, root, out.run, configFile), {
+      cwd: out.run, env: starMapEnv(deps.proc.env, deps.proc.platform), timeoutMs: TIMEOUT_MS, maxBufferBytes: OUTPUT_BYTES,
     });
   } catch { return fail("not-started"); }
   const receipt = readReceipt(run);
   if (!receipt.ok) return fail(receipt.reason);
   try { recheckDirectory(dir, deps); } catch { return fail("report-directory-changed"); }
-  const page = readPinned(deps, deps.path.join(work, "analysis", "repo.analysis.html"), PAGE_BYTES);
+  const analysis = deps.path.join(out.run, "analysis");
+  if (!samePlainDir(work, workPin, deps) || !samePlainDir(out.run, out.pin, deps)) return fail("work-folder-changed");
+  if (!deps.fs.existsSync(analysis) && !isLink(analysis, deps)) return fail("page-missing");
+  if (!samePlainDir(analysis, undefined, deps)) return fail("work-folder-changed");
+  const page = readPinned(deps, deps.path.join(analysis, "repo.analysis.html"), PAGE_BYTES);
   if (!page) return fail("page-missing");
   try {
     writeOwned(dir, STAR_MAP_PAGE, new TextDecoder().decode(page.bytes), deps, { maxBytes: PAGE_BYTES });
@@ -170,6 +227,7 @@ async function apply(root: string, deps: RuntimeDeps): Promise<number> {
   const counts = [receipt.filesAnalyzed === undefined ? null : `${receipt.filesAnalyzed} files analyzed`, receipt.findings === undefined ? null : `${receipt.findings} findings`, receipt.language ? `language ${receipt.language}` : null].filter(Boolean).join(", ");
   deps.io.stdout.write(`state-star-map: wrote ${REPORT_DIRECTORY}/${STAR_MAP_PAGE}${counts ? ` (${counts})` : ""}. It holds source excerpts and local paths: keep it local.\n`);
   return 0;
+  }
 }
 
 export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
@@ -181,7 +239,7 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
   }
   const base = root ?? deps.proc.cwd();
   if (applyRun) return apply(base, deps);
-  deps.io.stdout.write(`state-star-map: preview only. --apply runs Archify Code Analysis on this project (no project code, no network) and writes ${REPORT_DIRECTORY}/${STAR_MAP_PAGE}:\n  node ${ARCHIFY_BIN} code-analysis prepare . --out ${REPORT_DIRECTORY}/${WORK_DIRECTORY} --locale en --config ${REPORT_DIRECTORY}/${WORK_DIRECTORY}/${CONFIG_FILE}\n`);
+  deps.io.stdout.write(`state-star-map: preview only. --apply runs Archify Code Analysis on this project (no project code, no network) and writes ${REPORT_DIRECTORY}/${STAR_MAP_PAGE}:\n  node ${ARCHIFY_BIN} code-analysis prepare . --out ${REPORT_DIRECTORY}/${WORK_DIRECTORY}/run-XXXXXX --locale en --config <that folder>/${CONFIG_FILE}\n`);
   return 0;
 }
 

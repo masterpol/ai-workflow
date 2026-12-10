@@ -266,3 +266,7 @@ All three scopes run on the coordinator, one after another (Orca is `ready`; no 
   `analysis-config.json` into its marked work folder: Archify's bundled default excludes, read from the pinned package because a config
   array replaces the default one, plus the workflow's own folders. The project still cannot supply a config, and nothing but `exclude`
   is set, so `duplicates`/jscpd stays off. Result: 95 files in 3.7 s (clean clone) and 7.8 s (this checkout).
+- 2026-12-10 audit (Track B): the B1 exit criterion "a user's own page is refused (`report-not-owned`)" is met as the recorded reason `page-not-owned` (the shared writer's `report-not-owned` message is mapped to a fixed reason; Archify-style text is never recorded).
+- 2026-12-10 audit (Track B): Archify now writes only into a fresh `mkdtemp` run folder inside the marked work folder, pinned and
+  re-checked around the spawn, because the security review showed a shipped work folder with a copied marker and an `analysis`
+  symlink could steer Archify's writes outside it. The plan's single fixed work folder as `--out` is replaced by this.
