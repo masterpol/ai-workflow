@@ -1014,3 +1014,7 @@ recovered under another.
   Check Archify's inline rules before changing the mapping (N3).
 - Pitch 11 Track B should write through `archify-draft.mts` instead of a second writer, and pitch 12 B2 keeps `metrics-lock`
   for workflow-usage (cross-pitch N10).
+
+## From the 13-archify-local-reports Track B audit (2026-12-10)
+
+- An apply-level test of flow-report's "report exceeds 4 MiB; nothing published" path (`renderFormats` returning null is tested; `applyReport` line 199 is not).
