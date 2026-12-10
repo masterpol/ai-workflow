@@ -293,3 +293,7 @@ the reports stopped rendering HTML themselves: [[local-reports-render-through-ar
 - Audits: one cycle per track, 0 must-fix after verification, canaries caught. Track B also fixed glued secret keys slipping
   redaction: [[a-word-boundary-secret-pattern-misses-a-glued-key]].
 - Limits: open followups are draft-builder guard tests, a temp-file sweep and an apply-level test of flow-report's 4 MiB refusal.
+
+## fix-orca-ledger-update-busy — shipped 2026-12-10
+
+A post-launch Orca ledger update in `dispatchScope` now retries a busy mutation lock every 25 ms for up to 3 s, then reports `blocked / ledger-update-failed` as before. Before, one busy answer marked a running worker as unrecorded; it surfaced as a full-suite flake on the pitch 11 Track B verify. Released as 2.78.1, with a fake-clock regression test. Lesson: [[a-lock-that-answers-busy-at-once-turns-contention-into-failure]].
