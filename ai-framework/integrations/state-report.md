@@ -95,9 +95,14 @@ not the Overview, is the entry. Workflow and architecture pages get a Back contr
 `.project/reports/state-star-map.html`. It is opt-in per run: it takes seconds to minutes, and its work folder
 `.project/reports/.state-star-map/` holds about 30 MB. The spike that cleared it is `.project/analysis/2026-12-star-map-spike.md`.
 
-- **What runs.** Only `code-analysis prepare <root> --out .project/reports/.state-star-map --locale en`. There is no `--ir`, `--pr`
-  or `--config`, so Archify reads its own defaults, runs no project code, and makes no network call. It spawns only read-only `git`
-  (and `go mod edit -json` on a temp copy of `go.mod` for Go projects).
+- **What runs.** Only `code-analysis prepare <root> --out .project/reports/.state-star-map --locale en --config <work>/analysis-config.json`.
+  There is no `--ir` or `--pr`, and the project cannot supply a config. The script writes that config itself: Archify's bundled default
+  excludes plus the workflow's own folders (installed skill packages, reports, compaction archives, eval runs, metrics, nested
+  `.claude/worktrees`, `graphify-out`). Without it, Archify maps installed skills and eval copies as project source, and a large
+  checkout runs out of memory. Archify runs no project code and makes no network call. It spawns only read-only `git` (and
+  `go mod edit -json` on a temp copy of `go.mod` for Go projects).
+- **Large trees.** Archify still lists every file and reads every `.json` for import resolution, whatever the excludes say. A project
+  with very large generated JSON can exceed the 4 GB heap; the run then records `analysis/prepare-failed` and the map says so.
 - **Environment.** The child sees only `HOME`, `PATH` (plus `SystemRoot`, `TEMP`, `TMP`, `USERPROFILE` on Windows),
   `ARCHIFY_UPDATE_CHECK_DISABLED=1` and a 4 GB heap. Never the caller's tokens, `GIT_*` or `ARCHIFY_GO`. The run has a 180-second limit.
 - **Ownership.** Archify writes only inside the work folder, which the script creates with a marker and refuses when it is a link or

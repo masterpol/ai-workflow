@@ -8,8 +8,10 @@ import type { ReportDir } from "./archify-draft.mts";
  * the page it renders to `.project/reports/state-star-map.html`, beside the other /state pages, so the report map can link it.
  *
  * The spike (`.project/analysis/2026-12-star-map-spike.md`) showed `prepare` runs no project code and uses no network when it
- * gets no `--ir`, `--pr` or `--config`. Those conditions are fixed here, not left to a playbook:
- * - the arguments are a fixed list;
+ * gets no `--ir`, `--pr` or project config. Those conditions are fixed here, not left to a playbook:
+ * - the arguments are a fixed list; the only `--config` is this script's own exclude list (Archify's bundled default excludes
+ *   plus the workflow's own folders), written inside the marked work folder, so installed skill packages, reports, archives and
+ *   nested worktrees are not mapped as project source;
  * - the child gets an allow-listed environment, never the caller's tokens, `GIT_*` or `ARCHIFY_GO`;
  * - Archify works only inside a folder this script created and marked (`.project/reports/.state-star-map/`).
  * A failed run records a short, allow-listed reason in `state-star-map.json` and keeps any earlier page.
@@ -25,6 +27,14 @@ export const HEAP = "--max-old-space-size=4096";
 const OUTPUT_BYTES = 16 * 1024 * 1024;
 export const PAGE_BYTES = 32 * 1024 * 1024;
 const CODE = /^[a-z0-9][a-z0-9/-]{0,79}$/;
+export const CONFIG_FILE = "analysis-config.json";
+/** Archify's bundled defaults, relative to its `bin/archify.mjs`; read to keep its own excludes, since a config array replaces them. */
+const DEFAULTS = "../modules/code-analysis/config/defaults.json";
+/** Folders the workflow keeps that are not the project's source. */
+export const WORKFLOW_EXCLUDES = Object.freeze([
+  "**/.project/skills/packages/**", "**/.project/reports/**", "**/.project/compaction/**", "**/.project/tools/**",
+  "**/.project/evals/runs/**", "**/.project/metrics/**", "**/.claude/worktrees/**", "**/graphify-out/**",
+]);
 const USAGE = "Usage: state-star-map.mts [--root <dir>] [--apply]\n";
 
 export interface StarMapResult {
@@ -52,9 +62,28 @@ export function starMapEnv(env: Record<string, string | undefined>, platform: st
   return { ...out, ARCHIFY_UPDATE_CHECK_DISABLED: "1", NODE_OPTIONS: HEAP };
 }
 
-/** The fixed `prepare` command line. Never `serve`, `start`, `--pr`, `--ir` or `--config`. */
-export function prepareArgs(bin: string, root: string, work: string): string[] {
-  return [bin, "code-analysis", "prepare", root, "--out", work, "--locale", "en"];
+/** The fixed `prepare` command line. Never `serve`, `start`, `--pr` or `--ir`; `--config` is only this script's own file. */
+export function prepareArgs(bin: string, root: string, work: string, config: string): string[] {
+  return [bin, "code-analysis", "prepare", root, "--out", work, "--locale", "en", "--config", config];
+}
+
+/** Archify's default excludes plus the workflow's folders, as the whole config; null when the defaults cannot be read as a list of globs. */
+export function excludeConfig(defaultsText: string | undefined): string | null {
+  let parsed: unknown;
+  try { parsed = defaultsText === undefined ? undefined : JSON.parse(defaultsText); } catch { return null; }
+  const list = parsed && typeof parsed === "object" ? (parsed as { exclude?: unknown }).exclude : undefined;
+  if (!Array.isArray(list) || list.length > 200 || !list.every(item => typeof item === "string" && item.length > 0 && item.length <= 200)) return null;
+  return `${JSON.stringify({ exclude: [...new Set([...list as string[], ...WORKFLOW_EXCLUDES])] }, null, 2)}\n`;
+}
+
+/** Writes the config fresh inside the marked work folder (an old copy is removed first, then created exclusively). */
+function writeConfig(work: string, text: string, deps: RuntimeDeps): string {
+  const file = deps.path.join(work, CONFIG_FILE);
+  try { deps.fs.unlinkSync(file); } catch (error) { if ((error as { code?: string }).code !== "ENOENT") throw new StarMapError("config-not-written"); }
+  let fd: number;
+  try { fd = deps.fs.openSync(file, "wx"); } catch { throw new StarMapError("config-not-written"); }
+  try { deps.fs.writeSync(fd, text); } finally { deps.fs.closeSync(fd); }
+  return file;
 }
 
 /** Creates the work folder with its marker, or accepts one that carries this script's marker; refuses anything else. */
@@ -114,12 +143,15 @@ async function apply(root: string, deps: RuntimeDeps): Promise<number> {
     return say(`not built: ${reason}; recorded in ${REPORT_DIRECTORY}/${STAR_MAP_RESULT}, and an earlier page, if any, is kept`);
   };
   if (!archifyInstalled(root, deps)) return fail("archify-not-installed");
-  let work: string;
-  try { work = workFolder(dir, deps); } catch (error) { if (error instanceof StarMapError) return fail(error.message); throw error; }
   const bin = deps.path.join(root, ARCHIFY_BIN);
+  const defaults = readPinned(deps, deps.path.join(deps.path.dirname(bin), DEFAULTS), 256 * 1024);
+  const config = excludeConfig(defaults ? new TextDecoder().decode(defaults.bytes) : undefined);
+  if (config === null) return fail("archify-defaults-unreadable");
+  let work: string, configFile: string;
+  try { work = workFolder(dir, deps); configFile = writeConfig(work, config, deps); } catch (error) { if (error instanceof StarMapError) return fail(error.message); throw error; }
   let run;
   try {
-    run = await deps.child.run(deps.proc.execPath, prepareArgs(bin, root, work), {
+    run = await deps.child.run(deps.proc.execPath, prepareArgs(bin, root, work, configFile), {
       cwd: work, env: starMapEnv(deps.proc.env, deps.proc.platform), timeoutMs: TIMEOUT_MS, maxBufferBytes: OUTPUT_BYTES,
     });
   } catch { return fail("not-started"); }
@@ -149,7 +181,7 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
   }
   const base = root ?? deps.proc.cwd();
   if (applyRun) return apply(base, deps);
-  deps.io.stdout.write(`state-star-map: preview only. --apply runs Archify Code Analysis on this project (no project code, no network) and writes ${REPORT_DIRECTORY}/${STAR_MAP_PAGE}:\n  node ${ARCHIFY_BIN} code-analysis prepare . --out ${REPORT_DIRECTORY}/${WORK_DIRECTORY} --locale en\n`);
+  deps.io.stdout.write(`state-star-map: preview only. --apply runs Archify Code Analysis on this project (no project code, no network) and writes ${REPORT_DIRECTORY}/${STAR_MAP_PAGE}:\n  node ${ARCHIFY_BIN} code-analysis prepare . --out ${REPORT_DIRECTORY}/${WORK_DIRECTORY} --locale en --config ${REPORT_DIRECTORY}/${WORK_DIRECTORY}/${CONFIG_FILE}\n`);
   return 0;
 }
 

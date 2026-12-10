@@ -260,3 +260,9 @@ picks"). Spike S0 passed: `.project/analysis/2026-12-star-map-spike.md`. `T` = `
 ## Dispatch plan
 
 All three scopes run on the coordinator, one after another (Orca is `ready`; no silent fallback to ordinary subagents).
+- 2026-12-10 B3 (Track B): the spike's "never `--config`" became "only the script's own config". In a clean clone a run with no config
+  analyzed 337 files, because Archify does not honour `.gitignore` and mapped the installed Archify package itself. On this checkout it
+  ran out of memory even at 8 GB, because the TypeScript adapter captured about 10k eval-run `.ts` copies. The script now writes
+  `analysis-config.json` into its marked work folder: Archify's bundled default excludes, read from the pinned package because a config
+  array replaces the default one, plus the workflow's own folders. The project still cannot supply a config, and nothing but `exclude`
+  is set, so `duplicates`/jscpd stays off. Result: 95 files in 3.7 s (clean clone) and 7.8 s (this checkout).

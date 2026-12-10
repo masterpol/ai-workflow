@@ -19,9 +19,9 @@
 | Scope | Position | Last moved | Notes |
 |-------|----------|------------|-------|
 | S0 (spike) | done | 2026-12-10 | `.project/analysis/2026-12-star-map-spike.md` |
-| B1 | uphill 0% | 2026-12-10 | |
-| B2 | uphill 0% | 2026-12-10 | |
-| B3 | uphill 0% | 2026-12-10 | |
+| B1 | done | 2026-12-10 | c9cabf1; 11 tests |
+| B2 | done | 2026-12-10 | 41a9ad2; facts-pages+gather 60/60 incl. real map validate |
+| B3 | done | 2026-12-10 | live: clean clone 95 files 3.7 s, map validates; this checkout 7.8 s |
 
 ## Hill positions reference
 

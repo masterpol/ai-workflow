@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { TestContext } from "node:test";
-import { HEAP, MARKER_TEXT, OWNER_MARKER, PAGE_BYTES, STAR_MAP_PAGE, STAR_MAP_RESULT, TIMEOUT_MS, WORK_DIRECTORY, main, prepareArgs, readReceipt, starMapEnv } from "./state-star-map.mts";
+import { CONFIG_FILE, HEAP, MARKER_TEXT, OWNER_MARKER, WORKFLOW_EXCLUDES, excludeConfig, PAGE_BYTES, STAR_MAP_PAGE, STAR_MAP_RESULT, TIMEOUT_MS, WORK_DIRECTORY, main, prepareArgs, readReceipt, starMapEnv } from "./state-star-map.mts";
 import { ARCHIFY_BIN } from "./archify-draft.mts";
 import { captureIo, createTestDeps, tempFixture } from "./runtime/test-helpers.mts";
 import type { RunResult, RuntimeDeps, SpawnOptions } from "./runtime/types.mts";
 
 const REPORTS = ".project/reports";
+const DEFAULTS_PATH = ".project/skills/packages/tt-a1i/archify/archify/modules/code-analysis/config/defaults.json";
+const DEFAULTS_JSON = JSON.stringify({ schema_version: 1, include: ["**/*.ts"], exclude: ["**/node_modules/**", "**/dist/**"] });
 const PAGE_HTML = "<!doctype html><html><body>star map</body></html>\n";
 const OK_RECEIPT = JSON.stringify({ schemaVersion: 1, status: "ok", command: "prepare", summary: { counts: { findings: 240 }, coverage: { language: "ts", files: { analyzed: 96 } } } });
 const HOSTILE_ENV = { HOME: "/home/me", PATH: "/usr/bin:/bin", GH_TOKEN: "ghp_secret", GITHUB_TOKEN: "x", ARCHIFY_GO: "/tmp/evil-go", GIT_DIR: "/elsewhere", NODE_OPTIONS: "--require /tmp/evil.js", AWS_SECRET_ACCESS_KEY: "k" };
@@ -17,7 +19,7 @@ interface Harness { root: string; deps: RuntimeDeps; calls: Call[] }
 /** A project with Archify "installed" (a stub bin) and a fake `child.run` that plays Archify's part when `behave` says so. */
 function harness(t: TestContext, files: Record<string, string> = {}, behave: (call: Call) => RunResult | Promise<RunResult> = succeed): Harness {
   const base = createTestDeps(HOSTILE_ENV);
-  const root = tempFixture(base, { [ARCHIFY_BIN]: "// stub\n", "src/index.ts": "export const a = 1;\n", ...files });
+  const root = tempFixture(base, { [ARCHIFY_BIN]: "// stub\n", [DEFAULTS_PATH]: DEFAULTS_JSON, "src/index.ts": "export const a = 1;\n", ...files });
   t.after(() => base.fs.rmSync(root, { recursive: true, force: true }));
   const calls: Call[] = [];
   const deps: RuntimeDeps = {
@@ -49,9 +51,12 @@ test("the child runs the fixed prepare command with only the allow-listed enviro
   assert.equal(h.calls.length, 1);
   const [call] = h.calls, work = h.deps.path.join(h.deps.fs.realpathSync(h.root), REPORTS, WORK_DIRECTORY);
   assert.equal(call.command, h.deps.proc.execPath);
-  assert.deepEqual(call.args, [h.deps.path.join(h.root, ARCHIFY_BIN), "code-analysis", "prepare", h.root, "--out", work, "--locale", "en"]);
-  assert.deepEqual(call.args, prepareArgs(h.deps.path.join(h.root, ARCHIFY_BIN), h.root, work));
-  for (const forbidden of ["serve", "start", "--pr", "--ir", "--config", "--repository"]) assert.equal(call.args.includes(forbidden), false, forbidden);
+  const config = h.deps.path.join(work, CONFIG_FILE);
+  assert.deepEqual(call.args, [h.deps.path.join(h.root, ARCHIFY_BIN), "code-analysis", "prepare", h.root, "--out", work, "--locale", "en", "--config", config]);
+  assert.deepEqual(call.args, prepareArgs(h.deps.path.join(h.root, ARCHIFY_BIN), h.root, work, config));
+  for (const forbidden of ["serve", "start", "--pr", "--ir", "--repository"]) assert.equal(call.args.includes(forbidden), false, forbidden);
+  // The only config is this script's own: Archify's default excludes kept, the workflow's folders added, nothing else.
+  assert.deepEqual(JSON.parse(h.deps.fs.readFileSync(config, "utf8")), { exclude: ["**/node_modules/**", "**/dist/**", ...WORKFLOW_EXCLUDES] });
   assert.deepEqual(call.options.env, { HOME: "/home/me", PATH: "/usr/bin:/bin", ARCHIFY_UPDATE_CHECK_DISABLED: "1", NODE_OPTIONS: HEAP });
   assert.deepEqual([call.options.cwd, call.options.timeoutMs], [work, TIMEOUT_MS]);
 });
@@ -157,6 +162,26 @@ test("the receipt reader keeps only allow-listed codes, whole counts and short l
   assert.deepEqual(readReceipt({ status: 0, signal: null, stdout: JSON.stringify({ status: "ok", summary: { counts: { findings: -1 }, coverage: { language: "<b>", files: { analyzed: 1.5 } } } }) }), { ok: true, language: undefined, filesAnalyzed: undefined, findings: undefined });
   assert.deepEqual(readReceipt({ status: 2, signal: null, stdout: JSON.stringify({ status: "error", diagnostics: [{ code: "a".repeat(81) }] }) }), { ok: false, reason: "prepare-failed" });
   assert.deepEqual(readReceipt({ status: 2, signal: null, stdout: "[]" }), { ok: false, reason: "prepare-failed" });
+});
+
+test("the config keeps Archify's default excludes and adds the workflow's folders; unreadable defaults stop the run", async t => {
+  assert.equal(excludeConfig(undefined), null);
+  assert.equal(excludeConfig("not json"), null);
+  assert.equal(excludeConfig(JSON.stringify({ exclude: "x" })), null);
+  assert.equal(excludeConfig(JSON.stringify({ exclude: [1] })), null);
+  assert.deepEqual(JSON.parse(excludeConfig(JSON.stringify({ exclude: ["**/.claude/worktrees/**"] }))!), { exclude: [...new Set(["**/.claude/worktrees/**", ...WORKFLOW_EXCLUDES])] });
+  for (const required of ["**/.project/skills/packages/**", "**/.claude/worktrees/**", "**/.project/reports/**"]) assert.ok(WORKFLOW_EXCLUDES.includes(required), required);
+  const h = harness(t, { [DEFAULTS_PATH]: "{" });
+  assert.equal((await apply(h)).code, 1);
+  assert.equal(h.calls.length, 0);
+  assert.equal(result(h).reason, "archify-defaults-unreadable");
+  // A config left in the work folder (or planted there) is replaced, never reused.
+  const again = harness(t);
+  assert.equal((await apply(again)).code, 0);
+  const planted = again.deps.path.join(again.root, REPORTS, WORK_DIRECTORY, CONFIG_FILE);
+  again.deps.fs.writeFileSync(planted, JSON.stringify({ duplicates: { enabled: true, executable: "/tmp/evil" } }));
+  assert.equal((await apply(again)).code, 0);
+  assert.equal(again.deps.fs.readFileSync(planted, "utf8").includes("duplicates"), false);
 });
 
 test("preview runs nothing, and bad options exit 2", async t => {
