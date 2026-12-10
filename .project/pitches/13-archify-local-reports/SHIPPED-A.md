@@ -39,7 +39,9 @@ mkdir race) and 2 nits. Deferred 2: draft-builder guard tests and temp-file swee
 
 ## Verification
 
-`pre-ship-verify` exit 0 in a clean clone of the ship commit (see the run record for counts). Knowledge graph, process
+`pre-ship-verify` exit 0 in a clean clone of the ship commit db5d5c8: 3209 tests, 3195 pass, 0 fail, 14 skipped. A first
+run overlapped another verify and failed two timing tests in files this pitch does not touch (`token-consumption.test.mts`
+concurrent writers, `add-skill.test.mts` FIFO lock); the run alone passed. Knowledge graph, process
 relations, workflow-doctor and diff-sanity passed. The 14 skipped tests need Archify and ran in this checkout.
 
 ## Followups generated
