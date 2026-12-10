@@ -8,6 +8,7 @@
 | 06-workflow-v3-rollout | shaped; amended 2026-10-21 | shape | small-batch | 2026-10-21 |
 | 11-state-multi-page | Track A shipped (2.74.0); Tracks B, C need plans | ship → plan | big-batch (epic, tracks A/B/C) | 2026-12-09 |
 | 12-ccusage-token-tracking | Track A shipped (2.75.0); Track B not planned | shape (B1–B4) | epic (A, then B1–B4) | 2026-12-09 |
+| 13-archify-local-reports | shaped, critique done; awaiting bet | shape | epic (Track A, then B after 12 B3) | 2026-12-09 |
 
 Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 by impact and dependencies):
 - **00** package-less-ship-verification: shipped 2026-11-25 (v2.57.0); other numbers unchanged.
@@ -23,6 +24,7 @@ Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 
 - **10** mcp-aware-routing: shipped 2026-12-08 (v2.73.0); workers need a proof entry (S0 spike pending), so MCP scopes run on the coordinator or stop.
 - **11** state-multi-page: Track A shipped 2026-12-09 (v2.74.0): multi-page `/state` (report map, Overview, deployment, delivery, agent loop, incident runbook); Track B star map, Track C API request chain follow.
 - **12** ccusage-token-tracking: Track A shipped 2026-12-09 (v2.75.0): pinned ccusage (offline, telemetry off), session ledger, report joined to pitches and rendered by Archify; Track B retires the old collector after pitch 11 S1–S2.
+- **13** archify-local-reports: workflow-usage and flow-report pages rendered by Archify like `/state` and `tokens.html`; shared Archify draft module (also closes pitch 12 followup S9).
 - **Before 00, two small bug fixes with no pitch** (`_followups.md`): installed skill packages are committed and indexed (the largest size win); new installs inherit this repository's identity.
 
 ## Parked pitches
