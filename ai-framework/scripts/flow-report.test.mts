@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { TestContext } from "node:test";
 import { collectSources, main, parseArgs } from "./flow-report.mts";
+import { createHash } from "node:crypto";
+import { ArchifyDraftError } from "./archify-draft.mts";
 import type { FlowReport } from "./flow-join.mts";
 import { blankState } from "./workflow-metrics-state.mts";
 import { encodeData } from "./runtime/toon-data.mts";
@@ -461,6 +463,25 @@ test("a refused draft is reported beside a successful publish: exit 1, published
   assert.equal(failing.code, 1);
   assert.match(failing.err, /published flow-report\.json, flow-report\.md in \.project\/metrics .*, but the Archify draft was not written: /);
   assert.ok(read(broken, NAMES[0]).includes("generationId"));
+});
+
+test("a draft Archify delivered (its receipt vouches for it, no written record) is replaced", async t => {
+  const delivered = "DELIVERED DRAFT\n", hash = createHash("sha256").update(delivered).digest("hex");
+  const h = seeded(t, { ".project/reports/flow-report.explainer.json": delivered, ".project/reports/flow-report.delivery.json": JSON.stringify({ specification: { sha256: hash } }) });
+  const result = await apply(h);
+  assert.deepEqual([result.code, result.err], [0, ""]);
+  assert.equal(JSON.parse(h.deps.fs.readFileSync(draftPath(h))).meta.id, "flow-report");
+});
+
+test("a long, multi-line draft error is reported on one line and cut at 400 characters", async t => {
+  const h = seeded(t), long = `report-not-owned: first line\r\nsecond line\n${"x".repeat(900)}`;
+  const result = await apply(h, { lstatSync: ((p: string, ...r: unknown[]) => { if (String(p).endsWith(DRAFT)) throw new ArchifyDraftError(long); return (h.deps.fs.lstatSync as (...a: unknown[]) => unknown)(p, ...r); }) as RuntimeDeps["fs"]["lstatSync"] });
+  assert.equal(result.code, 1);
+  const line = result.err.trim();
+  assert.equal(line.split("\n").length, 1);
+  const detail = line.slice(line.indexOf("not written: ") + "not written: ".length);
+  assert.ok(detail.startsWith("report-not-owned: first line second line x"), detail.slice(0, 80));
+  assert.equal(detail.length, 400);
 });
 
 test("a refused metrics publication writes no draft", async t => {
