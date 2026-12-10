@@ -984,3 +984,16 @@ recovered under another.
   `/state` collectors list nothing from it; today only single linked files are tested (2026-12-09).
 - Pitch 11 audit N6: `fit`, `scalar` and `indentOf` are duplicated across `facts-pages.mts`, `facts-ci.mts` and `facts-deploy.mts`;
   share them at `/cooldown`. Also tune the audit scratch copy to include `ai-framework/rules/` so reviewers can walk their checklists.
+
+## From the 12-ccusage-token-tracking audit (2026-12-09)
+
+- Share the owned-write of report drafts between `token-usage-report.mts` (`writeOwned`, `readPinned`) and `facts-gather.mts`
+  (`writeReport`) instead of two copies; while doing it, write the `.written-sha256` marker before publishing the data so a crash
+  in between cannot leave a file the next run refuses as not owned (audit S9).
+- Session ledger rotation: two hooks crossing the 1 MiB cap together can both rename, and the second moves the fresh file over
+  `.1`, losing a generation; re-check the inode before the rename or take the metrics lock (audit S7).
+- Doctor check that `.project/reports/` stays Git-ignored, beside the new `.project/tools/` check (audit S8).
+- Claude sessions run in a worktree of this project count as other projects and leave every total (171 on the first live run);
+  match `git worktree list` roots when choosing "this project" (audit S3).
+- token-tool nits: read the arch through `deps` (`hostPlatformKey`), and have `run` use the realpath of the root like `report`
+  (audit N1, N2).

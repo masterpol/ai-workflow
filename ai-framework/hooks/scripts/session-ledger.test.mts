@@ -119,3 +119,24 @@ test("recordSessionActivity: phase start opens a span, finishes extend it, unkno
   const spans = readSessionLedger(h.root, h.deps).map(s => [s.sessionId, s.phase, s.scope, s.start, s.end]);
   assert.deepEqual(spans, [["sess-1", "build", "S4", T0, T1], ["sess-1", "audit", "(none)", T2, T2]]);
 });
+
+test("audit: a link swapped in between the check and the open, or a hard link, is never written or re-moded", { skip: process.platform === "win32" }, t => {
+  const h = fixture(t);
+  assert.equal(appendLedgerRow(row(), h.root, h.deps), true);
+  const victim = h.deps.path.join(h.root, "victim.txt");
+  h.deps.fs.writeFileSync(victim, "KEEP\n");
+  h.deps.fs.chmodSync(victim, 0o644);
+  // The open itself races: the ledger is replaced by a link after appendLedgerRow's lstat.
+  const racing = { ...h.deps, fs: { ...h.deps.fs, openSync: ((target: string, flags: string | number, mode?: number) => {
+    if (target === h.file) { h.deps.fs.unlinkSync(h.file); h.deps.fs.symlinkSync(victim, h.file); }
+    return h.deps.fs.openSync(target, flags, mode);
+  }) as typeof h.deps.fs.openSync } };
+  assert.equal(appendLedgerRow(row({ end: T1 }), h.root, racing), false);
+  assert.equal(h.deps.fs.readFileSync(victim), "KEEP\n");
+  assert.equal(h.deps.fs.statSync(victim).mode & 0o777, 0o644);
+  // A hard link to another file is refused too.
+  h.deps.fs.unlinkSync(h.file);
+  h.deps.fs.linkSync(victim, h.file);
+  assert.equal(appendLedgerRow(row({ end: T2 }), h.root, h.deps), false);
+  assert.equal(h.deps.fs.readFileSync(victim), "KEEP\n");
+});

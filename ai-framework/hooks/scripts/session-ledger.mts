@@ -99,9 +99,15 @@ export function appendLedgerRow(row: LedgerRow, root: string, deps: RuntimeDeps)
     const oldStat = lstatOrNull(old, deps);
     if (oldStat && (oldStat.isSymbolicLink() || !oldStat.isFile())) return false;
     // Rotate before the write that would cross the cap; rename replaces the old `.1` itself, never a link target.
-    if (stat && stat.size + line.length > LEDGER_MAX_BYTES) deps.fs.renameSync(file, old);
+    const rotate = stat !== null && stat.size + line.length > LEDGER_MAX_BYTES;
+    if (rotate) deps.fs.renameSync(file, old);
     const fd = deps.fs.openSync(file, "a", 0o600);
     try {
+      // The open follows a link swapped in after the lstat, so the opened file itself is checked before the mode
+      // change and the write: a regular file with one name, and the same file the lstat saw when it existed.
+      const opened = deps.fs.fstatSync(fd);
+      if (!opened.isFile() || opened.nlink !== 1) return false;
+      if (stat && !rotate && (opened.dev !== stat.dev || opened.ino !== stat.ino)) return false;
       deps.fs.fchmodSync(fd, 0o600);
       deps.fs.writeSync(fd, line);
     } finally { deps.fs.closeSync(fd); }

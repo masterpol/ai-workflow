@@ -16,7 +16,7 @@ import { readData } from "./runtime/data-file.mts";
 import { appendLedgerRow, type LedgerSpan } from "../hooks/scripts/session-ledger.mts";
 import {
   ARCHIFY_BIN, CHART_DATA, DATA_FILE, DELIVERY_RECEIPT, EXPLAINER_DRAFT, MARKDOWN_PREVIEW, REPORT_DIRECTORY,
-  buildExplainer, buildReport, formatTokens, reportCommand,
+  buildExplainer, buildMarkdown, buildReport, coverageGaps, formatTokens, reportCommand,
 } from "./token-usage-report.mts";
 import type { ReportIo, TokenReport } from "./token-usage-report.mts";
 
@@ -813,6 +813,13 @@ test("report join: exact (vendor, session id) only; several pitches are named to
   assert.equal(claudeSummary.sessions, 2);
   assert.equal(claudeSummary.otherProjects, 1);
   assert.equal(claudeSummary.attributed, 1);
+  // audit: other-project rows stay out of the tokens, cost, groups and models, not only the session count.
+  const local = claude.rows.filter((r) => r.project !== "other");
+  assert.ok(local.length < claude.rows.length);
+  assert.equal(claudeSummary.tokens, local.reduce((n, r) => n + (typeof r.tokens.total === "number" ? r.tokens.total : 0), 0));
+  assert.equal(report.groups.filter((g) => g.vendor === "claude").reduce((n, g) => n + g.sessions, 0), 2);
+  assert.equal(report.groups.filter((g) => g.vendor === "claude").reduce((n, g) => n + g.tokens, 0), claudeSummary.tokens);
+  assert.equal(report.models.filter((m) => m.vendor === "claude").reduce((n, m) => n + m.tokens, 0), claudeSummary.tokens);
   const groups = report.groups.map((g) => `${g.group}/${g.vendor}/${g.sessions}`);
   assert.ok(groups.includes("11-state-multi-page + 12-ccusage-token-tracking/claude/1"));
   assert.ok(groups.includes("(unattributed)/claude/1"));
@@ -921,4 +928,36 @@ test("the token explainer draft passes `archify validate` (skipped when Archify 
   const result = await base.child.run("node", [archifyBin, "validate", "explainer", path.join(ctx.root, REPORT_DIRECTORY, EXPLAINER_DRAFT), "--json"],
     { env: { ...process.env, ARCHIFY_UPDATE_CHECK_DISABLED: "1" }, encoding: "utf8" });
   assert.equal(result.status, 0, String(result.stdout).slice(0, 800));
+});
+
+test("audit: install refuses a destination it cannot inspect, not only a link", async (t) => {
+  const root = project(t);
+  const { deps } = spyDeps(root);
+  const denied: RuntimeDeps = { ...deps, fs: { ...deps.fs, lstatSync: ((target: string) => {
+    if (target.endsWith(".project")) throw Object.assign(new Error("denied"), { code: "EACCES" });
+    return deps.fs.lstatSync(target);
+  }) as typeof deps.fs.lstatSync } };
+  await refusesWith(installTool(root, denied, io(await packages())), "unsafe-destination");
+  assert.equal(fs.existsSync(path.join(root, ".project/tools")), false);
+});
+
+test("audit: the page names unreadable rows, other folders and a vendor whose ledger ids never matched", () => {
+  const claude = parseCcusage("claude", fixtureText("claude"), { projectRoot: "/synthetic/home/project-alpha" });
+  const opencode = parseCcusage("opencode", fixtureText("opencode"));
+  const meta = { generatedAt: "2026-12-09T12:00:00.000Z", ccusage: "20.1.3" };
+  const results = [{ vendor: "claude" as const, ...claude, dropped: 2 }, { vendor: "opencode" as const, ...opencode }];
+  // OpenCode ids in the ledger that ccusage never reports: attribution is broken, and the page must say so.
+  const broken = buildReport(results, [span("opencode", "ses_neverSeenByCcusage1", "12-ccusage-token-tracking")], meta);
+  const gaps = coverageGaps(broken).join("\n");
+  assert.match(gaps, /Claude: 2 row\(s\) were unreadable/);
+  assert.match(gaps, /Claude: 1 session\(s\) from other folders/);
+  assert.match(gaps, /OpenCode: the ledger names 1 session\(s\) but none matched/);
+  assert.match(gaps, /Claude: no ledger entry yet/);
+  assert.equal(broken.vendors.find((v) => v.vendor === "opencode")!.ledgerSessions, 1);
+  // With no ledger at all the message is "no entry yet", never "not working".
+  assert.match(coverageGaps(buildReport(results, [], meta)).join("\n"), /OpenCode: no ledger entry yet/);
+  // Both renderings carry the gaps and the per-vendor attribution count.
+  assert.match(buildMarkdown(broken), /OpenCode: the ledger names 1 session/);
+  assert.match(buildMarkdown(broken), /\| OpenCode \| [^|]+ \| \d+ \(0 tied to a pitch\) \|/);
+  assert.match(JSON.stringify(buildExplainer(broken).draft), /none matched a ccusage session id/);
 });

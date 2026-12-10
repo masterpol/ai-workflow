@@ -85,3 +85,8 @@ Track A total: ~15 files, ~1,800 LOC incl. tests. Over the big-batch LOC line (1
 - 2026-12-09 S5: the report lives in `ai-framework/scripts/token-usage-report.mts` (token-tool `report` loads it on demand, avoiding an import cycle); token-tool was already 823 lines. Its owned-write of drafts copies facts-gather's contract (receipt or `.written-sha256`, hard-link publish) instead of sharing it, so pitch 11's `facts-gather.mts` is untouched; dedupe is a follow-up.
 - 2026-12-09 S5: the explainer carries one bar chart (tokens by vendor) through Archify's `chart` block with a `tokens.chart.json` data file beside the draft, instead of a `xychart-beta` fence (the JSON draft has no fence). A session that the ledger names under several pitches is shown under all of them joined (`a + b`), never split by time.
 - 2026-12-09 S5: on the first live run the ledger had no rows (phases are captured from slash commands and Skill calls, which this build did not use), so every session shows `(unattributed)`; the page says attribution starts at the first ledger entry.
+- 2026-12-09 audit: Claude per-model breakdowns carry the four token parts but no `totalTokens`, so the per-model total is derived
+  as their sum only when all four are reported (it stays `Unreported` otherwise). Before this, every Claude model showed 0 tokens.
+- 2026-12-09 audit: the ledger append now checks the opened file (`fstat`: regular, one link, same dev/ino as the lstat) before
+  the mode change and the write, closing the S4 window. The page and Markdown list measured gaps per vendor (unreadable rows,
+  other folders, "no ledger entry yet" versus "ledger ids never matched") and each vendor row shows how many sessions are tied.

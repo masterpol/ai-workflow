@@ -323,7 +323,11 @@ function checkDestination(root: string, deps: RuntimeDeps): void {
     const target = path.join(root, part);
     let stat;
     try { stat = fs.lstatSync(target); }
-    catch { continue; }
+    catch (error) {
+      // Only a missing folder is created later; any other failure (EACCES, ELOOP) refuses the install.
+      if ((error as { code?: unknown }).code === "ENOENT") continue;
+      throw new TokenToolError("unsafe-destination");
+    }
     if (stat.isSymbolicLink() || !stat.isDirectory()) throw new TokenToolError("unsafe-destination");
   }
 }
@@ -655,6 +659,12 @@ function tokensOf(record: Record<string, unknown>, reasoning: boolean): UsageTok
     cacheCreation: count(record.cacheCreationTokens), cacheRead: count(record.cacheReadTokens), total: count(record.totalTokens),
   };
   if (reasoning) tokens.reasoning = count(record.reasoningOutputTokens);
+  // Claude's per-model breakdowns carry the four parts but no total (its session total is their sum, see the shape
+  // note). The total is derived only when every part was reported; otherwise it stays Unreported, never 0.
+  if (tokens.total === "Unreported" && record.totalTokens === undefined) {
+    const parts = [tokens.input, tokens.output, tokens.cacheCreation, tokens.cacheRead];
+    if (parts.every((part) => typeof part === "number")) tokens.total = (parts as number[]).reduce((n, part) => n + part, 0);
+  }
   return tokens;
 }
 

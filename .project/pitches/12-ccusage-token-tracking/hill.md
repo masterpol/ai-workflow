@@ -13,6 +13,8 @@
 | S5 | done | 2026-12-09 | token-tool 45/45 (incl. real archify validate), invariants 8/8, project-state 63/63; live report exit 0, Archify validate + deliver exit 0 (0 errors, 0 warnings), outputs git-ignored, no home path in the page; gate approved 2026-12-09 |
 | S6 | done | 2026-12-09 | docs grep exit 0; workflow-doctor exit 0 (READY WITH WARNINGS: pre-existing bundle-sync.test node:util); docs-links 0 broken; setup-validator 25 checks pass |
 
+**Audit cycle 1 (2026-12-09):** 0 must-fix after verification (3 canaries caught); 6 should-fix fixed with red-then-green tests, 5 deferred to `_followups.md`. Record: `audit.md` (record-check ok). Awaiting the audit gate.
+
 ## Hill positions reference
 
 - `uphill 0%` — not started

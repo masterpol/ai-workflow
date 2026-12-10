@@ -50,6 +50,8 @@ export interface VendorSummary extends Totals {
   otherProjects: number;
   dropped: number;
   attributed: number;
+  /** Distinct session ids the ledger holds for this vendor: tells "nothing captured yet" from "captured but no id matched". */
+  ledgerSessions: number;
 }
 export interface GroupSummary extends Totals { group: string; vendor: Vendor; sessions: number; from?: string; to?: string; window: string }
 export interface ModelSummary { vendor: Vendor; model: string; sessions: number; tokens: number; usd: number; unpriced: number; unreportedCost: number }
@@ -95,14 +97,19 @@ export function buildReport(
   const models = new Map<string, ModelSummary>();
   // Index the ledger once, so the join stays linear in rows + spans.
   const index = new Map<string, LedgerSpan[]>();
+  const ledgerIds = new Map<Vendor, Set<string>>();
   for (const span of spans) {
+    let ids = ledgerIds.get(span.vendor);
+    if (!ids) ledgerIds.set(span.vendor, ids = new Set());
+    ids.add(span.sessionId);
     const key = `${span.vendor}\u0000${span.sessionId}`;
     const list = index.get(key);
     if (list) list.push(span); else index.set(key, [span]);
   }
   for (const result of results) {
     const summary: VendorSummary = { vendor: result.vendor, status: result.error ? "failed" : "ok", scope: SCOPE_LABEL[result.vendor],
-      sessions: 0, otherProjects: 0, dropped: result.dropped ?? 0, attributed: 0, ...emptyTotals() };
+      sessions: 0, otherProjects: 0, dropped: result.dropped ?? 0, attributed: 0,
+      ledgerSessions: ledgerIds.get(result.vendor)?.size ?? 0, ...emptyTotals() };
     if (result.error) summary.error = result.error;
     for (const row of result.rows ?? []) {
       if (row.project === "other") { summary.otherProjects++; continue; }
@@ -164,6 +171,34 @@ function tokensText(t: { tokens: number; unreportedTokens?: number }): string {
   return t.unreportedTokens ? `${formatTokens(t.tokens)} + ${t.unreportedTokens} Unreported` : formatTokens(t.tokens);
 }
 const VENDOR_LABEL: Record<Vendor, string> = { claude: "Claude", codex: "Codex", opencode: "OpenCode" };
+
+/**
+ * What the totals leave out, measured per vendor: failed runs, rows dropped as unreadable, Claude sessions from other
+ * folders (worktrees included), and a capturing vendor with no session tied to a pitch, split into "no ledger entry yet"
+ * and "the ledger has ids but none matched ccusage's", so a broken id match is never silent.
+ */
+export function coverageGaps(report: TokenReport): string[] {
+  const gaps: string[] = [];
+  const failed = report.vendors.filter((v) => v.status === "failed");
+  if (failed.length) gaps.push(`Failed runs: ${failed.map((v) => VENDOR_LABEL[v.vendor]).join(", ")}. Their totals are missing, not zero.`);
+  gaps.push("Cursor: not tracked. It keeps no local token log, and reading its session token would break the credentials rule.");
+  gaps.push("Codex: no capture hook exists, so its sessions stay unattributed. Per-model cost is not reported.");
+  gaps.push("OpenCode: logs carry no timestamps, so its time window is not reported.");
+  for (const v of report.vendors) {
+    if (v.status !== "ok") continue;
+    const name = VENDOR_LABEL[v.vendor];
+    if (v.dropped) gaps.push(`${name}: ${v.dropped} row(s) were unreadable and are left out of every total.`);
+    if (v.vendor === "claude" && v.otherProjects) {
+      gaps.push(`Claude: ${v.otherProjects} session(s) from other folders, worktrees of this project included, are left out of every total.`);
+    }
+    if (v.vendor !== "codex" && v.sessions && !v.attributed) {
+      gaps.push(v.ledgerSessions
+        ? `${name}: the ledger names ${v.ledgerSessions} session(s) but none matched a ccusage session id, so attribution for ${name} is not working.`
+        : `${name}: no ledger entry yet, so no session is tied to a pitch.`);
+    }
+  }
+  return gaps;
+}
 const idOf = (prefix: string, index: number): string => `${prefix}-${index + 1}`;
 
 /** The Archify explainer draft (schema 1) and the chart data file it names. */
@@ -171,7 +206,6 @@ export function buildExplainer(report: TokenReport): { draft: unknown; chart: Ar
   const ok = report.vendors.filter((v) => v.status === "ok");
   const project = report.vendors.find((v) => v.vendor === "claude");
   const attributed = ok.reduce((n, v) => n + v.attributed, 0), sessions = ok.reduce((n, v) => n + v.sessions, 0);
-  const failed = report.vendors.filter((v) => v.status === "failed");
   const summary = project && project.status === "ok"
     ? `Claude used ${formatTokens(project.tokens)} tokens (${usd(project.usd)}) in this project; ${attributed} of ${sessions} sessions are tied to a pitch.`
     : `${attributed} of ${sessions} sessions are tied to a pitch.`;
@@ -190,7 +224,7 @@ export function buildExplainer(report: TokenReport): { draft: unknown; chart: Ar
   const vendorRows = report.vendors.map((v, i) => ({
     id: idOf("vendor", i), label: VENDOR_LABEL[v.vendor],
     cells: v.status === "ok"
-      ? [{ text: v.scope }, { text: `${v.sessions}` }, { text: tokensText(v) }, { text: costText(v) + (v.fallback ? `; ${v.fallback} priced with a fallback model` : "") }]
+      ? [{ text: v.scope }, { text: `${v.sessions} (${v.attributed} tied to a pitch)` }, { text: tokensText(v) }, { text: costText(v) + (v.fallback ? `; ${v.fallback} priced with a fallback model` : "") }]
       : [{ text: v.scope }, { text: "-" }, { text: "-" }, { text: `run failed: ${inert(v.error ?? "unknown")}`, assessment: "bad" as const }],
   }));
   vendorRows.push({ id: "vendor-cursor", label: "Cursor", cells: [{ text: "-" }, { text: "-" }, { text: "-" }, { text: report.cursor, assessment: "caution" as const }] });
@@ -200,13 +234,7 @@ export function buildExplainer(report: TokenReport): { draft: unknown; chart: Ar
       { text: m.vendor === "codex" ? "Unreported per model" : costText(m) }],
   }));
   const chart = ok.map((v) => ({ vendor: VENDOR_LABEL[v.vendor], tokens_millions: Math.round(v.tokens / 1e4) / 100 }));
-  const gaps = [
-    "Cursor: not tracked. It keeps no local token log, and reading its session token would break the credentials rule.",
-    "Codex: no capture hook exists, so its sessions stay unattributed. Per-model cost is not reported.",
-    "OpenCode: logs carry no timestamps, so its time window is not reported.",
-    "Claude sessions in other projects are left out of every total.",
-  ];
-  if (failed.length) gaps.unshift(`Failed runs: ${failed.map((v) => VENDOR_LABEL[v.vendor]).join(", ")}. Their totals are missing, not zero.`);
+  const gaps = coverageGaps(report);
   const panels: unknown[] = [
     { id: "by-pitch", title: "Which pitches used the tokens?", blocks: [
       groupRows.length
@@ -250,9 +278,11 @@ export function buildMarkdown(report: TokenReport): string {
   for (const g of report.groups.slice(0, TOP_GROUPS)) lines.push(`| ${inert(g.group)} | ${VENDOR_LABEL[g.vendor]} | ${g.sessions} | ${tokensText(g)} | ${costText(g)} | ${g.window} |`);
   lines.push("", "## By vendor", "", "| Vendor | Scope | Sessions | Tokens | Cost |", "| --- | --- | --- | --- | --- |");
   for (const v of report.vendors) lines.push(v.status === "ok"
-    ? `| ${VENDOR_LABEL[v.vendor]} | ${v.scope} | ${v.sessions} | ${tokensText(v)} | ${costText(v)} |`
+    ? `| ${VENDOR_LABEL[v.vendor]} | ${v.scope} | ${v.sessions} (${v.attributed} tied to a pitch) | ${tokensText(v)} | ${costText(v)} |`
     : `| ${VENDOR_LABEL[v.vendor]} | ${v.scope} | - | - | run failed: ${inert(v.error ?? "unknown")} |`);
-  lines.push(`| Cursor | - | - | - | ${report.cursor} |`, "");
+  lines.push(`| Cursor | - | - | - | ${report.cursor} |`, "", "## What these numbers leave out", "");
+  for (const gap of coverageGaps(report)) lines.push(`- ${gap}`);
+  lines.push("");
   return `${lines.join("\n")}\n`;
 }
 
