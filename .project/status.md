@@ -7,7 +7,6 @@
 |-------|------|-------|----------|--------------|
 | 06-workflow-v3-rollout | shaped; amended 2026-10-21 | shape | small-batch | 2026-10-21 |
 | 11-state-multi-page | Track A shipped (2.74.0); Tracks B, C need plans | ship → plan | big-batch (epic, tracks A/B/C) | 2026-12-09 |
-| 13-archify-local-reports | Track A shipped (2.76.0); Track B (flow-report) unblocked (12 B3 shipped) | ship → plan (B) | epic (Track A, then B after 12 B3) | 2026-12-10 |
 
 Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 by impact and dependencies):
 - **00** package-less-ship-verification: shipped 2026-11-25 (v2.57.0); other numbers unchanged.
@@ -23,7 +22,7 @@ Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 
 - **10** mcp-aware-routing: shipped 2026-12-08 (v2.73.0); workers need a proof entry (S0 spike pending), so MCP scopes run on the coordinator or stop.
 - **11** state-multi-page: Track A shipped 2026-12-09 (v2.74.0): multi-page `/state` (report map, Overview, deployment, delivery, agent loop, incident runbook); Track B star map, Track C API request chain follow.
 - **12** ccusage-token-tracking: complete. Track A 2026-12-09 (v2.75.0): pinned ccusage report by pitch and vendor. Track B 2026-12-10 (v2.77.0): old collector retired; flow-report reads `tokens.toon`.
-- **13** archify-local-reports: Track A shipped 2026-12-10 (v2.76.0): shared `archify-draft.mts` (closes pitch 12 followup S9), workflow-usage rendered by Archify; Track B (flow-report) after pitch 12 B3.
+- **13** archify-local-reports: complete 2026-12-10. Track A (v2.76.0) shared `archify-draft.mts` and workflow-usage on Archify; Track B (v2.78.0) flow-report on Archify.
 - **Before 00, two small bug fixes with no pitch** (`_followups.md`): installed skill packages are committed and indexed (the largest size win); new installs inherit this repository's identity.
 
 ## Parked pitches
@@ -32,11 +31,11 @@ Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 
 ## Recent ships (last 5)
 | Pitch | Shipped | Notes |
 |-------|---------|-------|
+| archify-local-reports (13), Track B (complete) | 2026-12-10 | v2.78.0. flow-report renders through Archify: `--format explainer`, draft written after the metrics lease through the shared owned write, generation id as a visible fact; old metrics HTML left as found; glued secret keys now redacted. See `pitches/13-archify-local-reports/SHIPPED-B.md` and `runs/2026-12-10-13-archify-local-reports-b.md` |
 | ccusage-token-tracking (12), Track B (complete) | 2026-12-10 | v2.77.0. Old token collector retired: hooks unwired, 4,152 lines deleted, OpenCode plugin now capture-only; flow-report reads `tokens.toon` (joined and unattributed rows whole, no phase split); sync prunes provable old hook lines and reports the rest. 1 audit cycle, 0 must-fix, 5 should-fix fixed. Compacted; see `done-work.md`, decision `ccusage-is-the-only-token-source-and-reports-by-pitch-and-vendor` and `runs/2026-12-10-12-ccusage-token-tracking-b.md` |
 | archify-local-reports (13), Track A | 2026-12-10 | v2.76.0. Shared `archify-draft.mts` owned write (pinned reports chain, marker before data, compare-and-swap marker) used by the token report, `/state` and workflow-usage; workflow-usage is now an Archify explainer with a daily chart (Markdown still written). 1 audit cycle, 0 must-fix, 5 should-fix fixed. See `pitches/13-archify-local-reports/SHIPPED-A.md` and `runs/2026-12-10-13-archify-local-reports-a.md` |
 | ccusage-token-tracking (12), Track A | 2026-12-09 | v2.75.0. Pinned ccusage 20.1.3 (sha512, offline, telemetry off, pinned config), session ledger of raw ids, report joined to pitches on exact ids and rendered by Archify (Git-ignored). 1 audit cycle, 0 must-fix. Compacted; see `done-work.md` and `runs/2026-12-09-12-ccusage-token-tracking-a.md` |
 | state-multi-page (11) track A | 2026-12-09 | v2.74.0. `/state --pages` writes a report map plus Overview, deployment ownership, delivery workflow, agent tool-call loop and incident runbook pages; per-page receipts and bundle-sync reset; line-based CI and deploy readers keep names only and count what they skip. 2 audit cycles, 3 must-fix fixed (cubic regex, copied URL, duplicate ids). See `pitches/11-state-multi-page/SHIPPED-A.md` and `runs/2026-12-09-11-state-multi-page-a.md` |
-| fix-mcp-data-gitignore | 2026-12-09 | v2.73.1. Doctor check `.gitignore (MCP data)`: installed projects must ignore `.project/mcp/access.json`, `managed.json`, `journal.json` (sync never edits `.gitignore`); negation-aware, linear, compared with `git check-ignore`. 1 audit cycle, fixes author-checked. Compacted; see `done-work.md`, issue `local-data-ignored-only-in-the-bundle-reaches-git-in-installed-projects` and `runs/2026-12-09-fix-mcp-data-gitignore.md` |
 
 ## Open rabbit holes across active pitches
 - Legacy source access, content and media totals, and school-site ownership.
@@ -49,5 +48,5 @@ Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 
 ## /cooldown reviewed 2026-10-21 (forced; 5 ships since; due now, no decision pre-approved; consolidation shipped)
 Forced report: `runs/cooldown-2026-10-21-forced.md` (promoted C5, C8 rules; closed C4, C9 as already codified; bundled C6, C7 as candidate pitches). Earlier: `runs/cooldown-2026-10-21.md`. Corrected the stale October 8 counter: nine completed pitches followed the preserved October 17 review. C4–C9 decided; C1–C3 and the October 17 candidates approved 2026-10-22 (C1 closed as already implemented; C2, C3 and the 10-17 bundles are candidate pitches; C6, C7 are pitch drafts). No promotions, archives, revivals or backlog bundles applied; individual approval required.
 
-## /cooldown due now (28 releases since the 2026-10-23 forced cooldown; the 08 study released no version)
+## /cooldown due now (29 releases since the 2026-10-23 forced cooldown; the 08 study released no version)
 Review first: "For /cooldown: sync and doctor on untrusted projects" in the backlog (sync, preview included, runs project code).
