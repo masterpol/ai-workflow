@@ -36,14 +36,26 @@ Codex, and Cursor** — install once, open with whichever tool you have.
   context/rule companions and canonical project records such as pitches, designs, and knowledge
   entries. Only generated outputs — project specifics, `.project/rules/*`, and
    `graphify-out/graph.json` + `index.md` — should be regenerated instead of hand-edited.
-- **Consumption is compact and local.** A post-agent collector keeps current and previous usage,
-  lifetime totals, and a small idempotency window in one JSON snapshot, plus regenerated Markdown
-  and HTML views. It never retains prompts, responses, or transcripts.
+- **Token usage by pitch and vendor, offline.** `node ai-framework/scripts/token-tool.mts install` fetches a pinned,
+  checksum-checked [ccusage](https://github.com/ryoppippi/ccusage) into the git-ignored `.project/tools/` (no npm, no install
+  scripts); `verify` re-hashes it offline; `report` runs it with `--offline` and telemetry off over your agents' local logs,
+  for usage numbers only (tokens, cost, model, session id, time; never prompts, responses or credentials). Sessions are
+  tied to a pitch only through the exact session id in the session ledger the capture hooks write, so attribution starts
+  at the first ledger entry and older usage shows as `(unattributed)` with its dates. Claude is filtered to this project;
+  Codex and OpenCode cover the machine; Cursor is not tracked (it keeps no local token log). The page,
+  `.project/reports/tokens.html`, is rendered by Archify and lists what the numbers leave out. The older post-agent
+  collector still runs until it is retired. See [Token Consumption](ai-framework/docs/token-consumption.md).
 - **A snapshot of where the project stands.** `/state` gathers facts (installed version, active pitches, knowledge
   counts, installed skills, deploy files, CI workflows, the workflow's agents and gates) from a fixed list of project files and
-  renders a multi-page report whose entry is `.project/reports/state.html`, a map of the pages (git-ignored) with the [Archify](https://github.com/tt-a1i/archify) skill, which you install per checkout. Every fact
-  carries a status (observed, proposed, stale, unavailable, unconfigured) and the file it came from. Without Archify it
-  stops after the facts and prints the install command. See [State report](ai-framework/integrations/state-report.md).
+  renders a multi-page report with the [Archify](https://github.com/tt-a1i/archify) skill, which you install per checkout.
+  The entry, `.project/reports/state.html`, is a report map that drills down to the Overview, Deployment ownership
+  (Compose, Fly.io, Vercel, Netlify, Render, App Engine, Procfile, Kubernetes, Helm, Dockerfile, CI environments),
+  Delivery workflow (GitHub Actions jobs and their `needs`), Agent tool-call loop (phase skills, dispatched agents,
+  permission counts, hook events) and Incident runbook (hotfix and bug-fix gates, runbook docs); a page with no evidence
+  stays on the map with its reason. `node ai-framework/scripts/facts-gather.mts --pages` writes the drafts, and every
+  output stays in the git-ignored `.project/reports/`. Every fact carries a status (observed, proposed, stale,
+  unavailable, unconfigured) and the file it came from; readers keep names and counts only. Without Archify it stops
+  after the facts and prints the install command. See [State report](ai-framework/integrations/state-report.md).
 - **History stays small.** After a pitch ships, `/pitch-compress` extracts what is worth keeping into the knowledge
   graph and `.project/done-work.md`, archives the pitch byte-for-byte outside `.project/pitches/`, and deletes the
   original only after you approve a specific preview. The archive can restore it.
@@ -233,4 +245,4 @@ the full decision table: [Orca vendors](ai-framework/integrations/orca-vendors.m
 | [Skills](ai-framework/integrations/skills.md) | `/add-skill`: install, update, enable, disable and remove external skills |
 | [MCP servers](ai-framework/integrations/mcp.md) | Server list, access check, sync, registry install, connect and `/manage-mcp` |
 | [Orca vendors](ai-framework/integrations/orca-vendors.md) | Multi-agent dispatch, role pools, ledger and MCP routing |
-| [State report](ai-framework/integrations/state-report.md) | `/state` facts contract, the pinned Archify install and what the report never reads |
+| [State report](ai-framework/integrations/state-report.md) | `/state` pages and report map, facts contract, the pinned Archify install and what the report never reads |
