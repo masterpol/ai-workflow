@@ -246,6 +246,14 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
     return false;
   }
 
+  // Passes when the file is absent or does not match; fails with `problem` when it still matches.
+  async function lacks(relativePath, expression, message, problem) {
+    let content;
+    try { content = await fsp.readFile(absolute(relativePath)); } catch { return; }
+    if (expression.test(content)) record("fail", relativePath, `${relativePath}: ${problem}`);
+    else record("pass", relativePath, message);
+  }
+
   async function matches(relativePath, expression, message) {
     if (!(await requireFile(relativePath))) return;
     try {
@@ -1311,7 +1319,7 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
     try { setupText = readProjectText(root, "SETUP.md", 1024 * 1024, deps); } catch { setupText = null; }
     const inPortableBundleRepo = isBundleSetup(setupText);
 
-    const coreFiles = ["AGENTS.md", "CLAUDE.md", "README.md", "ai-framework/workflow/overview.md", "ai-framework/integrations/harnesses.md", "ai-framework/rules/model-routing.md", "ai-framework/hooks/hooks.json", ".claude/settings.json", ".codex/hooks.json", ".opencode/plugins/token-consumption.ts", "ai-framework/integrations/skill-defaults.md"];
+    const coreFiles = ["AGENTS.md", "CLAUDE.md", "README.md", "ai-framework/workflow/overview.md", "ai-framework/integrations/harnesses.md", "ai-framework/rules/model-routing.md", "ai-framework/hooks/hooks.json", ".claude/settings.json", ".codex/hooks.json", ".opencode/plugins/workflow-capture.ts", "ai-framework/integrations/skill-defaults.md"];
     if (inPortableBundleRepo) coreFiles.push("SETUP.md");
     // bundle-sync.mts and skill-sync.mts were missing from this list (found while adding
     // skill-defaults.mts here) — every other script this doctor knows about gets a syntax check.
@@ -1319,7 +1327,7 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
     scripts.push("ai-framework/scripts/docs-links.mts", "ai-framework/scripts/docs-links.test.mts");
     scripts.push("ai-framework/hooks/scripts/workflow-capture.mts", "ai-framework/hooks/scripts/workflow-capture.test.mts");
     scripts.push("ai-framework/scripts/orca-policy.mts", "ai-framework/scripts/orca-preflight.mts");
-    scripts.push("ai-framework/scripts/runtime/entry.mts", "ai-framework/scripts/runtime/cli.mts", ".opencode/plugins/token-consumption.ts");
+    scripts.push("ai-framework/scripts/runtime/entry.mts", "ai-framework/scripts/runtime/cli.mts", ".opencode/plugins/workflow-capture.ts");
     // Kept-complete list gains the config validity library (config-validate role) and the migrator (b1: unconditional).
     scripts.push("ai-framework/scripts/runtime/config.mts", "ai-framework/scripts/config-migrate.mts");
     scripts.push("ai-framework/scripts/facts-gather.mts", "ai-framework/scripts/facts-gather.test.mts", "ai-framework/scripts/facts-project.mts", "ai-framework/scripts/facts-project.test.mts", "ai-framework/scripts/facts-sql.mts", "ai-framework/scripts/facts-sql.test.mts");
@@ -1379,10 +1387,9 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
       parseJson("ai-framework/hooks/hooks.json"),
       parseJson(".claude/settings.json"),
       parseJson(".codex/hooks.json"),
-      matches(".claude/settings.json", /token-consumption\.mts/, "wires post-agent consumption collector"),
-      matches(".claude/settings.json", /--event skill-use/, "wires skill-use counting"),
-      matches(".codex/hooks.json", /SubagentStop[\s\S]*token-consumption\.mts/, "wires post-agent consumption collector"),
-      matches(".opencode/plugins/token-consumption.ts", /recordEvent/, "wires post-agent consumption collector"),
+      matches(".opencode/plugins/workflow-capture.ts", /captureWorkflowEvent/, "wires workflow capture"),
+      ...[".claude/settings.json", "ai-framework/hooks/hooks.json", ".codex/hooks.json", ".opencode/opencode.json"].map((file) => lacks(file, /token-consumption\.(?:mts|ts|js)/,
+        "no retired token collector wiring", "still wires the retired token collector (token-consumption); remove those hook entries or run bundle-sync --apply")),
       checkSyntax(scripts),
       checkOpenCodeResolution(),
       checkSkillDefaults(),
