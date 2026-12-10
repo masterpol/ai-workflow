@@ -22,9 +22,12 @@ const SAME_FOLDER_HTML = /^[A-Za-z0-9][A-Za-z0-9._-]*\.html(?:\?[A-Za-z0-9._~/=&
 
 test("every page draft is on the writer's allow-list and every page is a same-folder HTML", () => {
   for (const entry of PAGES) {
-    assert.equal(PAGE_DRAFTS[entry.draft], entry.page, entry.draft);
     assert.match(entry.page, SAME_FOLDER_HTML);
+    // A linked page (rendered by another tool) has no draft: /state's writer must never be allowed to write it.
+    if (entry.draft === entry.page) assert.equal(PAGE_DRAFTS[entry.draft], undefined, entry.draft);
+    else assert.equal(PAGE_DRAFTS[entry.draft], entry.page, entry.draft);
   }
+  assert.deepEqual(PAGES.filter((entry) => entry.draft === entry.page).map((entry) => entry.key), ["starmap"]);
   assert.equal(PAGE_DRAFTS[MAP_DRAFT], "state.html");
   assert.throws(() => pageResult("nope" as never, { reason: "x" }), /unknown page/);
 });
@@ -54,7 +57,7 @@ test("--pages writes the Overview and the map, and the Overview equals the singl
     const lines = first.out.join("").trim().split("\n");
     assert.equal(lines[0], "wrote .project/reports/state-overview.explainer.json");
     assert.equal(lines.at(-1), "wrote .project/reports/state.architecture.json", "the map is written last");
-    assert.ok(lines.every((line) => /^(wrote|skipped) /.test(line)));
+    assert.ok(lines.every((line) => /^(wrote|skipped|linked) /.test(line)));
     const second = capture();
     assert.equal(main(["--root", two, "--explainer", "state-overview.explainer.json", "--now", "2026-12-09T00:00:00.000Z"], second.captured), 0);
     // Fixture folders differ only by name, which is the project label; compare with the label normalised.
@@ -81,11 +84,55 @@ const archify = join(import.meta.dirname, "../../.project/skills/packages/tt-a1i
 test("the map, with a hostile project label, passes real `archify validate` (skipped when Archify is not installed)", { skip: !existsSync(archify) }, () => {
   const root = project();
   try {
-    const results = PAGES.map((entry, index) => index % 2 ? pageResult(entry.key, { reason: api.clean("<b>no</b> [x](javascript:y)") }) : pageResult(entry.key, { spec: {} }));
+    const results = PAGES.map((entry, index) => entry.key === "starmap" ? pageResult(entry.key, { linked: true }) : index % 2 ? pageResult(entry.key, { reason: api.clean("<b>no</b> [x](javascript:y)") }) : pageResult(entry.key, { spec: {} }));
     api.writeReport(root, MAP_DRAFT, `${JSON.stringify(buildMap(results, api.clean("<script>x</script> `p`"), "2026-12-09T00:00:00.000Z"))}\n`);
     const result = spawnSync("node", [archify, "validate", "architecture", join(root, ".project/reports", MAP_DRAFT), "--json"], { encoding: "utf8", env: { ...process.env, ARCHIFY_UPDATE_CHECK_DISABLED: "1" } });
     assert.equal(result.status, 0, String(result.stdout).slice(0, 1500));
     assert.equal(JSON.parse(String(result.stdout)).ok, true);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+// --- Track B: the dependency star map is linked, never drafted -----------------------------------------------------------------
+const starMap = (root: string) => api.buildPages(root, api.gather(root, "simple"), "2026-12-09T00:00:00.000Z").find((item) => item.key === "starmap")!;
+const OK_RECORD = JSON.stringify({ schemaVersion: 1, status: "ok", generatedAt: "2026-12-10T00:00:00.000Z", language: "ts", filesAnalyzed: 3, findings: 1 });
+
+test("star map: linked only when its run is recorded ok and its page is a regular file; otherwise the reason is named", () => {
+  const cases: Array<[Record<string, string>, string | null]> = [
+    [{}, "Not prepared: run state-star-map.mts"],
+    [{ ".project/reports/state-star-map.json": OK_RECORD }, "Star map page missing"],
+    [{ ".project/reports/state-star-map.json": JSON.stringify({ status: "failed", reason: "extract/source-changed" }), ".project/reports/state-star-map.html": "<html></html>" }, "Not built: extract/source-changed"],
+    [{ ".project/reports/state-star-map.json": JSON.stringify({ status: "failed", reason: "<b>x</b> ghp_abcdefghijklmnopqrstuv" }) }, "Not built: failed"],
+    [{ ".project/reports/state-star-map.json": "not json" }, "Star map record unreadable"],
+    [{ ".project/reports/state-star-map.json": OK_RECORD, ".project/reports/state-star-map.html": "<html></html>" }, null],
+  ];
+  for (const [files, reason] of cases) {
+    const root = tempFixture(deps, { "VERSION": "9.9.9\n", ".project/status.md": STATUS_MD, ...files });
+    try {
+      const result = starMap(root);
+      if (reason === null) assert.deepEqual([result.status, result.spec, result.reason], ["built", undefined, undefined]);
+      else assert.deepEqual([result.status, result.reason], ["skipped", reason]);
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  }
+  // A page that is a link is not linked from the map.
+  const root = tempFixture(deps, { "VERSION": "9.9.9\n", ".project/status.md": STATUS_MD, ".project/reports/state-star-map.json": OK_RECORD, "outside.html": "<html></html>" });
+  try {
+    deps.fs.symlinkSync(join(root, "outside.html"), join(root, ".project/reports/state-star-map.html"));
+    assert.deepEqual([starMap(root).status, starMap(root).reason], ["skipped", "Star map page missing"]);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("--pages links a prepared star map from the map, writes no draft for it, and leaves its page untouched", () => {
+  const root = tempFixture(deps, { "VERSION": "9.9.9\n", ".project/status.md": STATUS_MD, ".project/reports/state-star-map.json": OK_RECORD, ".project/reports/state-star-map.html": "<html>STAR</html>" });
+  try {
+    const run = capture();
+    assert.equal(main(["--root", root, "--pages", "--now", "2026-12-10T00:00:00.000Z"], run.captured), 0, run.err.join(""));
+    const lines = run.out.join("").trim().split("\n");
+    assert.ok(lines.includes("linked .project/reports/state-star-map.html"), lines.join("\n"));
+    const map = JSON.parse(String(readFileSync(join(root, ".project/reports", MAP_DRAFT)))) as { components: { label: string; drilldowns?: { href: string; diagram_type?: string }[] }[] };
+    const node = map.components.find((component) => component.label === "Dependency star map")!;
+    assert.deepEqual(node.drilldowns, [{ href: "state-star-map.html", label: "Open Dependency star map" }]);
+    assert.equal(String(readFileSync(join(root, ".project/reports/state-star-map.html"))), "<html>STAR</html>");
+    assert.equal(existsSync(join(root, ".project/reports/state-star-map.html.written-sha256")), false, "/state never claims the star map page");
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 

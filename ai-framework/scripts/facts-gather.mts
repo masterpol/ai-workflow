@@ -9,7 +9,7 @@ import { ArchifyDraftError, WRITTEN_SUFFIX, reportDirectory, writeOwned } from "
 import { createNodeDeps } from "./runtime/node.mts";
 import type { RuntimeDeps } from "./runtime/types.mts";
 import { SECRET_PATTERNS, createProjectFacts } from "./facts-project.mts";
-import { MAP_DRAFT, PAGE_DRAFTS, PAGES, buildMap, createWorkflowPages, pageResult } from "./facts-pages.mts";
+import { MAP_DRAFT, PAGE_DRAFTS, PAGES, buildMap, createWorkflowPages, pageResult, starMapPage } from "./facts-pages.mts";
 export { PAGE_DRAFTS };
 import { loadManifest } from "./graphify-relations.mts";
 import { deliveryPage, readCi } from "./facts-ci.mts";
@@ -420,6 +420,7 @@ export function createFactsGather(deps: RuntimeDeps = createNodeDeps(), limits: 
       if (entry.key === "delivery") return pageResult("delivery", deliveryPage(ciFacts(), clean));
       if (entry.key === "agents") return pageResult("agents", workflowPages.agents(root));
       if (entry.key === "incident") return pageResult("incident", workflowPages.incident(root));
+      if (entry.key === "starmap") return pageResult("starmap", starMapPage(root, { read }));
       return pageResult(entry.key, notYet);
     });
   }
@@ -430,6 +431,7 @@ export function createFactsGather(deps: RuntimeDeps = createNodeDeps(), limits: 
     const lines: string[] = [];
     for (const result of results) {
       if (result.status === "built" && result.spec) lines.push(`wrote ${writeReport(root, result.draft, `${JSON.stringify(result.spec, null, 2)}\n`)}`);
+      else if (result.status === "built") lines.push(`linked ${REPORT_DIRECTORY}/${result.page}`);
       else lines.push(`skipped ${result.draft}: ${result.reason ?? "not built"}`);
     }
     const map = buildMap(results, clean(path.basename(root)), clean(stamp));

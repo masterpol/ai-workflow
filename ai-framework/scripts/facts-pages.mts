@@ -46,6 +46,8 @@ export const PAGES = Object.freeze([
   { key: "delivery", draft: "state-delivery.workflow.json", page: "state-delivery.html", title: "Delivery workflow", question: "How does a change reach production?" },
   { key: "agents", draft: "state-agents.workflow.json", page: "state-agents.html", title: "Agent tool-call loop", question: "How do agents act in this project?" },
   { key: "incident", draft: "state-incident.workflow.json", page: "state-incident.html", title: "Incident runbook", question: "What happens when something breaks?" },
+  // Not a draft: `state-star-map.mts` renders this page with Archify Code Analysis; the map only links it when it exists.
+  { key: "starmap", draft: "state-star-map.html", page: "state-star-map.html", title: "Dependency star map", question: "Which source files depend on which?" },
 ] as const);
 
 export type PageKey = (typeof PAGES)[number]["key"];
@@ -53,15 +55,36 @@ export const MAP_DRAFT = "state.architecture.json";
 export const MAP_PAGE = "state.html";
 
 const SKIPPED_TYPE = "external";
-const TYPES: Record<PageKey, string> = { overview: "frontend", deploy: "cloud", delivery: "backend", agents: "security", incident: "messagebus" };
+const TYPES: Record<PageKey, string> = { overview: "frontend", deploy: "cloud", delivery: "backend", agents: "security", incident: "messagebus", starmap: "database" };
 
-/** Builds a page result from a builder's answer, so every page carries the same name, file and title. */
-export function pageResult(key: PageKey, answer: { spec: Record<string, unknown> } | { reason: string }): PageResult {
+/**
+ * Builds a page result from a builder's answer, so every page carries the same name, file and title. `linked` is a page another
+ * tool already rendered (the star map): it is built, but has no draft for /state to write.
+ */
+export function pageResult(key: PageKey, answer: { spec: Record<string, unknown> } | { reason: string } | { linked: true }): PageResult {
   const entry = PAGES.find((item) => item.key === key);
   if (!entry) throw new Error(`unknown page ${key}`);
-  return "spec" in answer
-    ? { ...entry, status: "built", spec: answer.spec }
-    : { ...entry, status: "skipped", reason: answer.reason };
+  if ("spec" in answer) return { ...entry, status: "built", spec: answer.spec };
+  if ("linked" in answer) return { ...entry, status: "built" };
+  return { ...entry, status: "skipped", reason: answer.reason };
+}
+
+const STAR_MAP_RESULT = "state-star-map.json";
+const STAR_MAP_CODE = /^[a-z0-9][a-z0-9/-]{0,79}$/;
+
+/**
+ * The dependency star map: linked when `state-star-map.mts` recorded a successful run and its page is a regular file beside the
+ * other pages. A recorded failure shows its allow-listed reason; no record means the star map was not prepared. Never runs Archify.
+ */
+export function starMapPage(root: string, helpers: { read: Read }): { linked: true } | { reason: string } {
+  const page = helpers.read(root, ".project/reports/state-star-map.html", 64 * 1024 * 1024);
+  const recorded = helpers.read(root, `.project/reports/${STAR_MAP_RESULT}`, 4096);
+  if (recorded.missing) return { reason: "Not prepared: run state-star-map.mts" };
+  let result: { status?: unknown; reason?: unknown } = {};
+  try { result = recorded.text === undefined ? {} : JSON.parse(recorded.text); } catch { /* unreadable record */ }
+  if (result.status === "ok") return page.text !== undefined ? { linked: true } : { reason: "Star map page missing" };
+  if (result.status === "failed") return { reason: `Not built: ${typeof result.reason === "string" && STAR_MAP_CODE.test(result.reason) ? result.reason : "failed"}` };
+  return { reason: "Star map record unreadable" };
 }
 
 /** Archify names native child types in a drilldown; an explainer has no type there, so it is left out. */

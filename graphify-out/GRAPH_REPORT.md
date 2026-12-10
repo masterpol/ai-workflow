@@ -1,17 +1,17 @@
 # Graph Report - ai-workflow-portable  (2026-12-10)
 
 ## Corpus Check
-- 840 files · ~954,024 words
+- 840 files · ~954,706 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 31 file(s) not represented in the graph (top: .toml 18, (none) 9, .toon 4)
 
 ## Summary
-- 8997 nodes · 18213 edges · 469 communities (333 shown, 136 thin omitted)
+- 9000 nodes · 18219 edges · 448 communities (314 shown, 134 thin omitted)
 - Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 928 edges (avg confidence: 0.92)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `143e2d25`
+- Built from commit: `c9cabf1a`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -20,7 +20,7 @@
 - mcp.mts
 - index.md
 - Decision: workflow-tooling pitches share the same no-gos, and the installer's design answers stand
-- .project/knowledge/issues/orca-worker-list-concise-view-hides-the-worker-identity-fields.md
+- Issue: a worker's environment differs from the coordinator's, and the first live smoke tests failed for that reason
 - Followups
 - orca-dispatch.mts
 - flow-report.test.mts
@@ -28,7 +28,7 @@
 - pitch-archive.mts
 - main
 - workflow-metrics-report.mts
-- Issue: a subagent's audit report contained numbers and names the code and the test run contradicted
+- mcp-connect.mts
 - config-migrate.mts
 - mcp-registry.mts
 - Nielsen's 10 Usability Heuristics for Evaluation
@@ -46,24 +46,24 @@
 - _followups.md
 - Eval Harness Skill
 - Eval Harness Skill
-- Pattern: a read-only report over a project tree treats the tree as data, never as code
+- .project/knowledge/decisions/workflow-checks-treat-a-checked-project-as-data.md
 - validUsage
 - workspace-report.mts
 - Observability Rules
 - Performance Rules
-- Pattern: local eval data must be gitignored alongside the dataset specs
-- orca-assign.mts
+- mcp-json-entry.mts
+- workflow-doctor.mts
 - CI/CD & Deployment Rules
 - workflow-metrics-state.mts
-- orca-diff-admit.mts
+- orca-reconcile.test.mts
 - orca-contract.mts
-- orca-eval-grader.test.mts
+- graphify.test.mts
 - facts-sql.mts
-- Source-review supplement: unified-toon-config
+- loadConfig
 - /setup — Project Setup & Context Generation
 - session-ledger.mts
 - config.test.mts
-- Issue: a missing tracked file is not an undeleted deletion
+- Source-review supplement: fix-orca-dispatch-resume-gate
 - mcp-install.mts
 - mcp-sync.mts
 - archify-draft.test.mts
@@ -72,13 +72,13 @@
 - instruction-loading.test.mts
 - orca-evidence.mts
 - flow-join.mts
-- Issue: a worker's environment differs from the coordinator's, and the first live smoke tests failed for that reason
+- Entity: Orca Policy loader (`.project/orchestration.json`)
 - orca-eval-grader.mts
 - workflow-metrics-state.test.mts
 - bundle-sync.test.mts
 - Phase 3: Audit
 - Compaction record: orca-vendor-foundation
-- .project/knowledge/patterns/parse-untrusted-values-and-re-emit-them.md
+- Pattern: a read-only report over a project tree treats the tree as data, never as code
 - skill-defaults.test.mts
 - skill-source.mts
 - Knowledge Graph
@@ -87,29 +87,29 @@
 - Model Routing Strategy
 - orca-run.test.mts
 - graphify-relations.mts
-- review-bench.test.mts
+- legacy-upgrade.test.mts
 - facts-gather.mts
 - token-tool.test.mts
 - state-star-map.test.mts
 - /sync — Sync Tasks with Notion
 - Security Reviewer
-- .readdir
-- harnesses.md
-- .project/knowledge/issues/a-headless-cli-follows-pwd-not-the-process-cwd.md
+- fail
+- .project/knowledge/patterns/prove-a-guard-test-with-an-in-memory-mutant.md
+- Source-review supplement: test-execution-performance
 - facts-gather.test.mts
-- skill-vendors.mts
+- skill-vendors.test.mts
 - orca-dispatch.test.mts
 - AI Tool Use Constraints & Enforcement
 - semver-range.mts
 - createFactsGather
-- .project/knowledge/decisions/inode-anchoring-and-stable-inode-locks.md
-- orca-evidence.test.mts
+- .project/knowledge/issues/hardening-a-shared-reader-made-its-writer-destructive.md
+- skill-sync.mts
 - test-helpers.mts
 - skill-registry.mts
 - PitchCompressApi
 - setup-validator.mts
 - .claude/skills/ship-pitch/SKILL.md
-- Compaction record: bundle-sync-marker-fix
+- .project/knowledge/decisions/effective-sync-bases-and-bounded-font-discovery.md
 - workflow-doctor.test.mts
 - Audit cycle1 — P2d and P2c (separate from completed P1/P2a audit)
 - Source-review supplement: token-time-report
@@ -119,7 +119,7 @@
 - Rollback Plan: [Feature Name]
 - Design: [Feature Name]
 - upgrade.test.mts
-- .claude/agents/planner.md
+- Issue: the git-ignored `ai_workflow_env.json` (runner `bun`) makes a test that empties PATH fail on a developer machine
 - Refactor & Dead Code Cleaner
 - Steps
 - MCP servers: server list and access contract
@@ -128,21 +128,21 @@
 - Design: [Feature Name]
 - installed-upgrade.test.mts
 - mcp-vendors.mts
-- Optional Orca vendor policy
+- pitch-compress.test.mts
 - outcome-record.mts
 - orca-launch-gate.test.mts
 - Harness Integration Guide
-- evaluateLaunch
-- .project/knowledge/issues/hardening-a-shared-reader-made-its-writer-destructive.md
+- runDirect
+- Pattern: When aggregates can be undone, store where each record was counted, and never clamp
 - Wireframe: [Feature Name]
 - Wireframe: [Feature Name]
-- convertV2
+- Source-review supplement: orca-role-pools
 - project-state.mts
 - Wireframe: [Feature Name]
 - Wireframe: [Feature Name]
 - Compaction record: native-safety-feasibility
 - browser-runtime.test.mts
-- orca-reconcile.test.mts
+- Compaction record: orca-vendor-reconcile
 - orca-ledger.mts
 - Phase 4: Ship
 - mcp-json-entry.test.mts
@@ -153,11 +153,11 @@
 - /test-strategy — Smart Testing
 - AI Workflow
 - config-migrate.test.mts
-- orca-preflight.mts
-- .project/knowledge/decisions/kickoff-recovery-is-offered-only-for-missing-files-before-code-or-shaping.md
+- Phase 5: Cooldown
+- /impact — Impact Analysis
 - toon-data.mts
 - data-file.mts
-- Decision: how `/pitch-compress` decides a deletion is safe
+- add-skill.test.mts
 - connected-memory-consolidation
 - hooks
 - orca-policy.mts
@@ -170,7 +170,7 @@
 - Entity: Name
 - facts-project.test.mts
 - Compaction record: independent-rereview-catch-up
-- project-state.test.mts
+- pitch-archive.test.mts
 - /setup — Project Setup & Context Generation
 - /test-strategy — Smart Testing
 - migrate.mts
@@ -182,13 +182,13 @@
 - orca-apply.mts
 - Issue: Title
 - Pattern: Title
-- Shipped: 11-state-multi-page, Track A
+- Hill chart: 11-state-multi-page (Track A)
 - .claude/agents/cross-pitch-conflict-checker.md
 - legacy-upgrades/portable-skill-installation.md
 - createNodeDeps
 - .cursor/agents/code-reviewer.md
 - Phase 2: Build
-- skill-sync.mts
+- add-skill.mts
 - Issue: Title
 - Pattern: Title
 - orca-launch-gate.mts
@@ -202,15 +202,15 @@
 - .claude/agents/architect.md
 - /search — Search Project Knowledge
 - Compaction record: workflow-usage-metrics
-- .project/knowledge/patterns/prove-a-guard-test-with-an-in-memory-mutant.md
+- Pattern: a source scanner fails closed on whatever it cannot read
 - facts-sql.test.mts
 - Audit reviews: connected-memory-consolidation
 - Security Reviewer
 - Source-review supplement: state-deep-evidence
 - reconcile
-- Build Error Resolver
+- .claude/agents/build-error-resolver.md
 - AGENTS.md
-- Rule: every canonical-file edit ships its Cursor byte-copy regen in the same commit
+- workflow-metrics-report.test.mts
 - legacy-upgrade.mts
 - makeSync
 - skill-compress-guard.test.mts
@@ -226,13 +226,13 @@
 - standalone
 - Project state report: retained source detail
 - types.mts
-- workflow-capture.test.mts
+- .cursor/agents/planner.md
 - toon-convert.test.mts
-- Build Error Resolver
-- orcaMultiAgentEnabled
+- consolidation
+- orca-start-codex-hook.mts
 - Project Kickoff
 - docs-links.mts
-- changelog.mts
+- State report
 - Source-review supplement: instruction-compression
 - skill-sync.test.mts
 - Steps
@@ -248,39 +248,39 @@
 - workflow-contracts.test.mts
 - .project/knowledge/decisions/judge-knowledge-search-changes-on-blind-tasks-not-citations.md
 - .claude/skills/eval-harness/SKILL.md
-- Feature: [Feature Name]
+- Portable skill defaults: retained design and verification
 - .claude/skills/setup/SKILL.md
 - /search — Search Project Knowledge
-- Source-review supplement: workflow-usage-capture
-- Phase 5: Cooldown
-- .project/knowledge/decisions/profile-detection-lives-in-frontmatter-not-in-the-model-id.md
-- .project/knowledge/decisions/workspace-report-reads-and-never-acts.md
-- Issue: a live evidence consumer outlived its retired pitch path
-- Entity: Graphify (knowledge-graph front end)
-- ADR-NNNN: [Decision Title]
-- Source-review supplement: token-attribution
+- Compaction record: fix-workflow-runner-env
+- .claude/skills/cooldown/SKILL.md
+- encodeData
+- .project/knowledge/patterns/prove-ownership-by-shipped-content-before-removing-a-renamed-file.md
+- Status
+- .claude/skills/workflow-doctor/SKILL.md
+- .claude/skills/project-kickoff/SKILL.md
+- Portable skill installation: retained source history
 - .claude/skills/critique/SKILL.md
 - RuntimeDeps
 - Phase 1: Plan
 - workflow-capture.mts
 - pitch-compress.mts
-- Shipped: consolidation-schemas
+- Workflow variants
 - [1.1.0] - 2026-09-23
 - AI-Assisted Development Workflow
 - metrics-lock.test.mts
 - Runs
 - Pitch: connected-memory-consolidation
-- orca-preflight.test.mts
-- Metrics report dimensions: retained source detail
+- orca-preflight.mts
+- /fix — Bug-Fix Entry
 - flow-render.mts
-- Compaction record: readme-split
-- PitchArchiveApi
+- Knowledge Index
+- collect
 - Shape
 - orca-vendors.md
 - Done Work
-- plan
-- Bundle Sync
-- skill-registry.test.mts
+- Live runs: state-ai-authoring
+- /fix — Bug-Fix Entry
+- Decision: TOON subset grammar for `ai-workflow.toon`
 - project/records/shipped/_template.md
 - Eval Workflow
 - [2.16.0] - 2026-10-08
@@ -290,11 +290,11 @@
 - [2.16.2] - 2026-10-08
 - SETUP — Portable AI Development Workflow
 - [2.26.0] - 2026-10-16
-- Shipped: installed-sync
-- 2. Search by Scope
+- Exit criteria per scope (machine-checkable, ≥1 per scope)
+- Rule: workflow-only data that agents load starts as TOON
 - [2.24.0] - 2026-10-16
-- Shipped: legacy-upgrade
-- runtime/README.md
+- valid
+- [2.19.0] - 2026-10-08
 - Grader Types
 - Integration Patterns
 - Pitch Compress
@@ -306,12 +306,12 @@
 - README.md
 - Shape
 - .claude/agents/knowledge-historian.md
-- workflow-capture.ts
+- [2.22.4] - 2026-10-09
 - Critique
 - Issue: `test.skip` is a follow-up, not a finish
 - [2.47.0] - 2026-10-22
-- command-name-guard.test.mts
-- Internationalization (i18n) Rules
+- ref_node_assert
+- [2.31.1] - 2026-10-18
 - Audit cycles 1–2 — 11-state-multi-page (Track A)
 - Source-review supplement: fix-instruction-conflicts
 - Pitch: workflow-v3-rollout
@@ -320,96 +320,85 @@
 - project/context/README.md
 - Done Work
 - project/rules/README.md
-- StatLike
+- [2.31.5] - 2026-10-18
 - Rollout readiness: workflow-v3-rollout
-- Pitch compaction: retained delivery and safety history
+- [2.44.0] - 2026-10-22
 - entry-import.mts
 - AGENTS.md
 - Critique
 - ownedPaths
-- capture
-- Source-review supplement: orca-vendor-foundation
+- [2.50.2] - 2026-11-23
+- [2.56.0] - 2026-11-25
 - [2.45.0] - 2026-10-22
 - [2.31.8] - 2026-10-19
 - orca-start.mts
 - [2.37.0] - 2026-10-20
-- checks
+- [2.59.1] - 2026-11-26
 - Collector robustness: retained implementation history
 - Shipped: connected-process-graph
 - .claude/agents/test-coverage-checker.md
 - Bundle Sync
 - Pitch: {slug}
-- Pattern: Warn text patches need their own test assertion
+- [2.59.2] - 2026-11-26
 - [2.8.2] - 2026-09-26
 - .project/knowledge/patterns/a-grader-reports-executed-and-unexecuted-cases-separately.md
 - Source-review supplement: toon-machine-data
 - .claude/skills/setup-validator/SKILL.md
-- Workflow usage metrics
+- Event contract
 - Instance-managed skills
-- Source-review supplement: shape-lite
+- [2.64.1] - 2026-11-29
 - .project/context/README.md
-- Ledger
-- orca-reconcile.mts
-- Shipped: connected-memory-consolidation
+- [2.73.0] - 2026-12-08
+- [2.8.6] - 2026-09-28
+- Scopes
 - [2.4.0] - 2026-09-25
 - unfinished-pitches-assessment-2026-09-27.md
 - .project/rules/README.md
-- write
 - [2.30.1] - 2026-10-17
 - [2.32.0] - 2026-10-19
-- Closing criteria requiring an owner decision
 - [2.8.4] - 2026-09-26
 - Phase 0: Shape
 - Source-review supplement: state-report-redesign
-- Setup Validator
 - [2.0.1] - 2026-09-23
 - [2.34.0] - 2026-10-19
 - [2.71.0] - 2026-12-08
 - [2.15.1] - 2026-10-08
-- Testing
 - [2.46.0] - 2026-10-22
 - [2.11.1] - 2026-10-08
 - [2.18.0] - 2026-10-08
-- .claude/skills/pitch-compress/SKILL.md
 - knowledge
 - [2.0.0] - 2026-09-23
 - [2.48.0] - 2026-10-22
-- [2.17.0] - 2026-10-08
 - [2.31.6] - 2026-10-19
 - [2.21.0] - 2026-10-09
 - [2.36.0] - 2026-10-20
 - [2.13.0] - 2026-10-08
 - [2.40.0] - 2026-10-21
-- [2.22.1] - 2026-10-09
 - [2.42.0] - 2026-10-22
 - [2.50.3] - 2026-11-23
 - [2.8.5] - 2026-09-26
 - isSupportedVersion
 - Pitch: 11-state-multi-page
 - [2.20.0] - 2026-10-08
-- Source-review supplement: state-fragment-sanitizer
 - Changelog
-- Workflow Doctor
 - [2.20.1] - 2026-10-08
 - [2.6.0] - 2026-09-25
 - [2.53.0] - 2026-11-24
 - [2.58.1] - 2026-11-26
 - [2.62.0] - 2026-11-28
 - [2.31.0] - 2026-10-17
-- [2.22.2] - 2026-10-09
 - .project/knowledge/patterns/keep-the-fakes-guarantee-the-thing-they-replace.md
 - [2.1.0] - 2026-09-23
 - [2.68.0] - 2026-12-08
 - [1.1.1] - 2026-09-23
 - [2.72.0] - 2026-12-08
 - [2.31.3] - 2026-10-18
-- [2.23.0] - 2026-10-16
 - [2.29.0] - 2026-10-17
 - [2.54.0] - 2026-11-24
 - [2.8.1] - 2026-09-25
 - [2.37.1] - 2026-10-20
 - [2.48.1] - 2026-10-22
-- [2.28.0] - 2026-10-16
+- Source-review supplement: agent-model-sweep
 - .project/records/shipped/_template.md
 - [2.30.0] - 2026-10-17
 - [2.50.1] - 2026-10-23
@@ -417,7 +406,6 @@
 - [2.3.0] - 2026-09-24
 - Hill chart: {slug}
 - [2.31.2] - 2026-10-18
-- [2.31.7] - 2026-10-19
 - [2.60.0] - 2026-11-27
 - [2.45.1] - 2026-10-22
 - [2.11.0] - 2026-10-08
@@ -438,26 +426,18 @@
 - [2.15.0] - 2026-10-08
 - [2.14.1] - 2026-10-08
 - [2.18.1] - 2026-10-08
-- [2.39.0] - 2026-10-21
 - [2.16.1] - 2026-10-08
-- [2.41.0] - 2026-10-22
 - [2.10.0] - 2026-10-07
-- [2.51.0] - 2026-11-23
 - [2.22.5] - 2026-10-09
 - [2.9.1] - 2026-10-07
 - [2.59.0] - 2026-11-26
 - [2.64.0] - 2026-11-28
-- [2.57.0] - 2026-11-25
 - [2.22.0] - 2026-10-09
-- [2.59.3] - 2026-11-27
-- [2.65.1] - 2026-11-30
-- [2.8.3] - 2026-09-26
 - [2.75.0] - 2026-12-10
 - [2.27.0] - 2026-10-16
 - [2.33.0] - 2026-10-19
 - Audit
 - [2.35.1] - 2026-10-20
-- Token Consumption
 - [2.49.0] - 2026-10-23
 - [2.55.0] - 2026-11-25
 - [2.67.0] - 2026-12-08
@@ -471,8 +451,7 @@
 - [2.73.1] - 2026-12-09
 - [2.9.0] - 2026-10-07
 - [2.14.0] - 2026-10-08
-- Ship knowledge extraction and incident triage
-- .project/status.md
+- .claude/skills/checkpoint/SKILL.md
 - toon-machine-data
 - [2.43.0] - 2026-10-22
 - [2.50.0] - 2026-10-23
@@ -497,81 +476,81 @@
 10. `FsDeps` - 58 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Design decisions` --references--> `code()`  [INFERRED]
-  .project/records/legacy-upgrades/state-fragment-sanitizer.md → ai-framework/hooks/scripts/session-ledger.mts
-- `Install flow` --references--> `files()`  [INFERRED]
-  .claude/skills/add-skill/SKILL.md → ai-framework/scripts/add-skill.test.mts
 - `From fix-graphify-knowledge-query (2026-11-26)` --references--> `readProjectText()`  [INFERRED]
   .project/pitches/_followups.md → ai-framework/scripts/consolidation-migrate.mts
 - `P2d-S2 implementation and test strategy (2026-10-22)` --references--> `legacyInventory()`  [INFERRED]
   .project/records/consolidation/plan.md → ai-framework/scripts/consolidation-migrate.mts
+- `Positions` --references--> `receiptFor()`  [INFERRED]
+  .project/pitches/11-state-multi-page/hill.md → ai-framework/scripts/facts-gather.mts
+- `Scopes` --references--> `receiptFor()`  [INFERRED]
+  .project/pitches/11-state-multi-page/SHIPPED-A.md → ai-framework/scripts/facts-gather.mts
 - `What Archify already gives us (pinned v3.3.0, installed) and what this pitch uses that is new` --references--> `workflow()`  [INFERRED]
   .project/pitches/11-state-multi-page/pitch.md → ai-framework/scripts/facts-gather.mts
 
 ## Import Cycles
 - None detected.
 
-## Communities (469 total, 136 thin omitted)
+## Communities (448 total, 134 thin omitted)
 
 ### Community 0 - "node.mts"
-Cohesion: 0.03
-Nodes (43): Event, here, PluginRun, pluginUrl, testDeps, ToolHook, V1Hooks, addCollision() (+35 more)
+Cohesion: 0.05
+Nodes (29): Event, here, PluginRun, pluginUrl, testDeps, ToolHook, V1Hooks, V1Plugin (+21 more)
 
 ### Community 1 - "mcp.mts"
-Cohesion: 0.04
-Nodes (100): ACCESS_HOME_LABELS, ACCESS_PATH, ACCESS_PROBE_REASONS, ACCESS_PROBE_STATES, AccessRefusal, AccessResult, AccessWrite, addVendorFindings() (+92 more)
+Cohesion: 0.06
+Nodes (57): ACCESS_HOME_LABELS, ACCESS_PROBE_REASONS, ACCESS_PROBE_STATES, AccessRefusal, addVendorFindings(), areUnchanged(), buildMigration(), CheckOptions (+49 more)
 
 ### Community 2 - "index.md"
-Cohesion: 0.03
-Nodes (88): Consequences, Decision, Decision: the pinned ccusage report is the only token source, Summary, Decision: the kickoff ships without a saved draft, Summary, What a later attempt has to solve, Why (+80 more)
+Cohesion: 0.02
+Nodes (118): Boundaries kept, Decision, Decision: add-skill writes the Git ignore rules for installed skill packages (2.66.0), Limits and open items, References, Summary, Consequences, Decision (+110 more)
 
 ### Community 3 - "Decision: workflow-tooling pitches share the same no-gos, and the installer's design answers stand"
-Cohesion: 0.04
-Nodes (46): Consequences, Decision, Decision: Effective sync bases and bounded font discovery, References, Summary, Consequences, Context, Decision (+38 more)
+Cohesion: 0.09
+Nodes (25): Consequences, Context, Decision, Decision: workflow-tooling pitches share the same no-gos, and the installer's design answers stand, References, Summary, Pattern: Dual-hash tracking for content that gets transformed after fetch, Related Patterns (+17 more)
 
-### Community 4 - ".project/knowledge/issues/orca-worker-list-concise-view-hides-the-worker-identity-fields.md"
-Cohesion: 0.04
-Nodes (49): Context, Decision, Decision: the Orca caller-identity lookup is bounded by live work, and a refused start keeps its reason without weakening ownership, Delivered scopes, no-gos and rabbit holes (kept when the pitch folder was compacted, 2026-11-23), Summary, Fix, Issue: a `failedStage` that was not a string read as "no failed stage", so an empty residual list looked cleanly retryable, Lesson (+41 more)
+### Community 4 - "Issue: a worker's environment differs from the coordinator's, and the first live smoke tests failed for that reason"
+Cohesion: 0.02
+Nodes (95): Decision: an MCP scope goes only to a vendor with proven access, else to the coordinator, else it stops (2.73.0), Limits and followups (2.73.0), No-gos that held, Owner decisions at the plan gate, Summary, Consequences, Decision: the OpenCode `--agent` id is read from the host's installed agents, never guessed from a version, Summary (+87 more)
 
 ### Community 5 - "Followups"
 Cohesion: 0.03
-Nodes (76): agent-model-sweep-bet-3 (cooldown 2026-10-17, bundled from SHIPPED.md followups) — **approved as a candidate pitch 2026-10-22**, bundle-sync-stale-ledger (cooldown 2026-10-17, bundled) — **approved as a candidate pitch 2026-10-22**, Candidate pitches (cooldown 2026-09-25, approved item by item), codex-orca-coordinator-parity — 2026-10-08, codex-trusted-hook-smoke (cooldown 2026-10-08 C2, approved 2026-10-22 as a candidate pitch), commit-ledger writes through a symlinked .project/compaction, commitLedger's transaction context differs from pitch-archive's guard and recover, Confirm the new Claude Skill hook fires in a fresh session (+68 more)
+Nodes (74): agent-model-sweep-bet-3 (cooldown 2026-10-17, bundled from SHIPPED.md followups) — **approved as a candidate pitch 2026-10-22**, bundle-sync-stale-ledger (cooldown 2026-10-17, bundled) — **approved as a candidate pitch 2026-10-22**, Candidate pitches (cooldown 2026-09-25, approved item by item), codex-orca-coordinator-parity — 2026-10-08, codex-trusted-hook-smoke (cooldown 2026-10-08 C2, approved 2026-10-22 as a candidate pitch), commit-ledger writes through a symlinked .project/compaction, commitLedger's transaction context differs from pitch-archive's guard and recover, Confirm the new Claude Skill hook fires in a fresh session (+66 more)
 
 ### Community 6 - "orca-dispatch.mts"
-Cohesion: 0.06
-Nodes (54): ACCESS_VENDOR, AccessPass, Assignment, blockedAssignment(), buildAdmit(), classifyLiveness(), collectReport(), coordinatorFinished() (+46 more)
+Cohesion: 0.04
+Nodes (97): homeLabel(), eligible(), leastLoaded(), memberLoad(), nextMember(), Pick, PickFailure, pickImplementer() (+89 more)
 
 ### Community 7 - "flow-report.test.mts"
 Cohesion: 0.11
-Nodes (22): apply(), bytes(), FsOverrides, full(), generations(), group(), NAMES, ownsAll() (+14 more)
+Nodes (23): apply(), bytes(), FsOverrides, full(), generations(), group(), NAMES, outsideDir() (+15 more)
 
 ### Community 8 - "Security Rules"
 Cohesion: 0.05
 Nodes (44): 1. Authentication & Authorization, 2. Data Validation, 3. Secrets & Credentials, 4. Input Safety (XSS Prevention), 5. API Routes, 6. Multi-Tenancy / Organization Isolation, 7. File Uploads (if applicable), 8. Security Anti-Patterns (Auto-Flagged) (+36 more)
 
 ### Community 9 - "pitch-archive.mts"
-Cohesion: 0.08
-Nodes (51): archive(), ArchiveOptions, ArchiveResult, CliOptions, codeOf(), CompactionContext, createPitchArchive(), archive() (+43 more)
+Cohesion: 0.06
+Nodes (58): LEDGER_V2, LedgerFileV2, LedgerSectionV2, ApprovedUpgrade, archive(), ArchiveOptions, ArchiveResult, CliOptions (+50 more)
 
 ### Community 10 - "main"
-Cohesion: 0.08
-Nodes (74): isBundleSetup(), hasRawHook(), hooksDir(), readRegistry(), checkUsedAgainstSnapshot(), readSnapshotFile(), loadConfig(), context() (+66 more)
+Cohesion: 0.14
+Nodes (50): inspectWorkflowEnv(), context(), readVerifiedReceipt(), main(), absolute(), checkAgent(), checkCavemanState(), checkClaudeCaptureWiring() (+42 more)
 
 ### Community 11 - "workflow-metrics-report.mts"
 Cohesion: 0.08
 Nodes (40): allTables(), buildReport(), Capture, CAPTURE_NOTES, captureStatus(), Cell, CHART_DATA, chartRows() (+32 more)
 
-### Community 12 - "Issue: a subagent's audit report contained numbers and names the code and the test run contradicted"
-Cohesion: 0.05
-Nodes (40): Issue: a read-access check only tested that the file existed, Prevention, Root Cause, Solution, Summary, Symptoms, Issue: removing code can break the graph through records that cite it, Prevention (+32 more)
+### Community 12 - "mcp-connect.mts"
+Cohesion: 0.10
+Nodes (31): ACCESS_PATH, AccessResult, AccessWrite, buildCheck(), CLAUDE_PROBE_WARNING, collectStrings(), connectExitCode(), connectMain() (+23 more)
 
 ### Community 13 - "config-migrate.mts"
-Cohesion: 0.09
-Nodes (43): assertPinned(), buildModel(), DEFAULT_MODELS_TOON, describe(), DirPin, emitToon(), ensureDirectory(), entry() (+35 more)
+Cohesion: 0.10
+Nodes (41): assertPinned(), buildModel(), DEFAULT_MODELS_TOON, describe(), DirPin, emitToon(), ensureDirectory(), entry() (+33 more)
 
 ### Community 14 - "mcp-registry.mts"
 Cohesion: 0.06
-Nodes (61): argumentsBlock(), cleanText(), CONTROL, CONTROL_ALL, DENIED_ENV_NAMES, DENIED_ENV_PREFIXES, describeForm(), Doc (+53 more)
+Nodes (58): argumentsBlock(), cleanText(), CONTROL, CONTROL_ALL, DENIED_ENV_NAMES, DENIED_ENV_PREFIXES, Doc, ENV_NAME (+50 more)
 
 ### Community 15 - "Nielsen's 10 Usability Heuristics for Evaluation"
 Cohesion: 0.06
@@ -586,8 +565,8 @@ Cohesion: 0.06
 Nodes (66): assertCcusageArgv(), breakdowns(), buildCcusageArgs(), bundleFile(), ccusageEnv(), checkDestination(), codexModels(), Count (+58 more)
 
 ### Community 18 - "Context Management"
-Cohesion: 0.07
-Nodes (29): 1. Loading Everything, 2. No Transition Summaries, 3. Ignoring Previous Sessions, 4. Inline History, Anti-Patterns, Before Each Skill Runs, Context Loading Priority, Context Loading Protocol (+21 more)
+Cohesion: 0.05
+Nodes (34): resume, 1. Loading Everything, 2. No Transition Summaries, 3. Ignoring Previous Sessions, 4. Inline History, Anti-Patterns, Before Each Skill Runs, Context Loading Priority (+26 more)
 
 ### Community 19 - "Coding Standards"
 Cohesion: 0.07
@@ -602,28 +581,28 @@ Cohesion: 0.07
 Nodes (27): 1. Current State Analysis, 1. Modularity & Separation of Concerns, 2. Requirements Gathering, 2. Scalability, 3. Design Proposal, 3. Maintainability, 4. Security, 4. Trade-Off Analysis (+19 more)
 
 ### Community 22 - "State multipage report: retained source detail"
-Cohesion: 0.04
-Nodes (49): CLI, grader and live-smoke status, collect(), valid(), measured(), state report hardening leftovers (audit cycles 2-3 of state-multipage-report, 2026-10-08), 2026-10-08 — correction to the S0 entry, 2026-10-08 — S0: Orca policy valid, dispatch not ready, 2026-10-08 — S1 touched `state-theme.test.mts` (1 line) (+41 more)
+Cohesion: 0.06
+Nodes (33): 2026-10-08 — correction to the S0 entry, 2026-10-08 — S1 touched `state-theme.test.mts` (1 line), 2026-10-08 — second correction to the S0 entry (supersedes the one above), 2026-10-08 — stale `.state-stage` blocks --apply, Acknowledged → log.md, Acknowledged → log.md / followups, Acknowledged → log.md / followups, Audit cycle 1 (+25 more)
 
 ### Community 23 - "review-bench.mts"
-Cohesion: 0.08
-Nodes (55): BOOKKEEPING_FILES, BOOKKEEPING_PREFIXES, canaryCheck(), CanaryResult, CanarySpec, checkGitRepository(), checkSection(), Citation (+47 more)
+Cohesion: 0.05
+Nodes (74): BOOKKEEPING_FILES, BOOKKEEPING_PREFIXES, canaryCheck(), CanaryResult, CanarySpec, checkGitRepository(), checkSection(), Citation (+66 more)
 
 ### Community 24 - "token-usage-report.mts"
-Cohesion: 0.08
-Nodes (41): LedgerSpan, formatTokens(), inert, usd(), Cost, MESSAGES, RunOptions, UsageRow (+33 more)
+Cohesion: 0.10
+Nodes (36): archifyCommands(), formatTokens(), usd(), Cost, MESSAGES, RunOptions, UsageRow, Vendor (+28 more)
 
 ### Community 25 - ".project/knowledge/patterns/a-gate-must-not-trust-its-own-author.md"
-Cohesion: 0.04
-Nodes (58): Consequences, Context, Decision, Decision: caveman brevity mode is the default for every skill, agent, and session, Related, Consequences, Decision, Decision: how `/state` builds its snapshot and themed HTML report (+50 more)
+Cohesion: 0.03
+Nodes (68): Consequences, Context, Decision, Decision: caveman brevity mode is the default for every skill, agent, and session, Related, Consequences, Decision, Decision: `/shape-lite` is a compressed variant of `/shape` that escalates mechanically (+60 more)
 
 ### Community 26 - "graphify.mts"
-Cohesion: 0.04
-Nodes (71): buildGraph(), DECISION_STATUSES, DecisionStatus, ensureProjectFiles(), extractTitle(), extractWikiLinks(), FrontmatterValue, GITIGNORE_BLOCK (+63 more)
+Cohesion: 0.06
+Nodes (40): DECISION_STATUSES, DecisionStatus, ensureProjectFiles(), FrontmatterValue, GITIGNORE_BLOCK, Graph, GRAPH_FILE, GraphEdge (+32 more)
 
 ### Community 27 - "_followups.md"
-Cohesion: 0.04
-Nodes (41): State, Reports, Structure, Context, Decision, Decision: one `ai-workflow.toon`, schemaVersion 2, Orca nested under `integrations.orca`, Fix, How to avoid (+33 more)
+Cohesion: 0.03
+Nodes (57): State, Reports, Structure, Consequences, Decision, Decision: how Orca starts automatically on workflow phases, Summary, Alternatives rejected (+49 more)
 
 ### Community 28 - "Eval Harness Skill"
 Cohesion: 0.17
@@ -633,17 +612,17 @@ Nodes (12): Best Practices, Capability Evals, Eval Harness Skill, Eval Storage, 
 Cohesion: 0.17
 Nodes (12): Best Practices, Capability Evals, Eval Harness Skill, Eval Storage, Eval Types, Example: Adding Authentication, Metrics, pass@k (+4 more)
 
-### Community 30 - "Pattern: a read-only report over a project tree treats the tree as data, never as code"
-Cohesion: 0.03
-Nodes (63): Consequences, Context, Decision, Decision: what the review bench protects against, References, Summary, Decision, Decision: workflow checks treat the checked project as data (+55 more)
+### Community 30 - ".project/knowledge/decisions/workflow-checks-treat-a-checked-project-as-data.md"
+Cohesion: 0.05
+Nodes (42): Decision, Decision: the 2.64.1 link fix claims only reproduced cases, Limits and open items, References, Summary, Why not the alternatives, Decision, Decision: workflow checks treat the checked project as data (+34 more)
 
 ### Community 31 - "validUsage"
-Cohesion: 0.13
-Nodes (37): count(), date(), keysAre(), migrateV1Text(), normalizeEvent(), object(), readWorkflowState(), scopeKey() (+29 more)
+Cohesion: 0.28
+Nodes (22): count(), date(), keysAre(), normalizeEvent(), object(), scopeKey(), storedName(), storedPitch() (+14 more)
 
 ### Community 32 - "workspace-report.mts"
 Cohesion: 0.08
-Nodes (42): ancestors(), Area, AREAS, Count, countText(), enclosingProject(), LOCAL_FOLDERS, LocalCount (+34 more)
+Nodes (43): ancestors(), Area, AREAS, Count, countText(), enclosingProject(), LOCAL_FOLDERS, LocalCount (+35 more)
 
 ### Community 33 - "Observability Rules"
 Cohesion: 0.08
@@ -653,125 +632,125 @@ Nodes (23): 1. Error Boundaries, 2. User Feedback (Toasts / Alerts / Inline Mess
 Cohesion: 0.09
 Nodes (23): 1. Minimize Client-Side JavaScript, 2. Data-Access / Query Performance, 3. Bundle Size, 4. Loading States, 5. Caching, Avoid N+1 queries — don't fetch inside a loop, Avoid unnecessary re-renders, Don't fetch inside loops (+15 more)
 
-### Community 35 - "Pattern: local eval data must be gitignored alongside the dataset specs"
-Cohesion: 0.05
-Nodes (40): Boundaries kept, Decision, Decision: add-skill writes the Git ignore rules for installed skill packages (2.66.0), Limits and open items, References, Summary, Issue: a new install kept this bundle's own project description and passed validation, Prevention (+32 more)
+### Community 35 - "mcp-json-entry.mts"
+Cohesion: 0.18
+Nodes (24): addJsonEntry(), areUnchanged(), errorCode(), isRecord(), isSameFile(), isSameVersion(), JsonAddResult, JsonRemoveResult (+16 more)
 
-### Community 36 - "orca-assign.mts"
-Cohesion: 0.22
-Nodes (15): eligible(), leastLoaded(), memberLoad(), nextMember(), Pick, PickFailure, pickImplementer(), PickInput (+7 more)
+### Community 36 - "workflow-doctor.mts"
+Cohesion: 0.13
+Nodes (23): isBundleSetup(), hasRawHook(), hooksDir(), buildList(), expectedVendors(), hasOnlyKeys(), isAccessCheckedAt(), isAccessHomes() (+15 more)
 
 ### Community 37 - "CI/CD & Deployment Rules"
 Cohesion: 0.09
 Nodes (21): 1. Pre-Merge Requirements (Local), 2. Backend/Schema Deployment, 3. Environment Variables, 4. Rollback Plan, 5. Deployment Checklist, 6. What Must NOT Go to Production, 7. Multi-Service Deployment Order, Backend environment variables (+13 more)
 
 ### Community 38 - "workflow-metrics-state.mts"
-Cohesion: 0.05
-Nodes (73): usageState(), nativeAt(), scenario(), activityKey(), add(), addRecord(), addRow(), addSummary() (+65 more)
+Cohesion: 0.06
+Nodes (68): activityKey(), add(), addRecord(), addRow(), addSummary(), applyEvent(), blankNode(), blankPhaseNode() (+60 more)
 
-### Community 39 - "orca-diff-admit.mts"
-Cohesion: 0.09
-Nodes (29): ADMIT_BUDGET_MS, admitDiff(), AdmitResult, byteLength(), CONTROL, DIFF_FLAGS, encoder, EntryKind (+21 more)
+### Community 39 - "orca-reconcile.test.mts"
+Cohesion: 0.05
+Nodes (42): ADMIT_BUDGET_MS, admitDiff(), AdmitResult, byteLength(), CONTROL, DIFF_FLAGS, encoder, EntryKind (+34 more)
 
 ### Community 40 - "orca-contract.mts"
 Cohesion: 0.10
 Nodes (32): buildSnapshot(), byteLength(), CONTRACT_MAX_BYTES, ContractDiff, ContractEntry, ContractResult, ContractSnapshot, diffContract() (+24 more)
 
-### Community 41 - "orca-eval-grader.test.mts"
-Cohesion: 0.06
-Nodes (38): DispatchOptions, DispatchOutcome, dispatchScope(), ReportOutcome, DATASET_FILE, GradeOptions, GradeReport, GraderLibraries (+30 more)
+### Community 41 - "graphify.test.mts"
+Cohesion: 0.11
+Nodes (19): buildGraph(), extractTitle(), extractWikiLinks(), parseFrontmatter(), RAW_HOOK_END, RAW_HOOK_START, BASE_GRAPH, cleanTree() (+11 more)
 
 ### Community 42 - "facts-sql.mts"
 Cohesion: 0.13
 Nodes (22): BENIGN, Col, Cur, DEF, dollar(), Fk, fold(), HINT (+14 more)
 
-### Community 43 - "Source-review supplement: unified-toon-config"
-Cohesion: 0.13
-Nodes (20): inspectConfig(), registerCoordinatorValidator(), registerEngineValidator(), registerIntegrationValidator(), tempPath(), wxRename(), Config schema (schemaVersion 2), Consequences (+12 more)
+### Community 43 - "loadConfig"
+Cohesion: 0.09
+Nodes (38): inspectExisting(), unsupportedVersion(), applyInstall(), writeLedger(), holdConfigLock(), inspectConfig(), inspectPath(), loadConfig() (+30 more)
 
 ### Community 44 - "/setup — Project Setup & Context Generation"
 Cohesion: 0.09
 Nodes (21): `AGENTS.md` project specifics (project root), Check for kickoff recovery first, Check installed context, `CLAUDE.md` (required project root mirror), If context documents exist (re-run mode):, If neither context documents nor a definition exist (first-time mode):, Important Rules, `.project/context/architecture.md` (+13 more)
 
 ### Community 45 - "session-ledger.mts"
-Cohesion: 0.21
-Nodes (21): appendLedgerRow(), code(), exact(), isVendor(), lastContext(), LEDGER_MAX_BYTES, LedgerEvent, LedgerRow (+13 more)
+Cohesion: 0.19
+Nodes (22): appendLedgerRow(), exact(), isVendor(), lastContext(), LEDGER_FILE, LEDGER_MAX_BYTES, LedgerEvent, LedgerRow (+14 more)
 
 ### Community 46 - "config.test.mts"
 Cohesion: 0.09
 Nodes (19): REGISTRY_NAME, errorCodes, MAX_CONFIG_BYTES, MAX_MCP_SERVERS, MCP_EXACT_VERSION_SOURCE, MCP_REGISTRY_NAME_SOURCE, MCP_SERVER_ID, MCP_SOURCE (+11 more)
 
-### Community 47 - "Issue: a missing tracked file is not an undeleted deletion"
-Cohesion: 0.08
-Nodes (23): Issue: a missing tracked file is not an undeleted deletion, Prevention, Root Cause, Solution, Summary, Symptoms, Issue: editing a canonical file alone breaks the byte-identity mirror check, Prevention (+15 more)
+### Community 47 - "Source-review supplement: fix-orca-dispatch-resume-gate"
+Cohesion: 0.20
+Nodes (10): Audit history, Contract and later drift, Historical contradictions, Incidents and lessons, Limits and open items, Root cause and fix, Source-review supplement: fix-orca-dispatch-resume-gate, Standing constraints (+2 more)
 
 ### Community 48 - "mcp-install.mts"
 Cohesion: 0.06
-Nodes (50): applyInstall(), buildInstall(), clean(), codexArgs(), compare(), deriveId(), entryFor(), headerVariable() (+42 more)
+Nodes (56): How to improve this flow, buildInstall(), clean(), codexArgs(), compare(), deriveId(), entryFor(), headerVariable() (+48 more)
 
 ### Community 49 - "mcp-sync.mts"
 Cohesion: 0.04
-Nodes (95): McpDataRefusal, RemoveCode, RemoveStatus, APPLY_FIX_LINES, applyExitCode(), ApplyOptions, ApplyRefusalCode, applyRemovals() (+87 more)
+Nodes (100): main(), McpDataRefusal, mergedAccessData(), RemoveCode, RemoveStatus, renderMigration(), APPLY_FIX_LINES, applyExitCode() (+92 more)
 
 ### Community 50 - "archify-draft.test.mts"
-Cohesion: 0.10
-Nodes (24): ArchifyDraftError, ChainLink, codeOf(), count(), countBy(), createExclusive(), MarkerState, publishMarker() (+16 more)
+Cohesion: 0.11
+Nodes (25): ArchifyDraftError, ChainLink, codeOf(), count(), countBy(), createExclusive(), MarkerState, publishMarker() (+17 more)
 
 ### Community 51 - ".claude/agents/appetite-auditor.md"
 Cohesion: 0.17
 Nodes (8): Constraints, Inputs (provided by dispatcher), Output structure, Process, Constraints, Inputs (provided by dispatcher), Output structure, Process
 
 ### Community 52 - "/impact — Impact Analysis"
-Cohesion: 0.06
-Nodes (29): impact, 1. Load the design plan, 2. Trace downstream consumers, 3. Check boundary violations, 4. Identify affected tests, 5. Check knowledge graph for relevant warnings, 6. Risk summary, Confirmation Gate (+21 more)
+Cohesion: 0.11
+Nodes (15): impact, 1. Load the design plan, 2. Trace downstream consumers, 3. Check boundary violations, 4. Identify affected tests, 5. Check knowledge graph for relevant warnings, 6. Risk summary, Confirmation Gate (+7 more)
 
 ### Community 53 - "instruction-loading.test.mts"
 Cohesion: 0.08
 Nodes (40): CASE_STATUS, CaseSpec, Context, criteriaOf(), Criterion, cursor(), Dataset, deps (+32 more)
 
 ### Community 54 - "orca-evidence.mts"
-Cohesion: 0.08
-Nodes (47): Reconcile core (opt-in, library only), Entry, absolutePath(), budget(), Bytes, CleanupDecision, CleanupResult, copyEvidence() (+39 more)
+Cohesion: 0.05
+Nodes (70): Reconcile core (opt-in, library only), Entry, absolutePath(), budget(), Bytes, CleanupDecision, CleanupResult, copyEvidence() (+62 more)
 
 ### Community 55 - "flow-join.mts"
 Cohesion: 0.05
-Nodes (68): Agg, Bounds, cells(), child(), cmp(), count(), entries(), exactPhase() (+60 more)
+Nodes (71): Agg, Bounds, cells(), child(), cmp(), count(), entries(), exactPhase() (+63 more)
 
-### Community 56 - "Issue: a worker's environment differs from the coordinator's, and the first live smoke tests failed for that reason"
-Cohesion: 0.04
-Nodes (57): Decision: an MCP scope goes only to a vendor with proven access, else to the coordinator, else it stops (2.73.0), Limits and followups (2.73.0), No-gos that held, Owner decisions at the plan gate, Summary, Consequences, Decision: the OpenCode `--agent` id is read from the host's installed agents, never guessed from a version, Summary (+49 more)
+### Community 56 - "Entity: Orca Policy loader (`.project/orchestration.json`)"
+Cohesion: 0.17
+Nodes (11): Dependencies, Entity: Orca Policy loader (`.project/orchestration.json`), Interactions, Key APIs, Location, Notes, Responsibilities, Summary (+3 more)
 
 ### Community 57 - "orca-eval-grader.mts"
-Cohesion: 0.08
-Nodes (62): agentProbe(), allTrue(), argAfter(), Behaviour, BRIEF_FIELDS, CaseResult, compare(), complete() (+54 more)
+Cohesion: 0.07
+Nodes (66): Failure mode this prevents, agentProbe(), allTrue(), argAfter(), Behaviour, BRIEF_FIELDS, CaseResult, compare() (+58 more)
 
 ### Community 58 - "workflow-metrics-state.test.mts"
-Cohesion: 0.16
-Nodes (15): name(), SCHEMA_VERSION, apply(), at(), capture(), credited(), event(), interval() (+7 more)
+Cohesion: 0.08
+Nodes (33): usageState(), blankState(), migrateV1Text(), name(), SCHEMA_VERSION, apply(), at(), capture() (+25 more)
 
 ### Community 59 - "bundle-sync.test.mts"
-Cohesion: 0.14
-Nodes (24): ADD_SKILL, assertSyncRefuses(), commit(), __dirname, exists(), fixture(), git(), mutatedScript() (+16 more)
+Cohesion: 0.12
+Nodes (27): ADD_SKILL, applyWith(), assertSyncRefuses(), commit(), __dirname, exists(), fixture(), git() (+19 more)
 
 ### Community 60 - "Phase 3: Audit"
 Cohesion: 0.10
 Nodes (21): Adaptive gate, Confirmation gate, Cross-pitch conflict check, Eval gate (AI changes — hard), Evidence rule (same as /build), Finding contract (every subagent), Incomplete reviews, Loop discipline (+13 more)
 
 ### Community 61 - "Compaction record: orca-vendor-foundation"
-Cohesion: 0.10
-Nodes (21): Compaction record: orca-vendor-foundation, Section 10: pitch.md#rabbit-holes, Section 11: audit-cycle-1.md, Section 13: deviations.md#d2-portable-fixture-assertions, Section 14: deviations.md#d3-cohesive-policy-module, Section 15: deviations.md#d4-conservative-runtime-proof, Section 16: log.md#s1-test-review, Section 17: log.md#s2-boundary-and-evidence-review (+13 more)
+Cohesion: 0.07
+Nodes (29): mode(), Open items, Pinned runtime contract, Review and release provenance, Scope and policy contract, Source-review supplement: orca-vendor-foundation, Verification and mutation evidence, Compaction record: orca-vendor-foundation (+21 more)
 
-### Community 62 - ".project/knowledge/patterns/parse-untrusted-values-and-re-emit-them.md"
+### Community 62 - "Pattern: a read-only report over a project tree treats the tree as data, never as code"
 Cohesion: 0.03
-Nodes (60): Consequences, Context, Decision, Decision: `/state` is a fact collector plus the pinned Archify skill, not a bundled renderer, Delivered scopes, no-gos and rabbit holes (kept when the pitch folder was compacted, 2026-11-23), Summary, Alternatives rejected, Decision (+52 more)
+Nodes (80): Consequences, Context, Decision, Decision: `/state` is a fact collector plus the pinned Archify skill, not a bundled renderer, Delivered scopes, no-gos and rabbit holes (kept when the pitch folder was compacted, 2026-11-23), Summary, Consequences, Decision (+72 more)
 
 ### Community 63 - "skill-defaults.test.mts"
 Cohesion: 0.05
-Nodes (45): CatalogEntry, catalogJson, cli(), CliOptions, defaultDeps(), defaultRegistry, DefaultReport, extractInvocationArg() (+37 more)
+Nodes (47): Bundle default skills, Caveman mode, Coverage: every skill and every agent, CatalogEntry, catalogJson, cli(), CliOptions, defaultDeps() (+39 more)
 
 ### Community 64 - "skill-source.mts"
 Cohesion: 0.14
-Nodes (22): defaultDeps(), frontmatter(), git(), gitBytes(), GitFailure, gitRun(), identity(), InspectedSource (+14 more)
+Nodes (20): defaultDeps(), frontmatter(), git(), gitBytes(), GitFailure, gitRun(), identity(), InspectedSource (+12 more)
 
 ### Community 65 - "Knowledge Graph"
 Cohesion: 0.12
@@ -790,28 +769,28 @@ Cohesion: 0.13
 Nodes (15): Always, Cascade Pipeline, Conditional Phases, Context budget discipline, Cost Measurement, Cost Optimization Rules, Don't over-front-load context, Model Routing Strategy (+7 more)
 
 ### Community 69 - "orca-run.test.mts"
-Cohesion: 0.09
-Nodes (22): Calls, dispatching(), dispatchInput(), EXAMPLE, failing, Fixture, git(), Harness (+14 more)
+Cohesion: 0.07
+Nodes (23): fake(), Calls, dispatching(), dispatchInput(), EXAMPLE, failing, Fixture, Harness (+15 more)
 
 ### Community 70 - "graphify-relations.mts"
 Cohesion: 0.08
 Nodes (38): adapterFiles(), canonicalFiles(), canonicalOf(), CheckOptions, checkRelations(), DECLARED, declaredEdges(), DeclaredRelation (+30 more)
 
-### Community 71 - "review-bench.test.mts"
-Cohesion: 0.12
-Nodes (19): CANARY, checkGitScenario(), Env, git(), gitScenario(), GUARD_GIT, here, markerProgram() (+11 more)
+### Community 71 - "legacy-upgrade.test.mts"
+Cohesion: 0.14
+Nodes (16): MAX_LEGACY_SCAN_BYTES, MAX_RECEIPT_BYTES, applyDeps, approvalOptions, approvedFixture(), base, driftFixture(), fixture (+8 more)
 
 ### Community 72 - "facts-gather.mts"
-Cohesion: 0.06
-Nodes (38): Pages (pitch `11-state-multi-page`), Depth, Facts, INERT, Limits, REPORT_DIRECTORY, Status, STATUSES (+30 more)
+Cohesion: 0.09
+Nodes (28): Pages (pitch `11-state-multi-page`), Depth, Facts, INERT, Limits, REPORT_DIRECTORY, STATUSES, AGENT_PHASES (+20 more)
 
 ### Community 73 - "token-tool.test.mts"
-Cohesion: 0.09
-Nodes (23): CONFIG_PATH, encodeClaudeProjectPath(), MAX_OUTPUT_BYTES, OTHER_MODEL, archifyBin, base, claudeFor(), field() (+15 more)
+Cohesion: 0.08
+Nodes (27): LedgerSpan, CONFIG_PATH, encodeClaudeProjectPath(), MAX_OUTPUT_BYTES, OTHER_MODEL, archifyBin, base, claudeFor() (+19 more)
 
 ### Community 74 - "state-star-map.test.mts"
-Cohesion: 0.15
-Nodes (25): ARCHIFY_BIN, readPinned(), apply(), HEAP, main(), MARKER_TEXT, OWNER_MARKER, PAGE_BYTES (+17 more)
+Cohesion: 0.13
+Nodes (26): ARCHIFY_BIN, archifyInstalled(), apply(), HEAP, main(), MARKER_TEXT, OWNER_MARKER, PAGE_BYTES (+18 more)
 
 ### Community 75 - "/sync — Sync Tasks with Notion"
 Cohesion: 0.06
@@ -821,29 +800,29 @@ Nodes (31): sync, After `/ship-pitch`, Arguments, Config File, During `/resume`,
 Cohesion: 0.12
 Nodes (16): 1. Initial Scan, 2. OWASP Top 10 Check, 3. Code Pattern Review, Analysis Commands, Common False Positives, Core Responsibilities, Emergency Response, Hard rules (always apply, no exceptions) (+8 more)
 
-### Community 77 - ".readdir"
-Cohesion: 0.50
-Nodes (3): injectBoundaryFile(), The Pattern, The Pattern
+### Community 77 - "fail"
+Cohesion: 0.29
+Nodes (10): fail(), parseCells(), parseData(), parseScalar(), Reader, readHeader(), readKey(), readQuoted() (+2 more)
 
-### Community 78 - "harnesses.md"
-Cohesion: 0.11
-Nodes (16): Examples in Codebase, Pattern: Mandatory config files emit one top-level failure, not N per-consumer failures, Related Patterns, Summary, The Pattern, When NOT to Use, When to Use, Examples in Codebase (+8 more)
+### Community 78 - ".project/knowledge/patterns/prove-a-guard-test-with-an-in-memory-mutant.md"
+Cohesion: 0.04
+Nodes (51): Alternatives Considered, Consequences, Context, Decision, Decision: Agent profile detection lives in frontmatter, not in the model id, Negative, Positive, Status (+43 more)
 
-### Community 79 - ".project/knowledge/issues/a-headless-cli-follows-pwd-not-the-process-cwd.md"
-Cohesion: 0.09
-Nodes (19): Issue: a headless CLI can work in the wrong directory even when the process cwd is right, Prevention, Solution, Summary, Issue: a `node --test` child started from inside a test inherits `NODE_TEST_CONTEXT`, Issue: a script run through `runCli` cannot find its own path in `deps.proc.argv`, Pattern: judge "inside the project" on real paths, for both sides, Summary (+11 more)
+### Community 79 - "Source-review supplement: test-execution-performance"
+Cohesion: 0.20
+Nodes (10): Historical contradictions, Measured outcome, No-gos, Open followups, Rabbit holes, Research notes, Scopes and deviations, Source-review supplement: test-execution-performance (+2 more)
 
 ### Community 80 - "facts-gather.test.mts"
 Cohesion: 0.09
-Nodes (21): api, archify, AWKWARD_TABLES, Block, blocksOf(), databaseNote(), deps, diagrams() (+13 more)
+Nodes (20): api, archify, AWKWARD_TABLES, Block, blocksOf(), databaseNote(), deps, diagrams() (+12 more)
 
-### Community 81 - "skill-vendors.mts"
-Cohesion: 0.10
-Nodes (23): projectVendors(), Registry, RegistryEntry, AdapterFile, cursorMirrors(), defaultDeps(), defaults, defaultsJson (+15 more)
+### Community 81 - "skill-vendors.test.mts"
+Cohesion: 0.05
+Nodes (43): projectIgnoreRules(), Registry, RegistryEntry, AdapterFile, cursorMirrors(), defaultDeps(), defaults, defaultsJson (+35 more)
 
 ### Community 82 - "orca-dispatch.test.mts"
 Cohesion: 0.06
-Nodes (50): access(), accessRow(), agentOf(), agentsOf(), assertRequestRefusal(), assigned(), attemptOf(), base() (+42 more)
+Nodes (53): access(), accessRow(), agentOf(), agentsOf(), assertRequestRefusal(), assigned(), attemptOf(), base() (+45 more)
 
 ### Community 83 - "AI Tool Use Constraints & Enforcement"
 Cohesion: 0.13
@@ -851,43 +830,43 @@ Nodes (14): 1. Document in system prompt, 2. Add server-side deduplication, 3. A
 
 ### Community 84 - "semver-range.mts"
 Cohesion: 0.07
-Nodes (39): engineRange, bump(), Comparator, compareVersions(), desugar(), holds(), isDigit(), isPlain() (+31 more)
+Nodes (43): Choose the script runtime, Configuration, Model configuration, Orca mode (multi-agent), bump(), Comparator, compareVersions(), desugar() (+35 more)
 
 ### Community 85 - "createFactsGather"
-Cohesion: 0.16
-Nodes (28): Facts contract (`schemaVersion: 1`), Failure modes, How it is run here, Ownership and reset, Pinned Archify, Related, Run it, State report (+20 more)
+Cohesion: 0.25
+Nodes (21): createFactsGather(), buildPages(), clean(), cli(), explainer(), gather(), label(), pitches() (+13 more)
 
-### Community 86 - ".project/knowledge/decisions/inode-anchoring-and-stable-inode-locks.md"
-Cohesion: 0.08
-Nodes (21): Decision: shared compaction recovery context and trusted directories, Decision and consequences, Decision: Inode anchoring and stable-inode locks, Observations, Fix and rule, Issue: reusing skill-registry transactions for ledger commits exposed their lock read to FIFOs and huge files, Symptom, Assurance limits (+13 more)
+### Community 86 - ".project/knowledge/issues/hardening-a-shared-reader-made-its-writer-destructive.md"
+Cohesion: 0.06
+Nodes (32): Decision: shared compaction recovery context and trusted directories, Decision and consequences, Decision: Inode anchoring and stable-inode locks, Observations, Decision, Decision: the workspace report only reads; the knowledge index drops derived data, Limits, Summary (+24 more)
 
-### Community 87 - "orca-evidence.test.mts"
-Cohesion: 0.10
-Nodes (18): copy(), deps, entries, ENTRY, Fixture, git(), POSITIVE, proven() (+10 more)
+### Community 87 - "skill-sync.mts"
+Cohesion: 0.13
+Nodes (18): CONFIG_NAMES, { context, digest, json, snapshot, readRegistry, transact, resolveFile }, defaultDeps(), discoverFormatter(), { discoverVendors, adapters }, formatFiles(), FormatResult, Formatter (+10 more)
 
 ### Community 88 - "test-helpers.mts"
 Cohesion: 0.04
-Nodes (99): blocked(), blockedText(), deps, fixture(), run(), PHASES, repo, script (+91 more)
+Nodes (78): blocked(), blockedText(), deps, fixture(), run(), PHASES, prompt(), repo (+70 more)
 
 ### Community 89 - "skill-registry.mts"
-Cohesion: 0.14
-Nodes (28): acquire(), cleanup(), codeOf(), Created, defaultDeps(), fromBase64(), Journal, json() (+20 more)
+Cohesion: 0.09
+Nodes (35): acquire(), cleanup(), codeOf(), Created, defaultDeps(), fromBase64(), Journal, json() (+27 more)
 
 ### Community 91 - "setup-validator.mts"
-Cohesion: 0.13
-Nodes (33): MAX_LEDGER_BYTES, bundleScript(), CheckResult, CheckRun, childEnd(), ClaudeEntry, codeOf(), CursorReport (+25 more)
+Cohesion: 0.14
+Nodes (32): bundleScript(), CheckResult, CheckRun, childEnd(), ClaudeEntry, codeOf(), consolidationResults(), CursorReport (+24 more)
 
 ### Community 92 - ".claude/skills/ship-pitch/SKILL.md"
-Cohesion: 0.10
-Nodes (16): Ship pitch, Activities (in order), Confirmation gate, Optional Orca multi-agent (off by default), Output, Ship pitch, Transition, When to use (+8 more)
+Cohesion: 0.11
+Nodes (15): Ship pitch, Activities (in order), Confirmation gate, Optional Orca multi-agent (off by default), Output, Ship pitch, Transition, When to use (+7 more)
 
-### Community 93 - "Compaction record: bundle-sync-marker-fix"
-Cohesion: 0.08
-Nodes (24): Compaction record: bundle-sync-marker-fix, Section 10: audit-cycle-1.md, Section 11: log.md#s1-2026-09-26, Section 1: SHIPPED.md#scope-reconciliation, Section 2: SHIPPED.md#verification, Section 3: SHIPPED.md#audit, Section 4: SHIPPED.md#no-gos-honored, Section 5: SHIPPED.md#rabbit-holes-and-deviations (+16 more)
+### Community 93 - ".project/knowledge/decisions/effective-sync-bases-and-bounded-font-discovery.md"
+Cohesion: 0.05
+Nodes (39): Consequences, Decision, Decision: Effective sync bases and bounded font discovery, References, Summary, Audit context, Effective-base contract and boundaries, Source-review supplement: bundle-sync-marker-fix (+31 more)
 
 ### Community 94 - "workflow-doctor.test.mts"
-Cohesion: 0.12
-Nodes (16): MAX_ACCESS_BYTES, bunProbe, CaptureGroup, captureMiswirings, Check, discoverMcpVendors(), doctorNodeExecutable(), doctorScript (+8 more)
+Cohesion: 0.08
+Nodes (35): bunProbe, CaptureGroup, captureMiswirings, captureSettings(), captureWiring(), Check, checks(), contractCheck() (+27 more)
 
 ### Community 95 - "Audit cycle1 — P2d and P2c (separate from completed P1/P2a audit)"
 Cohesion: 0.10
@@ -899,15 +878,15 @@ Nodes (13): Audit evidence and limits, Audit triage, Build and Orca history, Coh
 
 ### Community 97 - "mcp.test.mts"
 Cohesion: 0.05
-Nodes (38): Fake, AccessFileData, CheckReportPrinted, ConnectReport, base, ConnectRun, mcpToon(), noChild() (+30 more)
+Nodes (39): Fake, AccessFileData, CheckReportPrinted, ConnectReport, base, ConnectRun, mcpToon(), noChild() (+31 more)
 
 ### Community 98 - "config.mts"
-Cohesion: 0.05
-Nodes (66): inspectExisting(), unsupportedVersion(), CAVEMAN_MODES, COORDINATOR_KEYS, coordinatorValidators, defaultOrca(), engineValidators, errorCode() (+58 more)
+Cohesion: 0.06
+Nodes (58): CAVEMAN_MODES, COORDINATOR_KEYS, coordinatorValidators, defaultDeps(), defaultOrca(), engineValidators, errorCode(), expectBoolean() (+50 more)
 
 ### Community 99 - "ledger-schema.mts"
-Cohesion: 0.07
-Nodes (37): checkEntry(), CLASSES, Disposition, DISPOSITIONS, DONE_WORK_FILE, FILE_KEYS, FileAccount, FileRef (+29 more)
+Cohesion: 0.08
+Nodes (37): overlayWorkflow(), accountFiles(), bodyHashOf(), checkEntry(), CLASSES, destinationRefusal(), Disposition, DISPOSITIONS (+29 more)
 
 ### Community 100 - "Rollback Plan: [Feature Name]"
 Cohesion: 0.15
@@ -921,9 +900,9 @@ Nodes (12): Component Design, Data Model Changes, Design Decisions, Design: [Fea
 Cohesion: 0.18
 Nodes (16): assertHealthy(), COMMANDS, comparable(), docsOnlyDoctorFailures(), graphifyShape(), migrateConfig(), nodeExecutable, oldProject() (+8 more)
 
-### Community 103 - ".claude/agents/planner.md"
-Cohesion: 0.07
-Nodes (24): 1. Requirements Analysis, 2. Architecture Review, 3. Step Breakdown, 4. Implementation Order, Best Practices, Plan Format, Planning Process, Red Flags to Check (+16 more)
+### Community 103 - "Issue: the git-ignored `ai_workflow_env.json` (runner `bun`) makes a test that empties PATH fail on a developer machine"
+Cohesion: 0.04
+Nodes (44): 1. Requirements Analysis, 2. Architecture Review, 3. Step Breakdown, 4. Implementation Order, Best Practices, Plan Format, Planning Process, Red Flags to Check (+36 more)
 
 ### Community 104 - "Refactor & Dead Code Cleaner"
 Cohesion: 0.07
@@ -934,12 +913,12 @@ Cohesion: 0.13
 Nodes (15): 1. Understand the UI requirement, 2. Load design rules, 3. Design component hierarchy, 4. ASCII wireframe (for complex layouts), 5. Generate component skeletons, 6. Generate i18n key list (if applicable), 7. Self-validate each generated file, 8. Present for approval (+7 more)
 
 ### Community 106 - "MCP servers: server list and access contract"
-Cohesion: 0.16
-Nodes (16): Access data: `.project/mcp/access.json`, `check`: probes, `list --json`, MCP servers: server list and access contract, `migrate` from the 09a registry, Names only, Reading rules, `recover` (+8 more)
+Cohesion: 0.08
+Nodes (32): claude(), Access data: `.project/mcp/access.json`, `check`: probes, Fix table, `list --json`, MCP servers: server list and access contract, `migrate` from the 09a registry, Names only (+24 more)
 
 ### Community 107 - "orca-run.mts"
-Cohesion: 0.10
-Nodes (45): defaultDeps(), dispatchWithRetries(), finishCoordinatorAttempt(), needsOutcome(), validServerIds(), report(), bad(), checkCatalog() (+37 more)
+Cohesion: 0.07
+Nodes (59): defaultDeps(), dispatchWithRetries(), finishCoordinatorAttempt(), report(), bad(), checkCatalog(), CliError, collectInput() (+51 more)
 
 ### Community 108 - "Rollback Plan: [Feature Name]"
 Cohesion: 0.15
@@ -950,36 +929,36 @@ Cohesion: 0.15
 Nodes (12): Component Design, Data Model Changes, Design Decisions, Design: [Feature Name], Files to Create/Modify, Implementation Steps, Open Questions, Overview (+4 more)
 
 ### Community 110 - "installed-upgrade.test.mts"
-Cohesion: 0.16
-Nodes (20): `connect` (09b track B2), SYNCED_DIRS, baseline(), command(), deps, durableHashes(), exists(), flags (+12 more)
+Cohesion: 0.18
+Nodes (18): `connect` (09b track B2), baseline(), command(), deps, durableHashes(), exists(), flags, git() (+10 more)
 
 ### Community 111 - "mcp-vendors.mts"
-Cohesion: 0.04
-Nodes (81): absentWithLegacy(), runCli(), advance(), allowed(), CLAUDE_STATUS_MAP, ClaudeProbe, ClaudeProbeEntry, claudeUserConfig (+73 more)
+Cohesion: 0.05
+Nodes (79): absentWithLegacy(), runCli(), advance(), allowed(), CLAUDE_STATUS_MAP, ClaudeProbe, ClaudeProbeEntry, claudeUserConfig (+71 more)
 
-### Community 112 - "Optional Orca vendor policy"
-Cohesion: 0.10
-Nodes (19): claude(), Fix table, Automatic start (every workflow phase), Codex startup and coordinator preparation, Contract check, Explicit runtime inspection, Inspect without execution, `integrations.orca` in `ai-workflow.toon` (schemaVersion 3) (+11 more)
+### Community 112 - "pitch-compress.test.mts"
+Cohesion: 0.20
+Nodes (13): overlayKnowledge(), renderIndex(), MAX_HELPS_LENGTH, fixture(), groupedMapping(), groupedPitch(), groupOf(), keep() (+5 more)
 
 ### Community 113 - "outcome-record.mts"
-Cohesion: 0.07
-Nodes (46): DEFAULT_PER_FILE_REFS, DEFAULT_REF_BUDGET, DEFAULT_TOTAL_REFS, deriveOutcomeRefs(), deriveRefs(), DeriveResult, dropHubTargets(), extractPathMentions() (+38 more)
+Cohesion: 0.06
+Nodes (44): Pitch Compress, DEFAULT_PER_FILE_REFS, DEFAULT_REF_BUDGET, DEFAULT_TOTAL_REFS, DeriveInput, deriveRefs(), DeriveResult, extractPathMentions() (+36 more)
 
 ### Community 114 - "orca-launch-gate.test.mts"
-Cohesion: 0.11
-Nodes (19): agentProber(), common, engineRoot(), EXAMPLE, fixture(), nodeDeps, Obj, ok (+11 more)
+Cohesion: 0.12
+Nodes (18): agentProber(), common, engineRoot(), EXAMPLE, fixture(), nodeDeps, Obj, ok (+10 more)
 
 ### Community 115 - "Harness Integration Guide"
 Cohesion: 0.17
 Nodes (12): Capability Profiles, Caveman Mode, Claude Code, Codex, Harness Integration Guide, Instance-managed Skills, Mandatory: project-root `ai-workflow.toon`, OpenCode (+4 more)
 
-### Community 116 - "evaluateLaunch"
-Cohesion: 0.12
-Nodes (21): prompt(), defaultDeps(), evaluateLaunch(), isWorkerContext(), launcherAcceptable(), launchWorker(), readInstalledAgents(), orca-auto-start-all-phases leftovers (audit cycles 1-2, 2026-10-08) (+13 more)
+### Community 116 - "runDirect"
+Cohesion: 0.14
+Nodes (21): evaluateLaunch(), isWorkerContext(), lookupWorker(), runDirect(), From archify-replaces-state (2026-11-23), orca-auto-start-all-phases leftovers (audit cycles 1-2, 2026-10-08), orca-engines-range leftovers, unified-toon-config leftovers (2026-10-16) (+13 more)
 
-### Community 117 - ".project/knowledge/issues/hardening-a-shared-reader-made-its-writer-destructive.md"
+### Community 117 - "Pattern: When aggregates can be undone, store where each record was counted, and never clamp"
 Cohesion: 0.04
-Nodes (66): What it reads, and what it never does, Consequences, Decision: the metrics collector holds a kernel-owned loopback lease, not a lock file, References, Summary, Consequences, Decision, Decision: how token metrics record and report vendor, model, agent, effort and skill (+58 more)
+Nodes (58): ccusage report, Token Consumption, Upgrading from the old collector, Consequences, Decision: the metrics collector holds a kernel-owned loopback lease, not a lock file, References, Summary, Consequences (+50 more)
 
 ### Community 118 - "Wireframe: [Feature Name]"
 Cohesion: 0.17
@@ -989,13 +968,13 @@ Nodes (11): Accessibility Notes, Component Map, Design Tokens Used, Desktop (>= 
 Cohesion: 0.17
 Nodes (11): Accessibility Notes, Component Map, Design Tokens Used, Desktop (>= 1024px), Interactive Elements, Mobile (< 768px), Open Questions, Screen Layout (+3 more)
 
-### Community 120 - "convertV2"
-Cohesion: 0.15
-Nodes (14): Built, convertV2(), ConfigModel, Why, Follow-ups and historical limits, Historical contradictions, Audit and review chronology, Delivered behavior (+6 more)
+### Community 120 - "Source-review supplement: orca-role-pools"
+Cohesion: 0.10
+Nodes (22): Built, convertV2(), ConfigModel, Critique findings, Follow-ups and historical limits, Historical contradictions, Incidents, Knowledge and lessons (+14 more)
 
 ### Community 121 - "project-state.mts"
-Cohesion: 0.15
-Nodes (27): BUNDLE_ROOT, checkedDirectory(), detectProjectState(), errorCode(), evidencePath(), FILESYSTEM_CODES, HARNESS_ROOTS, hasBundleSetup() (+19 more)
+Cohesion: 0.07
+Nodes (51): capabilityMutant(), mutant(), BUNDLE_ROOT, checkedDirectory(), detectProjectState(), errorCode(), evidencePath(), FILESYSTEM_CODES (+43 more)
 
 ### Community 122 - "Wireframe: [Feature Name]"
 Cohesion: 0.17
@@ -1006,32 +985,32 @@ Cohesion: 0.17
 Nodes (11): Accessibility Notes, Component Map, Design Tokens Used, Desktop (>= 1024px), Interactive Elements, Mobile (< 768px), Open Questions, Screen Layout (+3 more)
 
 ### Community 124 - "Compaction record: native-safety-feasibility"
-Cohesion: 0.18
-Nodes (11): Compaction record: native-safety-feasibility, Section 10: log.md#2026-09-26-shipped, Section 1: SHIPPED.md#reconciliation, Section 2: SHIPPED.md#verification-and-audit, Section 3: SHIPPED.md#no-gos-and-documentation, Section 4: SHIPPED.md#knowledge-and-remaining-work, Section 5: SHIPPED.md#delivery, Section 6: pitch.md#no-gos (+3 more)
+Cohesion: 0.11
+Nodes (16): Assurance limits, Audit triage, Problem and plan contract, Source-review supplement: native-safety-feasibility, Compaction record: native-safety-feasibility, Section 10: log.md#2026-09-26-shipped, Section 1: SHIPPED.md#reconciliation, Section 2: SHIPPED.md#verification-and-audit (+8 more)
 
 ### Community 125 - "browser-runtime.test.mts"
-Cohesion: 0.11
-Nodes (26): BrowserReport, catalogEntry(), cli(), CliOptions, CliState, cliStatus(), defaultDeps(), defaultRegistry (+18 more)
+Cohesion: 0.07
+Nodes (35): BrowserReport, catalogEntry(), cli(), CliOptions, CliState, cliStatus(), defaultDeps(), defaultRegistry (+27 more)
 
-### Community 126 - "orca-reconcile.test.mts"
-Cohesion: 0.11
-Nodes (14): CATALOG, complete(), deps, ENV, Fixture, git(), node(), read() (+6 more)
+### Community 126 - "Compaction record: orca-vendor-reconcile"
+Cohesion: 0.13
+Nodes (13): Historical assurance and limitations, Review and commit provenance, Scope and build decisions, Source-review supplement: orca-vendor-reconcile, Compaction record: orca-vendor-reconcile, Section 1: SHIPPED.md#final-verification, Section 2: SHIPPED.md#reconciliation, Section 3: SHIPPED.md#audit (+5 more)
 
 ### Community 127 - "orca-ledger.mts"
 Cohesion: 0.06
-Nodes (62): settleWithoutEvidence(), authorizedPathsOverlap(), canonical(), ClaimResult, COORDINATOR_FROM_CLAIMED, countsTowardCapacity(), createLedger(), acquireIntegration() (+54 more)
+Nodes (60): settleWithoutEvidence(), authorizedPathsOverlap(), canonical(), ClaimResult, COORDINATOR_FROM_CLAIMED, countsTowardCapacity(), createLedger(), acquireIntegration() (+52 more)
 
 ### Community 128 - "Phase 4: Ship"
 Cohesion: 0.14
 Nodes (14): 1. Final verification (mandatory), 2. Pitch ↔ implementation reconciliation → SHIPPED.md, 3. Knowledge extraction (mandatory, structured), 4. Status compaction (≤100 lines hard cap), 5. Followups handling, 6. Doc updates (conditional, recorded), Activities (in order), Confirmation gate (+6 more)
 
 ### Community 129 - "mcp-json-entry.test.mts"
-Cohesion: 0.07
-Nodes (47): directory(), state(), addJsonEntry(), areUnchanged(), errorCode(), isRecord(), isSameFile(), isSameVersion() (+39 more)
+Cohesion: 0.09
+Nodes (26): directory(), state(), NEW_FILE_MODE, ADDED, base, CURSOR, CURSOR_USER, duringWrite() (+18 more)
 
 ### Community 130 - ".project/knowledge/issues/fixtures-built-from-the-shipped-list-hide-what-a-real-install-holds.md"
-Cohesion: 0.06
-Nodes (34): Decision, Decision: 2.65.0 fixes only the three reported bugs, Lesson, Limits and open items, References, Summary, Decision, Decision: 2.65.1 makes workflow tests pass in installed projects by copying only shipped files (+26 more)
+Cohesion: 0.05
+Nodes (39): Accepted costs, Decision, Decision: setup offers kickoff recovery only for missing files, before code or shaping, References, Summary, Why not the alternatives, Decision: setup detects the project state and asks when it cannot be sure, Limits (+31 more)
 
 ### Community 131 - "ADR-NNNN: [Decision Title]"
 Cohesion: 0.18
@@ -1042,8 +1021,8 @@ Cohesion: 0.18
 Nodes (10): Acceptance Criteria, Affected Areas, Description, Feature: [Feature Name], i18n Requirements, In Scope, Notes, Out of Scope (+2 more)
 
 ### Community 133 - "pre-ship-verify.mts"
-Cohesion: 0.11
-Nodes (32): asRecord(), buildChecks(), Check, CHECK_KEYS, CheckResult, CheckSource, CLI_BY_MANAGER, diffSanity() (+24 more)
+Cohesion: 0.12
+Nodes (30): asRecord(), buildChecks(), Check, CHECK_KEYS, CheckResult, CheckSource, CLI_BY_MANAGER, diffSanity() (+22 more)
 
 ### Community 134 - "/test-strategy — Smart Testing"
 Cohesion: 0.10
@@ -1054,40 +1033,40 @@ Cohesion: 0.15
 Nodes (13): AI Workflow, Configuration, Contributing, Documentation, Features, How it works, License, Project layout (+5 more)
 
 ### Community 136 - "config-migrate.test.mts"
-Cohesion: 0.10
-Nodes (12): BACKUP_DIR, STATE_FILE, after(), deps, LEGACY, MCP_TOON, POLICY, project() (+4 more)
+Cohesion: 0.09
+Nodes (15): BACKUP_DIR, STATE_FILE, after(), deps, LEGACY, MCP_TOON, POLICY, project() (+7 more)
 
-### Community 137 - "orca-preflight.mts"
-Cohesion: 0.16
-Nodes (21): Probe child process policy, absolutePathEntries(), byteLength(), CALLS, cli(), Context, defaultDeps(), defaultRun() (+13 more)
+### Community 137 - "Phase 5: Cooldown"
+Cohesion: 0.14
+Nodes (14): 1. Knowledge health audit, 2. Issue → pattern → rule promotion, 3. Parked pitches review, 4. Followups triage, 5. Output: cooldown report, 6. User approval gate, Activities (in order), Adaptive frequency (+6 more)
 
-### Community 138 - ".project/knowledge/decisions/kickoff-recovery-is-offered-only-for-missing-files-before-code-or-shaping.md"
-Cohesion: 0.11
-Nodes (17): Accepted costs, Decision, Decision: setup offers kickoff recovery only for missing files, before code or shaping, References, Summary, Why not the alternatives, Decision: setup detects the project state and asks when it cannot be sure, Limits (+9 more)
+### Community 138 - "/impact — Impact Analysis"
+Cohesion: 0.14
+Nodes (14): 1. Load the design plan, 2. Trace downstream consumers, 3. Check boundary violations, 4. Identify affected tests, 5. Check knowledge graph for relevant warnings, 6. Risk summary, Confirmation Gate, Context Budget (+6 more)
 
 ### Community 139 - "toon-data.mts"
-Cohesion: 0.11
-Nodes (33): DATA_GRAMMAR_VERSION, DataError, dataErrorCodes, DataProblem, encodeArray(), encodeObject(), EncodeOutcome, fail() (+25 more)
+Cohesion: 0.18
+Nodes (18): DATA_GRAMMAR_VERSION, DataError, DataProblem, encodeArray(), encodeObject(), EncodeOutcome, FORBIDDEN_DATA_KEYS, hasLoneSurrogate() (+10 more)
 
 ### Community 140 - "data-file.mts"
 Cohesion: 0.14
-Nodes (27): What to do, candidates(), checkJsonValue(), dataFileErrorCodes, DataFormat, DataReadResult, DataRefusal, DataWriteResult (+19 more)
+Nodes (26): What to do, candidates(), checkJsonValue(), dataFileErrorCodes, DataFormat, DataReadResult, DataRefusal, DataWriteResult (+18 more)
 
-### Community 141 - "Decision: how `/pitch-compress` decides a deletion is safe"
-Cohesion: 0.10
-Nodes (17): Consequences, Context, Decision, Decision: accept reviewed destination drift by binding both versions, Consequences, Decision, Decision: how `/pitch-compress` decides a deletion is safe, References (+9 more)
+### Community 141 - "add-skill.test.mts"
+Cohesion: 0.22
+Nodes (12): phases, afterWrite(), captureDeps(), commit(), { context, digest, json, snapshot, readRegistry, transact, recover, resolveFile }, fixture(), git(), here (+4 more)
 
 ### Community 142 - "connected-memory-consolidation"
-Cohesion: 0.15
-Nodes (7): 2026-10-23 — umbrella closure approved and published, Closure log entry: connected-memory-consolidation, Remaining work: connected-memory-consolidation, baseline.mts, Measurement scripts: connected-memory-consolidation, precision.mts, connected-memory-consolidation
+Cohesion: 0.03
+Nodes (63): Consequences, Context, Decision, Decision: accept reviewed destination drift by binding both versions, Consequences, Decision, Decision: how `/pitch-compress` decides a deletion is safe, References (+55 more)
 
 ### Community 143 - "hooks"
 Cohesion: 0.15
 Nodes (12): _comment, hooks, PostToolUse, PreToolUse, SessionEnd, SessionStart, Stop, SubagentStart (+4 more)
 
 ### Community 144 - "orca-policy.mts"
-Cohesion: 0.06
-Nodes (43): OpenCode agent id, request ids and releasing workers, invalidOverrides, boundedInteger(), cli(), Coordinator, defaultDeps(), errorCode(), hasKeys() (+35 more)
+Cohesion: 0.07
+Nodes (40): OpenCode agent id, request ids and releasing workers, boundedInteger(), cli(), Coordinator, defaultDeps(), errorCode(), hasKeys(), inspectPath() (+32 more)
 
 ### Community 145 - "Entity: Name"
 Cohesion: 0.22
@@ -1106,12 +1085,12 @@ Cohesion: 0.22
 Nodes (8): Affected Files, Bug: [Short Description], Description, Environment, Expected Behavior, Fix, Reproduction Steps, Root Cause
 
 ### Community 149 - "FsDeps"
-Cohesion: 0.02
-Nodes (88): project(), tmpdir(), Coverage Targets (starting point — adjust per project), E2E Scope, File Organization, Guards and Fixes, Guards and Fixes: Prove the Test Can Fail, Mocking Discipline (+80 more)
+Cohesion: 0.03
+Nodes (57): project(), tmpdir(), Coverage Targets (starting point — adjust per project), E2E Scope, File Organization, Guards and Fixes, Guards and Fixes: Prove the Test Can Fail, Mocking Discipline (+49 more)
 
 ### Community 150 - "facts-deploy.mts"
-Cohesion: 0.14
-Nodes (22): DEPLOY_LIMITS, DeployFacts, DeployFs, deployPage(), DeployPlatform, DeployService, fit(), imageName() (+14 more)
+Cohesion: 0.13
+Nodes (23): CiFacts, DEPLOY_LIMITS, DeployFacts, DeployFs, deployPage(), DeployPlatform, DeployService, fit() (+15 more)
 
 ### Community 151 - "Entity: Name"
 Cohesion: 0.22
@@ -1125,9 +1104,9 @@ Nodes (13): ProjectBudgets, api(), countingReadSql(), deps, drizzle(), fixture()
 Cohesion: 0.08
 Nodes (26): Compaction record: independent-rereview-catch-up, Section 10: pitch.md#rabbit-holes, Section 11: audit-cycle-1.md, Section 12: deviations.md#s0-2026-09-26, Section 13: deviations.md#s4-2026-09-26, Section 14: deviations.md#s1-2026-09-26, Section 15: deviations.md#s2-2026-09-26, Section 16: deviations.md#s2-gate-2026-09-27 (+18 more)
 
-### Community 154 - "project-state.test.mts"
-Cohesion: 0.10
-Nodes (27): files(), walk(), capabilityMutant(), mutant(), main(), MAX_SCAN_DEPTH, MAX_SCAN_ENTRIES, accessSync() (+19 more)
+### Community 154 - "pitch-archive.test.mts"
+Cohesion: 0.33
+Nodes (11): commitFixtureLedger(), editLedger(), fixture(), keepV2(), placeLedger(), read(), seedShippedPitch(), testDeps (+3 more)
 
 ### Community 155 - "/setup — Project Setup & Context Generation"
 Cohesion: 0.10
@@ -1147,23 +1126,23 @@ Nodes (8): Affected Files, Bug: [Short Description], Description, Environment, E
 
 ### Community 159 - "facts-project.mts"
 Cohesion: 0.10
-Nodes (44): Project depth (pitch `state-project-depth`), Fact, createProjectFacts(), chooseSource(), database(), detectSources(), discoverWorkspaces(), expandWorkspace() (+36 more)
+Nodes (43): Project depth (pitch `state-project-depth`), Fact, Status, createProjectFacts(), chooseSource(), database(), detectSources(), discoverWorkspaces() (+35 more)
 
 ### Community 160 - "consolidation-migrate.mts"
-Cohesion: 0.08
-Nodes (48): Change, ensureDirectory(), errorCode(), inspect(), legacyInventory(), main(), MAX_MIGRATION_FILES, MAX_TEMPLATE_BYTES (+40 more)
+Cohesion: 0.07
+Nodes (49): Change, ensureDirectory(), errorCode(), inspect(), legacyInventory(), main(), MAX_MIGRATION_FILES, MAX_TEMPLATE_BYTES (+41 more)
 
 ### Community 161 - "spawnSync"
-Cohesion: 0.04
-Nodes (58): stopped(), fixture(), run(), flags, repo, script, testDeps, tmpdir() (+50 more)
+Cohesion: 0.06
+Nodes (30): stopped(), fixture(), run(), flags, repo, script, testDeps, tmpdir() (+22 more)
 
 ### Community 162 - ".project/knowledge/patterns/an-ownership-predicate-must-mirror-the-claim-transactions-set.md"
-Cohesion: 0.13
-Nodes (15): Decision, Decision: an Orca pool pick takes the least-loaded eligible member of the current Run, Limits (kept), Summary, Fix and rule, Issue: a worker that fails before it is claimed never gains load, so least-load picks it every time, Symptom, How to apply (+7 more)
+Cohesion: 0.05
+Nodes (34): Decision, Decision: an Orca pool pick takes the least-loaded eligible member of the current Run, Limits (kept), Summary, Consequences, Context, Decision, Decision: what the review bench protects against (+26 more)
 
 ### Community 163 - "orca-apply.mts"
-Cohesion: 0.10
-Nodes (34): AdmittedEntry, applyAdmitted(), ApplyResult, ensureParents(), entryPaths(), ENV_ALLOWLIST, errorCode(), Fail (+26 more)
+Cohesion: 0.08
+Nodes (42): Existing, Prior, Pinned, PinnedDirectory, AdmittedEntry, AdmittedWorker, applyAdmitted(), ApplyResult (+34 more)
 
 ### Community 164 - "Issue: Title"
 Cohesion: 0.25
@@ -1173,21 +1152,21 @@ Nodes (7): Issue: Title, Prevention, Related, Root Cause, Solution, Summary, Sym
 Cohesion: 0.25
 Nodes (7): Examples in Codebase, Pattern: Title, Related Patterns, Summary, The Pattern, When NOT to Use, When to Use
 
-### Community 166 - "Shipped: 11-state-multi-page, Track A"
-Cohesion: 0.14
-Nodes (12): receiptFor(), Hill chart: 11-state-multi-page (Track A), Hill positions reference, Positions, Stuck-uphill watch, Track B positions, Doc updates, Followups generated (+4 more)
+### Community 166 - "Hill chart: 11-state-multi-page (Track A)"
+Cohesion: 0.33
+Nodes (5): Hill chart: 11-state-multi-page (Track A), Hill positions reference, Positions, Stuck-uphill watch, Track B positions
 
 ### Community 167 - ".claude/agents/cross-pitch-conflict-checker.md"
 Cohesion: 0.17
 Nodes (8): Constraints, Inputs (provided by dispatcher), Output structure, Process, Constraints, Inputs (provided by dispatcher), Output structure, Process
 
 ### Community 168 - "legacy-upgrades/portable-skill-installation.md"
-Cohesion: 0.08
-Nodes (19): Add Skill, Add Skill, Bundle default skills, Guardrails, Install flow, Lifecycle, When to use, Add Skill (+11 more)
+Cohesion: 0.10
+Nodes (15): Add Skill, files(), walk(), Add Skill, Bundle default skills, Guardrails, Install flow, Lifecycle (+7 more)
 
 ### Community 169 - "createNodeDeps"
-Cohesion: 0.05
-Nodes (44): Workflow Doctor, fakeHost(), commandOf(), defaultDeps(), freeOpencodePort(), FreeOptions, FreeResult, FreeStatus (+36 more)
+Cohesion: 0.07
+Nodes (35): commandOf(), defaultDeps(), freeOpencodePort(), FreeOptions, FreeResult, FreeStatus, isServe(), Listener (+27 more)
 
 ### Community 170 - ".cursor/agents/code-reviewer.md"
 Cohesion: 0.13
@@ -1197,9 +1176,9 @@ Nodes (14): Approval criteria, Best Practices (LOW), Code Quality (HIGH), Confid
 Cohesion: 0.11
 Nodes (18): markUnknownLiveness(), Adaptive gate, Bug-fix variant, Confirmation gate (when the overview's `/build end` row says gated: big-batch, bug-fix, hotfix), Inline UX 5-question check (UI scopes only), log.md and deviations.md discipline, MCP scopes (when any planned scope has `needs`), Optional Orca coordination (+10 more)
 
-### Community 172 - "skill-sync.mts"
-Cohesion: 0.07
-Nodes (39): AddSkillOptions, AddSkillResult, checkNamespace(), cli(), { context, digest, json, snapshot, readRegistry, transact, recover, resolveFile }, defaultDeps(), { discoverVendors, adapters }, globalLink() (+31 more)
+### Community 172 - "add-skill.mts"
+Cohesion: 0.11
+Nodes (24): AddSkillOptions, AddSkillResult, checkNamespace(), cli(), { context, digest, json, snapshot, readRegistry, transact, recover, resolveFile }, defaultDeps(), { discoverVendors, adapters }, globalLink() (+16 more)
 
 ### Community 173 - "Issue: Title"
 Cohesion: 0.25
@@ -1210,12 +1189,12 @@ Cohesion: 0.25
 Nodes (7): Examples in Codebase, Pattern: Title, Related Patterns, Summary, The Pattern, When NOT to Use, When to Use
 
 ### Community 175 - "orca-launch-gate.mts"
-Cohesion: 0.11
-Nodes (20): BriefResult, CONTROL, Env, InstalledAgentsOptions, Json, LaunchDecision, LaunchOptions, LaunchRequest (+12 more)
+Cohesion: 0.10
+Nodes (27): BriefResult, buildWorkerEnv(), CONTROL, defaultDeps(), Env, InstalledAgentsOptions, Json, LaunchDecision (+19 more)
 
 ### Community 176 - "Source-review supplement: state-ai-authoring"
-Cohesion: 0.14
-Nodes (14): value(), slot(), Audit cycle 1, Build deviations and rulings, Follow-ups and limits, Historical contradictions, Knowledge and lessons, Live harness and matrix (+6 more)
+Cohesion: 0.20
+Nodes (10): slot(), Audit cycle 1, Build deviations and rulings, Follow-ups and limits, Historical contradictions, Live harness and matrix, Scope and contract, Source-review supplement: state-ai-authoring (+2 more)
 
 ### Community 177 - ".claude/agents/eval-regression-projector.md"
 Cohesion: 0.17
@@ -1231,7 +1210,7 @@ Nodes (6): Consequences, Context, Decision, Decision Title, References, Summary
 
 ### Community 180 - "facts-ci.mts"
 Cohesion: 0.16
-Nodes (16): CI_DIR, CI_LIMITS, CiFacts, CiFs, CiJob, CiWorkflow, deliveryPage(), deliveryWorkflow() (+8 more)
+Nodes (18): CI_DIR, CI_LIMITS, CiFs, CiJob, CiWorkflow, deliveryPage(), deliveryWorkflow(), fit() (+10 more)
 
 ### Community 181 - "Steps"
 Cohesion: 0.12
@@ -1242,20 +1221,20 @@ Cohesion: 0.13
 Nodes (11): Dependency Security, After Approved Remediation, Dependency Security, Output, Procedure, Safety Rules, After Approved Remediation, Dependency Security (+3 more)
 
 ### Community 183 - ".claude/agents/architect.md"
-Cohesion: 0.04
-Nodes (38): fix, 1. Current State Analysis, 1. Modularity & Separation of Concerns, 2. Requirements Gathering, 2. Scalability, 3. Design Proposal, 3. Maintainability, 4. Security (+30 more)
+Cohesion: 0.07
+Nodes (27): 1. Current State Analysis, 1. Modularity & Separation of Concerns, 2. Requirements Gathering, 2. Scalability, 3. Design Proposal, 3. Maintainability, 4. Security, 4. Trade-Off Analysis (+19 more)
 
 ### Community 184 - "/search — Search Project Knowledge"
-Cohesion: 0.14
-Nodes (10): search, Date filter (`since:`), Decision filter (`decision:`), Error filter (`error:`), Important Rules, /search — Search Project Knowledge, Search Tips, Special Filters (+2 more)
+Cohesion: 0.08
+Nodes (21): search, 1. Parse Search Query, 2. Search by Scope, 3. Rank Results, 4. Present Results, 5. Offer Actions, ADRs (`/search adrs "query"`), All (default) (+13 more)
 
 ### Community 185 - "Compaction record: workflow-usage-metrics"
 Cohesion: 0.10
 Nodes (21): Compaction record: workflow-usage-metrics, Section 10: deviations.md#d3-audit-hardening-and-path-check-boundary, Section 11: deviations.md#d4-coupled-modules-and-explicit-schema-validation, Section 12: log.md#2026-10-08-s1-start, Section 13: log.md#s1-verification-attempt-1, Section 14: log.md#s1-compatibility-run, Section 15: log.md#s1-exit-evidence-complete, Section 16: log.md#s2-start-approved (+13 more)
 
-### Community 186 - ".project/knowledge/patterns/prove-a-guard-test-with-an-in-memory-mutant.md"
+### Community 186 - "Pattern: a source scanner fails closed on whatever it cannot read"
 Cohesion: 0.06
-Nodes (37): Consequences, Decision, Decision: how the runtime boundary is validated, Summary, Issue: guard tests can fail for the wrong reason, Issue: rounding a remaining budget to zero disables subprocess cancellation, Context, Evidence (+29 more)
+Nodes (32): Consequences, Decision, Decision: how the runtime boundary is validated, Summary, Dependencies, Entity: Graphify (knowledge-graph front end), Interactions, Key APIs (+24 more)
 
 ### Community 187 - "facts-sql.test.mts"
 Cohesion: 0.11
@@ -1277,25 +1256,25 @@ Nodes (16): Audit and owner decisions, Audit chronology, Build log highlights, C
 Cohesion: 0.23
 Nodes (5): checkCollisions(), reconcile(), reconcileEntry(), RegistryApi, VendorsApi
 
-### Community 192 - "Build Error Resolver"
-Cohesion: 0.17
-Nodes (12): 1. Collect All Errors, 2. Fix Strategy (MINIMAL CHANGES), 3. Common Fixes, Build Error Resolver, Core Responsibilities, Diagnostic Commands, DO and DON'T, Priority Levels (+4 more)
+### Community 192 - ".claude/agents/build-error-resolver.md"
+Cohesion: 0.06
+Nodes (25): test-strategy, 1. Collect All Errors, 2. Fix Strategy (MINIMAL CHANGES), 3. Common Fixes, Build Error Resolver, Core Responsibilities, Diagnostic Commands, DO and DON'T (+17 more)
 
 ### Community 193 - "AGENTS.md"
-Cohesion: 0.14
-Nodes (12): Architecture, Codex Orca coordination, Confirmation gate (always), Guardrails, Product, Project Records, Project specifics, Response style (caveman mode) (+4 more)
+Cohesion: 0.13
+Nodes (13): Architecture, Codex Orca coordination, Confirmation gate (always), Guardrails, Product, Project Records, Project specifics, Response style (caveman mode) (+5 more)
 
-### Community 194 - "Rule: every canonical-file edit ships its Cursor byte-copy regen in the same commit"
-Cohesion: 0.25
-Nodes (8): Exemptions, Failure mode this prevents, Related, Rule: every canonical-file edit ships its Cursor byte-copy regen in the same commit, The rule, Verification, When this rule does NOT apply, Why this rule exists
+### Community 194 - "workflow-metrics-report.test.mts"
+Cohesion: 0.19
+Nodes (10): Draft, DraftBlock, draftOf(), factOf(), fixture(), nativeAt(), rowsOf(), scenario() (+2 more)
 
 ### Community 195 - "legacy-upgrade.mts"
-Cohesion: 0.10
-Nodes (43): projectNames(), readProjectBytes(), readProjectText(), RecordMeta, destinationPath(), destinationRefusal(), apply(), ApplyOptions (+35 more)
+Cohesion: 0.18
+Nodes (29): projectNames(), readProjectBytes(), readProjectText(), deriveOutcomeRefs(), destinationPath(), apply(), ApplyOptions, approvedSources() (+21 more)
 
 ### Community 196 - "makeSync"
-Cohesion: 0.24
-Nodes (21): makeSync(), applyEntry(), archifyPinStep(), assertNoSymlinkPath(), caseRenamePaths(), compareFlagged(), makeBaseLookup(), preflightSource() (+13 more)
+Cohesion: 0.15
+Nodes (37): argValue(), classify(), codeOf(), commandFailure(), main(), makeSync(), applyEntry(), archifyPinStep() (+29 more)
 
 ### Community 197 - "skill-compress-guard.test.mts"
 Cohesion: 0.21
@@ -1310,20 +1289,20 @@ Cohesion: 0.22
 Nodes (9): 1. Knowledge gate (mandatory, FIRST), 2. Set boundaries, 3. Breadboard (not wireframe), 4. Address rabbit holes, 5. Write no-gos, 6. /critique (auto for big-batch + AI-prompt scopes), 7. Bet decision (three outcomes), Activities (in order) (+1 more)
 
 ### Community 200 - "stuck-uphill-detector.mts"
-Cohesion: 0.34
-Nodes (12): appendAudit(), checkPitchFile(), detectStuck(), HillRow, insidePitches(), listActivePitches(), main(), parseHill() (+4 more)
+Cohesion: 0.30
+Nodes (13): appendAudit(), checkPitchFile(), detectStuck(), HillRow, insidePitches(), listActivePitches(), main(), parseHill() (+5 more)
 
 ### Community 201 - "Lossless projection in replace-style upserts"
 Cohesion: 0.33
 Nodes (5): Anti-pattern, Data Modeling Rules, Lossless projection in replace-style upserts, Three safe options (in preference order), Why this matters
 
 ### Community 202 - "sync"
-Cohesion: 0.09
-Nodes (27): Entry fingerprints, `install`, Official MCP registry: `find`, `inspect`, `install` (09b track B1), Ownership ledger: `.project/mcp/managed.json`, Removal journal: `.project/mcp/journal.json`, `sync --apply --plan <digest>` (09b track A2b), `sync`: preview of adopt and remove (09b track A2a), Dispatch core (opt-in, library only) (+19 more)
+Cohesion: 0.08
+Nodes (29): Beyond the core pipeline, The pipeline, Entry fingerprints, `install`, Official MCP registry: `find`, `inspect`, `install` (09b track B1), Ownership ledger: `.project/mcp/managed.json`, Removal journal: `.project/mcp/journal.json`, `sync --apply --plan <digest>` (09b track A2b) (+21 more)
 
 ### Community 203 - "validate.test.mts"
-Cohesion: 0.09
-Nodes (24): ADAPTERS, boundaryFindings(), files, root, SKIP, sources, testDeps, tmpdir() (+16 more)
+Cohesion: 0.08
+Nodes (23): ADAPTERS, boundaryFindings(), files, root, SKIP, sources, testDeps, tmpdir() (+15 more)
 
 ### Community 204 - "orca-apply.test.mts"
 Cohesion: 0.14
@@ -1346,24 +1325,24 @@ Cohesion: 0.22
 Nodes (9): Audit cycle 1, Audit cycle 2 and destructive-reader regression, Audit cycle 3 and final confidence, Build verification and test-caught defects, Followups, knowledge and later history, Project state report: retained source detail, Report contract and authorities, Scope, vendor requirements and no-gos (+1 more)
 
 ### Community 209 - "types.mts"
-Cohesion: 0.11
-Nodes (24): discover(), FULL_ROOTS, launch, main(), MAX_WORKERS, Options, parseArgs(), select() (+16 more)
+Cohesion: 0.05
+Nodes (55): discover(), FULL_ROOTS, launch, main(), MAX_WORKERS, Options, parseArgs(), select() (+47 more)
 
-### Community 210 - "workflow-capture.test.mts"
-Cohesion: 0.11
-Nodes (12): LEDGER_FILE, CAPTURE_MESSAGES, CaptureEvent, CaptureResolver, CAPTURE_REGISTRATIONS, CaptureHookGroup, CONTEXT, metricTexts() (+4 more)
+### Community 210 - ".cursor/agents/planner.md"
+Cohesion: 0.15
+Nodes (12): 1. Requirements Analysis, 2. Architecture Review, 3. Step Breakdown, 4. Implementation Order, Best Practices, Plan Format, Planning Process, Red Flags to Check (+4 more)
 
 ### Community 211 - "toon-convert.test.mts"
 Cohesion: 0.18
 Nodes (15): dataEquals(), Conversion, convertOne(), formatMeasure(), main(), measure, deps, project() (+7 more)
 
-### Community 212 - "Build Error Resolver"
-Cohesion: 0.17
-Nodes (12): 1. Collect All Errors, 2. Fix Strategy (MINIMAL CHANGES), 3. Common Fixes, Build Error Resolver, Core Responsibilities, Diagnostic Commands, DO and DON'T, Priority Levels (+4 more)
+### Community 212 - "consolidation"
+Cohesion: 0.20
+Nodes (10): Consolidation scaffold migration, Large pitch folders, Per-pitch legacy upgrades, Upgrade from JavaScript entry files, Version Log & Bundle Sync, consolidation(), Next steps (what a sync cannot do for the project), Step 1 — Dry run (+2 more)
 
-### Community 213 - "orcaMultiAgentEnabled"
+### Community 213 - "orca-start-codex-hook.mts"
 Cohesion: 0.23
-Nodes (13): blockedLine(), leadingPhase(), main(), object(), ObjectValue, rootArgument(), blockedLine(), main() (+5 more)
+Nodes (12): blockedLine(), leadingPhase(), main(), object(), ObjectValue, rootArgument(), blockedLine(), main() (+4 more)
 
 ### Community 214 - "Project Kickoff"
 Cohesion: 0.15
@@ -1373,33 +1352,33 @@ Nodes (12): Context documents, Definition format, Gate, Hand-over, Interview, La
 Cohesion: 0.33
 Nodes (9): anchorsOf(), BrokenLink, checkLinks(), defaultDeps(), LinkReport, linksOf(), main(), slug() (+1 more)
 
-### Community 216 - "changelog.mts"
-Cohesion: 0.26
-Nodes (15): allArgs(), arg(), buildEntry(), bump(), codeOf(), EntryParts, fail(), insertEntry() (+7 more)
+### Community 216 - "State report"
+Cohesion: 0.20
+Nodes (10): Facts contract (`schemaVersion: 1`), Failure modes, How it is run here, Ownership and reset, Pinned Archify, Related, Run it, State report (+2 more)
 
 ### Community 217 - "Source-review supplement: instruction-compression"
 Cohesion: 0.13
 Nodes (15): Baseline experiment and S1 amendment, Delivered scope, Historical contradictions, Native observation and measurements, No-gos, rabbit holes and limits, Open items, Operational lessons, Plan, boundary and exit contract (+7 more)
 
 ### Community 218 - "skill-sync.test.mts"
-Cohesion: 0.18
-Nodes (14): discoverFormatter(), formatFiles(), main(), messageOf(), captureDeps(), { context, snapshot }, fixture(), git() (+6 more)
+Cohesion: 0.24
+Nodes (9): captureDeps(), { context, snapshot }, fixture(), git(), here, installFakePrettier(), sourceRepo(), testDeps (+1 more)
 
 ### Community 219 - "Steps"
 Cohesion: 0.06
 Nodes (27): knowledge-health, 1. Inventory all knowledge entries, 2. Check for staleness, 3. Check usage (pattern references), 4. Issue-to-Rule Promotion Check, 5. Cross-reference validation, 6. Tag coverage, 7. Generate recommendations (+19 more)
 
 ### Community 220 - "bundle-sync.mts"
-Cohesion: 0.10
-Nodes (25): argValue(), BaseLookup, colors, commandFailure(), Digest, Flagged, FLAGGED_FILES, IGNORE_NAMES (+17 more)
+Cohesion: 0.11
+Nodes (17): BaseLookup, colors, Digest, Flagged, FLAGGED_FILES, IGNORE_NAMES, Manifest, NextStep (+9 more)
 
 ### Community 221 - "OpenCode + Orca Handoff"
 Cohesion: 0.12
 Nodes (14): Configuration, Current adapter state, How to verify, Known blockers, Next steps to make Orca work from OpenCode, OpenCode + Orca Handoff, Orca runtime probe, Related files (+6 more)
 
 ### Community 222 - "Plan: 11-state-multi-page (Track A)"
-Cohesion: 0.10
-Nodes (19): Dispatch plan, Exit criteria per scope (machine-checkable), Exit criteria per scope (machine-checkable, ≥1 per scope), Facts found at /plan that shape the scopes, Later tracks (own plans, after Track A ships), Living-spec deviations log, Page set and file names (all in `.project/reports/`), Parallel dispatch plan (+11 more)
+Cohesion: 0.09
+Nodes (21): Dispatch plan, Exit criteria per scope (machine-checkable), Exit criteria per scope (machine-checkable, ≥1 per scope), Facts found at /plan that shape the scopes, Later tracks (own plans, after Track A ships), Living-spec deviations log, Page set and file names (all in `.project/reports/`), Parallel dispatch plan (+13 more)
 
 ### Community 223 - "Architectural Boundaries"
 Cohesion: 0.15
@@ -1418,12 +1397,12 @@ Cohesion: 0.17
 Nodes (8): Constraints, Inputs (provided by dispatcher), Output structure, Process, Constraints, Inputs (provided by dispatcher), Output structure, Process
 
 ### Community 227 - "stack.md"
-Cohesion: 0.07
-Nodes (15): test-strategy, ui-design, Constraints, Inputs (provided by dispatcher), Output structure, Process, Constraints, Inputs (provided by dispatcher) (+7 more)
+Cohesion: 0.06
+Nodes (24): ui-design, AI Language Behavior (if applicable), Hardcoded Copy Policy, Internationalization (i18n) Rules, Key Design, Locale Strategy, Message File Structure, Plurals and Variable Messages (+16 more)
 
 ### Community 228 - "Exit criteria per scope (machine-checkable, ≥1 per scope)"
-Cohesion: 0.08
-Nodes (25): Consolidation scaffold migration, Large pitch folders, Per-pitch legacy upgrades, Upgrade from JavaScript entry files, Version Log & Bundle Sync, consolidation(), partial(), Next steps (what a sync cannot do for the project) (+17 more)
+Cohesion: 0.13
+Nodes (15): partial(), Exit criteria per scope (machine-checkable, ≥1 per scope), P1-S1 — Relations manifest reader + validator, P1-S1b — Project-local overlay and registry exemption (so installed projects pass `--check`), P1-S2 — Derived path-reference edges, P1-S3 — Populate `relations.toon`, P1-S5 — Acceptance, docs, release record, P2a-S3 — Decision `status` / `supersedes` (+7 more)
 
 ### Community 229 - "workflow-contracts.test.mts"
 Cohesion: 0.25
@@ -1433,77 +1412,77 @@ Nodes (7): auditRequirements(), buildRequirements(), { fs, path }, kickoffHeadin
 Cohesion: 0.09
 Nodes (20): Decision: judge a knowledge-search change on blind tasks, with the rule fixed first, Limits, Method that worked, Ranking measurements before the study (dev sets, weak), Summary, The study's data, for tuning only, Why not citations or old questions, Constraints any retry must keep (+12 more)
 
-### Community 232 - "Feature: [Feature Name]"
+### Community 232 - "Portable skill defaults: retained design and verification"
 Cohesion: 0.20
-Nodes (10): Acceptance Criteria, Affected Areas, Description, Feature: [Feature Name], i18n Requirements, In Scope, Notes, Out of Scope (+2 more)
+Nodes (10): Audit findings and closure, Binding drift review, D1 mode and catalog behavior, D2 attribution and compression guard, D3 browser readiness, Grounding decisions, Knowledge release and downstream limits, Portable skill defaults: retained design and verification (+2 more)
 
 ### Community 233 - ".claude/skills/setup/SKILL.md"
-Cohesion: 0.05
-Nodes (29): setup, Active pitches, /cooldown due in: 5 ships, Followups backlog, Open rabbit holes across active pitches, Parked pitches, Recent ships (last 5), Status (+21 more)
+Cohesion: 0.09
+Nodes (16): setup, Active pitches, /cooldown due in: 5 ships, Followups backlog, Open rabbit holes across active pitches, Parked pitches, Recent ships (last 5), Status (+8 more)
 
 ### Community 234 - "/search — Search Project Knowledge"
 Cohesion: 0.10
 Nodes (20): 1. Parse Search Query, 2. Search by Scope, 3. Rank Results, 4. Present Results, 5. Offer Actions, ADRs (`/search adrs "query"`), All (default), Date filter (`since:`) (+12 more)
 
-### Community 235 - "Source-review supplement: workflow-usage-capture"
-Cohesion: 0.13
-Nodes (16): resolvePhaseContext(), What shipped, A1 prerequisite, Delivered behavior, Historical contradictions, Limits and open items, Measurements, Payload facts (+8 more)
-
-### Community 236 - "Phase 5: Cooldown"
-Cohesion: 0.06
-Nodes (27): Cooldown, 1. Knowledge health audit, 2. Issue → pattern → rule promotion, 3. Parked pitches review, 4. Followups triage, 5. Output: cooldown report, 6. User approval gate, Activities (in order) (+19 more)
-
-### Community 237 - ".project/knowledge/decisions/profile-detection-lives-in-frontmatter-not-in-the-model-id.md"
-Cohesion: 0.14
-Nodes (15): Alternatives Considered, Consequences, Decision, Decision: Agent profile detection lives in frontmatter, not in the model id, Negative, Positive, Status, When to Revisit (+7 more)
-
-### Community 238 - ".project/knowledge/decisions/workspace-report-reads-and-never-acts.md"
-Cohesion: 0.06
-Nodes (30): Decision, Decision: the command a person types is `ship-pitch`; the phase keeps the name `ship`, Limits (kept), Summary, Decision, Decision: the workspace report only reads; the knowledge index drops derived data, Limits, Summary (+22 more)
-
-### Community 239 - "Issue: a live evidence consumer outlived its retired pitch path"
-Cohesion: 0.13
-Nodes (14): Issue: a live evidence consumer outlived its retired pitch path, Prevention, Resolution, Summary, Symptoms and cause, Issue: a pitch folder accumulated files nothing consumes and could not be compacted, Prevention, Resolution (+6 more)
-
-### Community 240 - "Entity: Graphify (knowledge-graph front end)"
-Cohesion: 0.13
-Nodes (14): V1Plugin, withPlugin(), Dependencies, Entity: Graphify (knowledge-graph front end), Interactions, Key APIs, Location, Notes (+6 more)
-
-### Community 241 - "ADR-NNNN: [Decision Title]"
-Cohesion: 0.18
-Nodes (10): ADR-NNNN: [Decision Title], Alternatives Considered, Consequences, Context, Decision, Negative, Option A: [Name], Option B: [Name] (+2 more)
-
-### Community 242 - "Source-review supplement: token-attribution"
+### Community 235 - "Compaction record: fix-workflow-runner-env"
 Cohesion: 0.20
-Nodes (10): Build notes, Deviations, Historical contradictions, Open followups, Plan and gate decisions, Rabbit holes and risks, Rollout, Scope and design (+2 more)
+Nodes (10): Compaction record: fix-workflow-runner-env, Section 1: SHIPPED.md#final-verification, Section 2: SHIPPED.md#reconciliation, Section 3: SHIPPED.md#no-gos-honored, Section 4: SHIPPED.md#known-behavior-change, Section 5: SHIPPED.md#knowledge-extracted, Section 6: SHIPPED.md#followups, Section 7: log.md#verified-triage (+2 more)
+
+### Community 236 - ".claude/skills/cooldown/SKILL.md"
+Cohesion: 0.11
+Nodes (13): Cooldown, Activities (in order), Cooldown, Output, Per-item approval, Transition, When to use, Activities (in order) (+5 more)
+
+### Community 237 - "encodeData"
+Cohesion: 0.25
+Nodes (8): toon(), DATA_HEADER, dataErrorCodes, encodeData(), MAX_DATA_DEPTH, Box, refusedCode(), roundTrip()
+
+### Community 238 - ".project/knowledge/patterns/prove-ownership-by-shipped-content-before-removing-a-renamed-file.md"
+Cohesion: 0.09
+Nodes (21): Decision, Decision: the command a person types is `ship-pitch`; the phase keeps the name `ship`, Limits (kept), Summary, Fix and rule, Issue: a host added a built-in `/ship`, and the workflow's command of the same name stopped loading, Symptom, Issue: a one-line edit to a shipped template or skill broke eight tests (+13 more)
+
+### Community 239 - "Status"
+Cohesion: 0.25
+Nodes (8): Active pitches, /cooldown due now (29 releases since the 2026-10-23 forced cooldown; the 08 study released no version), /cooldown reviewed 2026-10-21 (forced; 5 ships since; due now, no decision pre-approved; consolidation shipped), Followups backlog, Open rabbit holes across active pitches, Parked pitches, Recent ships (last 5), Status
+
+### Community 240 - ".claude/skills/workflow-doctor/SKILL.md"
+Cohesion: 0.29
+Nodes (3): Workflow Doctor, Workflow Doctor, Workflow Doctor
+
+### Community 241 - ".claude/skills/project-kickoff/SKILL.md"
+Cohesion: 0.05
+Nodes (33): Architecture Context, Data Flow, Integrations, Layout, Optional Orca policy diagnostics, Overview, Project Records, Core Capabilities (+25 more)
+
+### Community 242 - "Portable skill installation: retained source history"
+Cohesion: 0.29
+Nodes (7): Audit findings and confidence, Delivered behavior and ownership, Followups and release history, Portable skill installation: retained source history, Sync and formatting decisions, Vendor parity and activation, Verification and incidents
 
 ### Community 244 - "RuntimeDeps"
-Cohesion: 0.10
-Nodes (19): Fake, Context, DeriveInput, ApplyOptions, Ctx, RollbackOptions, AdmitOptions, Ctx (+11 more)
+Cohesion: 0.06
+Nodes (42): allArgs(), arg(), buildEntry(), bump(), codeOf(), Context, EntryParts, fail() (+34 more)
 
 ### Community 245 - "Phase 1: Plan"
 Cohesion: 0.04
 Nodes (40): Plan, 1. Decompose into scopes, 2. Define machine-checkable exit criteria per scope, 3. Identify parallelism, 4. Inherit risks from pitch, 5. Wireframes (UI scopes only, light), 6. Initialize hill chart, Activities (in order) (+32 more)
 
 ### Community 246 - "workflow-capture.mts"
-Cohesion: 0.15
-Nodes (26): Activity, AgentKind, boundedText(), claudeActivity(), claudeTurn(), emit(), exact(), Firing (+18 more)
+Cohesion: 0.05
+Nodes (65): Activity, AgentKind, argumentsOf(), boundedText(), capture(), CAPTURE_MESSAGES, CaptureEvent, CaptureResolver (+57 more)
 
 ### Community 247 - "pitch-compress.mts"
-Cohesion: 0.05
-Nodes (82): accountFiles(), bodyHashOf(), groupHashOf(), isGroupPath(), LedgerFileV2, LedgerSectionV2, deps, validateLedgerShape() (+74 more)
+Cohesion: 0.06
+Nodes (68): AcceptedGap, assertPlainPath(), buildLedger(), checkDestination(), classify(), CliOptions, codeOf(), commitLedger() (+60 more)
 
-### Community 248 - "Shipped: consolidation-schemas"
-Cohesion: 0.20
-Nodes (10): Approval and closure, Approval receipt (p2a.approved.toon), Audit acceptance, Deviations, no-gos and rabbit holes, Knowledge, followups and documentation, Ownership and release attribution, P2a consolidation-schemas, Scope reconciliation (+2 more)
+### Community 248 - "Workflow variants"
+Cohesion: 0.33
+Nodes (6): Big-batch feature (full pipeline), Bug fix, Hotfix, Lite shape (small task or user rejection), Small-batch feature (light pipeline, fewer gates), Workflow variants
 
 ### Community 250 - "AI-Assisted Development Workflow"
-Cohesion: 0.12
-Nodes (17): Adaptive confirmation gate, AI-Assisted Development Workflow, Big-batch feature (full pipeline), Bug fix, Confirmation gate philosophy, Hill chart, Hotfix, Lite shape (small task or user rejection) (+9 more)
+Cohesion: 0.18
+Nodes (11): Adaptive confirmation gate, AI-Assisted Development Workflow, Confirmation gate philosophy, Hill chart, Multi-pitch parallel work (first-class), Phase details, Pipeline, Pitch folder layout (+3 more)
 
 ### Community 251 - "metrics-lock.test.mts"
-Cohesion: 0.08
-Nodes (33): acquire(), Acquired, codeOf(), defaultDeps(), Endpoint, endpointFor(), Lease, Leased (+25 more)
+Cohesion: 0.11
+Nodes (26): acquire(), Acquired, codeOf(), defaultDeps(), Endpoint, endpointFor(), Lease, Leased (+18 more)
 
 ### Community 252 - "Runs"
 Cohesion: 0.50
@@ -1513,45 +1492,49 @@ Nodes (3): Runs, Structure, Who writes here
 Cohesion: 0.20
 Nodes (9): Amendment (2026-10-21, human at /plan Revise), Bet decision, Critique findings, Knowledge consulted, No-gos, Pitch: connected-memory-consolidation, Problem, Rabbit holes (+1 more)
 
-### Community 254 - "orca-preflight.test.mts"
-Cohesion: 0.09
-Nodes (18): refusal(), DEFAULT_ENGINE_RANGE, GENERIC_CALLER_REFUSAL, REQUIRED_RUNTIME_CAPABILITIES, capabilityReceipts(), copyDoctorFixture(), EXAMPLE, Harness (+10 more)
+### Community 254 - "orca-preflight.mts"
+Cohesion: 0.07
+Nodes (38): Probe child process policy, refusal(), absolutePathEntries(), byteLength(), CALL_TIMEOUT_MS, CALLS, cli(), Context (+30 more)
 
-### Community 255 - "Metrics report dimensions: retained source detail"
-Cohesion: 0.17
-Nodes (10): Audit cycle 1, Audit cycle 2, Behavior and schema contract, Constraints and bounds, Followups, lessons and later history, Metrics report dimensions: retained source detail, Payload spike and async correction, Scope execution and deviations (+2 more)
+### Community 255 - "/fix — Bug-Fix Entry"
+Cohesion: 0.33
+Nodes (5): 1. Triage (gated), 2. Build → Audit → Ship, Agent recommendations, /fix — Bug-Fix Entry, When NOT to use /fix
 
 ### Community 256 - "flow-render.mts"
-Cohesion: 0.11
-Nodes (33): emptyCallout(), inertProse(), TokenCell, Cellish, checked(), count(), explainer(), flatten() (+25 more)
+Cohesion: 0.10
+Nodes (36): emptyCallout(), inert, inertProse(), TokenCell, Cellish, checked(), count(), explainer() (+28 more)
 
-### Community 257 - "Compaction record: readme-split"
-Cohesion: 0.12
-Nodes (14): Audit evidence and exclusions, Checker limits and review provenance, Documentation ownership, Source-review supplement: readme-split, Compaction record: readme-split, Section 1: SHIPPED.md#final-verification, Section 2: SHIPPED.md#reconciliation, Section 3: SHIPPED.md#no-gos-honored (+6 more)
+### Community 257 - "Knowledge Index"
+Cohesion: 0.33
+Nodes (6): Decisions (42 entries, 42 accepted, 0 superseded, 0 deprecated), Entities (2 entries), Issues (88 entries), Knowledge Index, Patterns (72 entries), Traversal
+
+### Community 258 - "collect"
+Cohesion: 0.40
+Nodes (5): CLI, grader and live-smoke status, collect(), state report hardening leftovers (audit cycles 2-3 of state-multipage-report, 2026-10-08), Audit cycle 2, Rabbit holes
 
 ### Community 259 - "Shape"
 Cohesion: 0.25
 Nodes (7): Activities (in order), AI-prompt scopes (extra discipline), Confirmation gate, Output, Shape, Transition, When to use
 
 ### Community 260 - "orca-vendors.md"
-Cohesion: 0.09
-Nodes (20): Audit, Audit, Execute, Optional Orca coordination, Fix, Issue: copied instructions drifted into contradictions that changed agent behavior, Root cause, Symptom (+12 more)
+Cohesion: 0.06
+Nodes (28): Audit, fix, switch, Audit, Execute, Optional Orca coordination, Parallel pitches, Steps (+20 more)
 
 ### Community 261 - "Done Work"
 Cohesion: 0.06
 Nodes (31): 00-package-less-ship-verification — shipped 2026-11-25, 01-review-bench-hardening — shipped 2026-11-26, 02-workspace-slim — shipped 2026-11-26, 03-knowledge-distill — shipped 2026-12-09, 04-greenfield-kickoff — shipped 2026-11-28, 05-workspace-recovery — shipped 2026-11-28, 07-archify-local-library — shipped 2026-12-08, 08-knowledge-query-recall — shipped 2026-11-28 (+23 more)
 
-### Community 262 - "plan"
-Cohesion: 0.15
-Nodes (14): Choose the script runtime, Configuration, Model configuration, Orca mode (multi-agent), How to improve this flow, Beyond the core pipeline, The pipeline, Bundle default skills (+6 more)
-
-### Community 263 - "Bundle Sync"
+### Community 262 - "Live runs: state-ai-authoring"
 Cohesion: 0.40
-Nodes (5): Bundle Sync, Step 2 — Gate, Step 3 — Apply (only after approval), Step 4 — Verify, What it compares
+Nodes (4): rejected(), Grading (S9, 2026-10-20), Harness, Live runs: state-ai-authoring
 
-### Community 264 - "skill-registry.test.mts"
-Cohesion: 0.14
-Nodes (6): Operation, RegistryContext, require, shim, testDeps, withKill()
+### Community 263 - "/fix — Bug-Fix Entry"
+Cohesion: 0.40
+Nodes (5): 1. Triage (gated), 2. Build → Audit → Ship, Agent recommendations, /fix — Bug-Fix Entry, When NOT to use /fix
+
+### Community 264 - "Decision: TOON subset grammar for `ai-workflow.toon`"
+Cohesion: 0.40
+Nodes (5): Decision: TOON subset grammar for `ai-workflow.toon`, Migration rule, Rejection modes, Spec version, Subset grammar
 
 ### Community 266 - "Eval Workflow"
 Cohesion: 0.40
@@ -1563,31 +1546,23 @@ Nodes (5): 1. Define (Before Coding), 2. Implement, 3. Evaluate, 4. Report, Eval
 
 ### Community 269 - "flow-report.mts"
 Cohesion: 0.08
-Nodes (49): archifyCommands(), archifyInstalled(), REASONS, Format, ownsFormat(), PUBLISHED, renderFormats(), applyReport() (+41 more)
+Nodes (49): REASONS, Format, ownsFormat(), renderFormats(), applyReport(), Chain, Collected, collectSources() (+41 more)
 
 ### Community 270 - "Plan: connected-memory-consolidation"
 Cohesion: 0.14
 Nodes (14): Baseline drift found at plan time (supersedes `shaping-evidence.md` numbers), Downstream rollout, Living-spec deviations log, P2c-S1 preparation contract and test strategy (2026-10-22), P2c-S2 evidence and recovery contract (2026-10-22), P2c-S3 live navigation repair (2026-10-22), P2d-S1 implementation and test strategy (2026-10-22), P2d-S2 implementation and test strategy (2026-10-22) (+6 more)
 
 ### Community 272 - "SETUP — Portable AI Development Workflow"
-Cohesion: 0.11
+Cohesion: 0.10
 Nodes (19): 2a — Claude Code, 2b — OpenCode, 2c — Codex, 2d — Cursor, 2e — Other CLI agents, Check project state on first-time setup, Guardrails (apply during setup and after), Ordinary setup (+11 more)
 
-### Community 274 - "Shipped: installed-sync"
-Cohesion: 0.20
-Nodes (10): Approval and closure, Approval receipt (p2d.approved.toon), Audit acceptance, Deviations, no-gos and rabbit holes, Knowledge, followups and documentation, Ownership and release attribution, P2d installed-sync, Scope reconciliation (+2 more)
+### Community 274 - "Exit criteria per scope (machine-checkable, ≥1 per scope)"
+Cohesion: 0.40
+Nodes (5): Exit criteria per scope (machine-checkable, ≥1 per scope), S0 — Enable Orca policy, S1 — Snapshot: structure + base/project skills, S2 — Multipage render + staged atomic write, S3 — Docs, skill mirrors, changelog
 
-### Community 275 - "2. Search by Scope"
-Cohesion: 0.18
-Nodes (11): 1. Parse Search Query, 2. Search by Scope, 3. Rank Results, 4. Present Results, 5. Offer Actions, ADRs (`/search adrs "query"`), All (default), Knowledge (`/search knowledge "query"`) (+3 more)
-
-### Community 277 - "Shipped: legacy-upgrade"
-Cohesion: 0.20
-Nodes (10): Approval and closure, Approval receipt (p2c.approved.toon), Audit acceptance, Deviations, no-gos and rabbit holes, Knowledge, followups and documentation, Ownership and release attribution, P2c legacy-upgrade, Scope reconciliation (+2 more)
-
-### Community 278 - "runtime/README.md"
-Cohesion: 0.11
-Nodes (15): Instrumentation and shared adapters, Module and adapter decisions, Parity and discovery evidence, Scope and historical limits, Source-review supplement: ts-runtime-injection, Upgrade and audit lessons, Compaction record: ts-runtime-injection, Section 1: SHIPPED.md#final-verification (+7 more)
+### Community 275 - "Rule: workflow-only data that agents load starts as TOON"
+Cohesion: 0.50
+Nodes (4): Guardrails, Measure, never assume, Rule: workflow-only data that agents load starts as TOON, Scope test (all three must hold)
 
 ### Community 279 - "Grader Types"
 Cohesion: 0.50
@@ -1598,7 +1573,7 @@ Cohesion: 0.50
 Nodes (4): During Implementation, Integration Patterns, Post-Implementation, Pre-Implementation
 
 ### Community 281 - "Pitch Compress"
-Cohesion: 0.15
+Cohesion: 0.17
 Nodes (12): Keep a pitch small while it is built, Ledger version 2 (the authoring format), Pitch Compress, Restore, Step 1 — Inventory, Step 2 — Build the coverage ledger (real extraction work, not a script), Step 3 — Write done-work.md, Step 4 — Archive (recovery, before anything is removed) (+4 more)
 
 ### Community 282 - "Grader Types"
@@ -1610,20 +1585,20 @@ Cohesion: 0.50
 Nodes (4): During Implementation, Integration Patterns, Post-Implementation, Pre-Implementation
 
 ### Community 284 - "orca-start.test.mts"
-Cohesion: 0.11
-Nodes (18): MAX_OUTPUT_BYTES, RunOptions, base, clock(), CONCISE_CLOSED, CONCISE_NO_TERMINAL, env, example (+10 more)
+Cohesion: 0.12
+Nodes (17): RunOptions, base, clock(), CONCISE_CLOSED, CONCISE_NO_TERMINAL, env, example, fail() (+9 more)
 
 ### Community 285 - ".claude/skills/changelog/SKILL.md"
 Cohesion: 0.15
 Nodes (9): Changelog, Changelog, How to run it, What it writes, When to run it, Changelog, How to run it, What it writes (+1 more)
 
 ### Community 286 - ".claude/agents/code-reviewer.md"
-Cohesion: 0.07
-Nodes (20): Manage MCP, Approval criteria, Best Practices (LOW), Code Quality (HIGH), Confidence-Based Filtering, Frontend Framework Patterns (HIGH), Hard rules (always apply, no exceptions), Node.js/Backend Patterns (HIGH) (+12 more)
+Cohesion: 0.05
+Nodes (27): Manage MCP, Exemptions, Related, Rule: every canonical-file edit ships its Cursor byte-copy regen in the same commit, The rule, Verification, When this rule does NOT apply, Why this rule exists (+19 more)
 
 ### Community 287 - "README.md"
-Cohesion: 0.14
-Nodes (10): Bundle Sync, Design notes, Managed-write safety and interrupted compaction, Set up, Checking a project without running its code, MCP servers: which vendor can reach what, One source, every vendor, What you get (+2 more)
+Cohesion: 0.04
+Nodes (52): Bundle Sync, Design notes, Managed-write safety and interrupted compaction, Set up, Copied bundle identity, File reads, Output and helpers, Setup Validator (+44 more)
 
 ### Community 288 - "Shape"
 Cohesion: 0.29
@@ -1633,10 +1608,6 @@ Nodes (7): Activities (in order), AI-prompt scopes (extra discipline), Confirmat
 Cohesion: 0.17
 Nodes (8): Constraints, Inputs (provided by dispatcher), Output structure, Process, Constraints, Inputs (provided by dispatcher), Output structure, Process
 
-### Community 290 - "workflow-capture.ts"
-Cohesion: 0.23
-Nodes (12): CAPTURED_EVENTS, hook(), recordCapture(), skillPayload(), subscribe(), V1PluginContext, V1ToolInput, V2Event (+4 more)
-
 ### Community 291 - "Critique"
 Cohesion: 0.29
 Nodes (6): Critique, Disposition (advisory, not gating), Output, Perspective subagents (parallel fan-out), Transition, When to use
@@ -1645,13 +1616,9 @@ Nodes (6): Critique, Disposition (advisory, not gating), Output, Perspective sub
 Cohesion: 0.07
 Nodes (25): Examples in Codebase, Failure mode this prevents, Issue: `test.skip` is a follow-up, not a finish, Prevention, Related Entries, Summary, What happened, Evidence (+17 more)
 
-### Community 294 - "command-name-guard.test.mts"
-Cohesion: 0.20
-Nodes (8): ALLOWED, BUNDLE_DIRS, deps, ENTRY_FILES, OLD_ADAPTERS, ROOT, RULES, SKIP_DIRS
-
-### Community 295 - "Internationalization (i18n) Rules"
-Cohesion: 0.20
-Nodes (10): AI Language Behavior (if applicable), Hardcoded Copy Policy, Internationalization (i18n) Rules, Key Design, Locale Strategy, Message File Structure, Plurals and Variable Messages, Scope (+2 more)
+### Community 294 - "ref_node_assert"
+Cohesion: 0.05
+Nodes (34): Holder, AGENTS_DIR, ALLOWED_PROFILES, BUNDLE_ROOT, testDeps, ALLOWED, BUNDLE_DIRS, deps (+26 more)
 
 ### Community 296 - "Audit cycles 1–2 — 11-state-multi-page (Track A)"
 Cohesion: 0.29
@@ -1665,57 +1632,37 @@ Nodes (8): Findings and owners, Historical limits, Knowledge and durable owners,
 Cohesion: 0.22
 Nodes (8): Amendment (2026-10-21), Bet decision, Knowledge consulted, No-gos (this pitch), Pitch: workflow-v3-rollout, Problem, Rabbit holes, Solution sketch (breadboard)
 
-### Community 304 - "StatLike"
-Cohesion: 0.20
-Nodes (8): Existing, Chain, Prior, Pinned, PinnedDirectory, Location, Location, StatLike
-
 ### Community 305 - "Rollout readiness: workflow-v3-rollout"
 Cohesion: 0.25
 Nodes (7): Bundle fixes found by this run (applied), Per-project steps for the PR, Resolved after this run (2026-10-17, same day), Results, Rollout readiness: workflow-v3-rollout, Rollout step added, Still open (flagged)
-
-### Community 306 - "Pitch compaction: retained delivery and safety history"
-Cohesion: 0.20
-Nodes (8): Audit failures, fixes and confidence, Build verification and unique lessons, Followups, version and later narrative, Pitch compaction: retained delivery and safety history, Preservation and deletion contract, Scope and eligibility, Shared machinery and generated context, pitch-compaction
 
 ### Community 307 - "entry-import.mts"
 Cohesion: 0.24
 Nodes (9): BUNDLE_SETUP_TITLE, defaultDeps(), effectiveEntryText(), EntryKind, EntryResolution, outsideCode(), resolveClaudeEntry(), Symptom (+1 more)
 
 ### Community 308 - "AGENTS.md"
-Cohesion: 0.13
-Nodes (14): AGENTS.md, Architecture, Codex Orca coordination, Confirmation gate (always), Guardrails, Product, Project Records, Project specifics (+6 more)
+Cohesion: 0.14
+Nodes (13): AGENTS.md, Architecture, Codex Orca coordination, Confirmation gate (always), Guardrails, Product, Project Records, Project specifics (+5 more)
 
 ### Community 309 - "Critique"
 Cohesion: 0.33
 Nodes (6): Critique, Disposition (advisory, not gating), Output, Perspective subagents (parallel fan-out), Transition, When to use
 
 ### Community 310 - "ownedPaths"
-Cohesion: 0.33
-Nodes (9): classify(), codeOf(), compareDir(), fileHash(), nextSteps(), readIfExists(), sourceManifest(), walk() (+1 more)
-
-### Community 311 - "capture"
-Cohesion: 0.36
-Nodes (8): argumentsOf(), capture(), captureWorkflowEvent(), diagnostic(), main(), captureFixture(), raw(), writeEvent()
-
-### Community 312 - "Source-review supplement: orca-vendor-foundation"
-Cohesion: 0.25
-Nodes (8): mode(), Open items, Pinned runtime contract, Review and release provenance, Scope and policy contract, Source-review supplement: orca-vendor-foundation, Verification and mutation evidence, Section 12: deviations.md#d1-explicit-orca-opt-in
+Cohesion: 0.67
+Nodes (3): copyDoctorFixture(), ownedPaths(), From the 2.65.1 installed-project test fix (2026-11-30)
 
 ### Community 315 - "orca-start.mts"
-Cohesion: 0.11
-Nodes (28): buildWorkerEnv(), Receipt, ACTIVE_DISPATCH, ACTIVE_WORKER, blocked(), Budget, decideStart(), Env (+20 more)
-
-### Community 317 - "checks"
-Cohesion: 0.36
-Nodes (8): captureWiring(), checks(), injected(), mcpAccessCheck(), runDoctor(), skillIgnoreCheck(), tokenToolCheck(), tokenToolIgnoreCheck()
+Cohesion: 0.14
+Nodes (23): engineRange, ACTIVE_DISPATCH, ACTIVE_WORKER, blocked(), Budget, decideStart(), Env, hasNormalBypass() (+15 more)
 
 ### Community 318 - "Collector robustness: retained implementation history"
-Cohesion: 0.18
-Nodes (9): Audit findings and method, Collector robustness: retained implementation history, Confidence and followups, Delivered contract, Identity and migration, Retired lock and planning contradictions, Source-review findings, Verification chronology (+1 more)
+Cohesion: 0.25
+Nodes (8): Audit findings and method, Collector robustness: retained implementation history, Confidence and followups, Delivered contract, Identity and migration, Retired lock and planning contradictions, Source-review findings, Verification chronology
 
 ### Community 319 - "Shipped: connected-process-graph"
-Cohesion: 0.18
-Nodes (11): Approval and closure, Approval receipt (p1.approved.toon), Audit acceptance, Deviations, no-gos and rabbit holes, Knowledge, followups and documentation, Ownership and release attribution, P1 connected-process-graph, Scope reconciliation (+3 more)
+Cohesion: 0.05
+Nodes (41): Approval and closure, Approval and closure, Approval and closure, Approval and closure, Approval receipt (p1.approved.toon), Approval receipt (p2a.approved.toon), Approval receipt (p2c.approved.toon), Approval receipt (p2d.approved.toon) (+33 more)
 
 ### Community 320 - ".claude/agents/test-coverage-checker.md"
 Cohesion: 0.17
@@ -1729,49 +1676,25 @@ Nodes (7): Bundle Sync, Next steps (what a sync cannot do for the project), Step
 Cohesion: 0.22
 Nodes (8): Bet decision, Critique findings (auto-populated by /critique for big-batch + AI scopes), Knowledge consulted, No-gos (this pitch), Pitch: {slug}, Problem, Rabbit holes, Solution sketch (breadboard, NOT wireframe)
 
-### Community 323 - "Pattern: Warn text patches need their own test assertion"
-Cohesion: 0.25
-Nodes (8): Examples in Codebase, Pattern: Warn text patches need their own test assertion, Related Patterns, Summary, The Pattern, What happened, When NOT to Use, When to Use
-
 ### Community 325 - ".project/knowledge/patterns/a-grader-reports-executed-and-unexecuted-cases-separately.md"
 Cohesion: 0.06
 Nodes (31): Evidence, Pattern: a grader reports executed and unexecuted cases separately, Summary, The Pattern, Evidence, Pattern: a thin CLI keeps every guard in the library, Summary, The Pattern (+23 more)
 
 ### Community 326 - "Source-review supplement: toon-machine-data"
-Cohesion: 0.25
-Nodes (8): Build decisions and deviations, Followups, Historical limits, Inventory and no-go decision, Lessons and rabbit holes, Scope and limits, Source-review supplement: toon-machine-data, What shipped
+Cohesion: 0.22
+Nodes (9): Audit and review chronology, Build decisions and deviations, Followups, Historical limits, Inventory and no-go decision, Lessons and rabbit holes, Scope and limits, Source-review supplement: toon-machine-data (+1 more)
 
 ### Community 327 - ".claude/skills/setup-validator/SKILL.md"
 Cohesion: 0.29
 Nodes (3): Setup Validator, Setup Validator, Setup Validator
 
-### Community 328 - "Workflow usage metrics"
-Cohesion: 0.29
-Nodes (7): Bounds and failures, Hook-to-event mapping (planned), Joined token/time report, Reading the evidence, Record and report, Time and flow, Workflow usage metrics
+### Community 328 - "Event contract"
+Cohesion: 0.22
+Nodes (9): Bounds and failures, Event contract, Hook-to-event mapping (planned), Joined token/time report, Reading the evidence, Record and report, Time and flow, Workflow usage metrics (+1 more)
 
 ### Community 329 - "Instance-managed skills"
 Cohesion: 0.22
 Nodes (9): All vendors available in the project, Bundle-sync migration (`skill-sync.mts`), Doctor and setup integration, Formatting installed content, Inspect, choose and install, Instance-managed skills, Lifecycle and recovery, Registry and source packages (+1 more)
-
-### Community 330 - "Source-review supplement: shape-lite"
-Cohesion: 0.33
-Nodes (6): Audit and review chronology, Build decisions and deviations, Historical limits, Release and deliverables, Scope and limits, Source-review supplement: shape-lite
-
-### Community 333 - "orca-reconcile.mts"
-Cohesion: 0.11
-Nodes (23): AdmittedWorker, GIT_HARDENING, WorktreeRef, ATTEMPT_PREFIX, AttemptResult, AttemptState, CHECK_DEFINITIONS, CheckResult (+15 more)
-
-### Community 334 - "Shipped: connected-memory-consolidation"
-Cohesion: 0.40
-Nodes (5): Approval and closure, Exceptions and open items carried forward (none waived silently), Followups and what stays un-bet, Shipped: connected-memory-consolidation, Track receipts
-
-### Community 338 - "write"
-Cohesion: 0.33
-Nodes (7): contractCheck(), fixture(), installSkill(), installTokenTool(), mcpIgnoreCheck(), storeMcpAccess(), write()
-
-### Community 341 - "Closing criteria requiring an owner decision"
-Cohesion: 0.33
-Nodes (5): Closing criteria requiring an owner decision, Decision, Existing history collector reads recovery archives, Owner decision — 2026-10-23, Scenario-C retained bytes
 
 ### Community 343 - "Phase 0: Shape"
 Cohesion: 0.29
@@ -1781,41 +1704,29 @@ Nodes (7): Confirmation gate, Lite variant, Output, Phase 0: Shape, Purpose, Tra
 Cohesion: 0.29
 Nodes (7): Contract and docs, Historical contradictions, Limits and open items, Source-review supplement: state-report-redesign, Standing constraints, Verification history, What shipped
 
-### Community 345 - "Setup Validator"
-Cohesion: 0.40
-Nodes (5): Copied bundle identity, File reads, Output and helpers, Setup Validator, Syntax checks
-
-### Community 350 - "Testing"
-Cohesion: 0.40
-Nodes (5): Full and partial runs, Measured speed (2026-10-21, full suite, 75 files), Options, Testing, Why some tests stay slow
-
 ### Community 355 - "knowledge"
-Cohesion: 0.10
-Nodes (21): What this project uses, Knowledge Graph, Event contract, knowledge(), outcome(), docs(), Step 5b: Build the Knowledge Graph, Step 5b: Build the Knowledge Graph (+13 more)
+Cohesion: 0.07
+Nodes (30): Knowledge Graph, code(), knowledge(), docs(), Step 5b: Build the Knowledge Graph, What this project uses, Step 5b: Build the Knowledge Graph, P2a-S4 — Outcome-record template + lint (+22 more)
 
 ### Community 369 - "isSupportedVersion"
 Cohesion: 0.24
 Nodes (10): isSupportedVersion(), Build log and lessons, Delivered scope, Drift ledger and sync proof, Historical contradictions, Problem and pitch, Release state and open items, Scope and limits (+2 more)
 
 ### Community 370 - "Pitch: 11-state-multi-page"
-Cohesion: 0.07
-Nodes (27): preview(), State, Step 1 — Preview the facts, Step 2 — Check Archify is installed (stop here if it is not), Step 3 — Write the page drafts, Step 4 — Validate every page, then deliver, Step 5 — Report, What this skill never touches (+19 more)
-
-### Community 372 - "Source-review supplement: state-fragment-sanitizer"
-Cohesion: 0.20
-Nodes (10): Audit triage, Build history, Design decisions, Historical contradictions, Limits and open items, Scope and contract, Source-review supplement: state-fragment-sanitizer, Standing constraints (+2 more)
+Cohesion: 0.06
+Nodes (33): preview(), State, Step 1 — Preview the facts, Step 2 — Check Archify is installed (stop here if it is not), Step 3 — Write the page drafts, Step 4 — Validate every page, then deliver, Step 5 — Report, What this skill never touches (+25 more)
 
 ### Community 373 - "Changelog"
 Cohesion: 0.06
-Nodes (31): [1.0.0] - 2026-09-23, [1.2.0] - 2026-09-23, [2.19.0] - 2026-10-08, [2.22.4] - 2026-10-09, [2.31.1] - 2026-10-18, [2.31.5] - 2026-10-18, [2.43.1] - 2026-10-22, [2.44.0] - 2026-10-22 (+23 more)
-
-### Community 374 - "Workflow Doctor"
-Cohesion: 0.50
-Nodes (4): Bundle-only checks, Project-owned model routing, Syncing a project, Workflow Doctor
+Nodes (31): [1.0.0] - 2026-09-23, [1.2.0] - 2026-09-23, [2.17.0] - 2026-10-08, [2.22.1] - 2026-10-09, [2.22.2] - 2026-10-09, [2.23.0] - 2026-10-16, [2.31.7] - 2026-10-19, [2.39.0] - 2026-10-21 (+23 more)
 
 ### Community 382 - ".project/knowledge/patterns/keep-the-fakes-guarantee-the-thing-they-replace.md"
 Cohesion: 0.06
-Nodes (29): Issue: a sparse array hole skips `every` but is visited by `for-of`, Prevention, Related, Root cause, Solution, Summary, Symptoms, Issue: a temp-fixture helper that realpaths its result silently voids a macOS alias guard (+21 more)
+Nodes (31): fs(), Issue: a sparse array hole skips `every` but is visited by `for-of`, Prevention, Related, Root cause, Solution, Summary, Symptoms (+23 more)
+
+### Community 394 - "Source-review supplement: agent-model-sweep"
+Cohesion: 0.15
+Nodes (14): extractAgentProfile(), [2.28.0] - 2026-10-16, Changed, What happened, Audit chronology, Build decisions and incidents, Follow-ups and historical limits, Historical contradictions (+6 more)
 
 ### Community 400 - "Hill chart: {slug}"
 Cohesion: 0.40
@@ -1825,17 +1736,9 @@ Nodes (4): Hill chart: {slug}, Hill positions reference, Positions, Stuck-uphill
 Cohesion: 0.50
 Nodes (3): Audit, Execute, Optional Orca coordination
 
-### Community 442 - "Token Consumption"
-Cohesion: 0.67
-Nodes (3): ccusage report, Token Consumption, Upgrading from the old collector
-
-### Community 466 - "Ship knowledge extraction and incident triage"
-Cohesion: 0.40
-Nodes (4): Incident dispositions, Knowledge ownership and promotion review, Read accounting, Ship knowledge extraction and incident triage
-
-### Community 468 - ".project/status.md"
-Cohesion: 0.05
-Nodes (25): checkpoint, resume, switch, /checkpoint — Save Pitch Progress, Steps, /resume — Resume a Pitch, Steps, Parallel pitches (+17 more)
+### Community 468 - ".claude/skills/checkpoint/SKILL.md"
+Cohesion: 0.22
+Nodes (5): checkpoint, /checkpoint — Save Pitch Progress, Steps, /checkpoint — Save Pitch Progress, Steps
 
 ### Community 469 - "toon-machine-data"
 Cohesion: 0.08
@@ -1846,24 +1749,24 @@ Cohesion: 0.40
 Nodes (4): Hill chart: {slug}, Hill positions reference, Positions, Stuck-uphill watch
 
 ## Knowledge Gaps
-- **4166 isolated node(s):** `TsDiagnostic`, `Plain`, `testDeps`, `$schema`, `plugin` (+4161 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 4617 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **136 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **4167 isolated node(s):** `TsDiagnostic`, `Plain`, `testDeps`, `$schema`, `plugin` (+4162 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 4619 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **134 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `RuntimeDeps` connect `RuntimeDeps` to `node.mts`, `mcp.mts`, `Followups`, `orca-dispatch.mts`, `flow-report.test.mts`, `pitch-archive.mts`, `main`, `workflow-metrics-report.mts`, `config-migrate.mts`, `mcp-registry.mts`, `token-tool.mts`, `mcp-remove.mts`, `review-bench.mts`, `token-usage-report.mts`, `graphify.mts`, `workspace-report.mts`, `workflow-metrics-state.mts`, `orca-diff-admit.mts`, `orca-contract.mts`, `orca-eval-grader.test.mts`, `session-ledger.mts`, `config.test.mts`, `mcp-install.mts`, `mcp-sync.mts`, `archify-draft.test.mts`, `orca-evidence.mts`, `flow-join.mts`, `Issue: a worker's environment differs from the coordinator's, and the first live smoke tests failed for that reason`, `orca-eval-grader.mts`, `workflow-metrics-state.test.mts`, `skill-defaults.test.mts`, `skill-source.mts`, `orca-run.test.mts`, `graphify-relations.mts`, `review-bench.test.mts`, `facts-gather.mts`, `token-tool.test.mts`, `state-star-map.test.mts`, `skill-vendors.mts`, `orca-dispatch.test.mts`, `orca-evidence.test.mts`, `test-helpers.mts`, `skill-registry.mts`, `setup-validator.mts`, `workflow-doctor.test.mts`, `mcp.test.mts`, `config.mts`, `MCP servers: server list and access contract`, `orca-run.mts`, `mcp-vendors.mts`, `outcome-record.mts`, `orca-launch-gate.test.mts`, `project-state.mts`, `browser-runtime.test.mts`, `orca-ledger.mts`, `mcp-json-entry.test.mts`, `pre-ship-verify.mts`, `config-migrate.test.mts`, `orca-preflight.mts`, `data-file.mts`, `orca-policy.mts`, `FsDeps`, `facts-project.test.mts`, `project-state.test.mts`, `migrate.mts`, `facts-project.mts`, `consolidation-migrate.mts`, `spawnSync`, `orca-apply.mts`, `createNodeDeps`, `skill-sync.mts`, `orca-launch-gate.mts`, `Source-review supplement: state-ai-authoring`, `.project/knowledge/patterns/prove-a-guard-test-with-an-in-memory-mutant.md`, `legacy-upgrade.mts`, `skill-compress-guard.test.mts`, `stuck-uphill-detector.mts`, `validate.test.mts`, `orca-apply.test.mts`, `types.mts`, `workflow-capture.test.mts`, `toon-convert.test.mts`, `orcaMultiAgentEnabled`, `docs-links.mts`, `changelog.mts`, `skill-sync.test.mts`, `bundle-sync.mts`, `Entity: Graphify (knowledge-graph front end)`, `workflow-capture.mts`, `pitch-compress.mts`, `metrics-lock.test.mts`, `orca-preflight.test.mts`, `skill-registry.test.mts`, `flow-report.mts`, `runtime/README.md`, `orca-start.test.mts`, `StatLike`, `entry-import.mts`, `orca-start.mts`, `orca-reconcile.mts`, `knowledge`?**
-  _High betweenness centrality (0.125) - this node is a cross-community bridge._
+- **Why does `RuntimeDeps` connect `RuntimeDeps` to `node.mts`, `mcp.mts`, `orca-dispatch.mts`, `flow-report.test.mts`, `pitch-archive.mts`, `workflow-metrics-report.mts`, `mcp-connect.mts`, `config-migrate.mts`, `mcp-registry.mts`, `token-tool.mts`, `mcp-remove.mts`, `review-bench.mts`, `token-usage-report.mts`, `graphify.mts`, `workspace-report.mts`, `mcp-json-entry.mts`, `workflow-doctor.mts`, `workflow-metrics-state.mts`, `orca-reconcile.test.mts`, `orca-contract.mts`, `graphify.test.mts`, `session-ledger.mts`, `config.test.mts`, `mcp-install.mts`, `mcp-sync.mts`, `archify-draft.test.mts`, `orca-evidence.mts`, `flow-join.mts`, `Entity: Orca Policy loader (`.project/orchestration.json`)`, `orca-eval-grader.mts`, `workflow-metrics-state.test.mts`, `skill-defaults.test.mts`, `skill-source.mts`, `orca-run.test.mts`, `graphify-relations.mts`, `legacy-upgrade.test.mts`, `facts-gather.mts`, `token-tool.test.mts`, `state-star-map.test.mts`, `skill-vendors.test.mts`, `orca-dispatch.test.mts`, `skill-sync.mts`, `test-helpers.mts`, `skill-registry.mts`, `setup-validator.mts`, `workflow-doctor.test.mts`, `mcp.test.mts`, `config.mts`, `MCP servers: server list and access contract`, `orca-run.mts`, `mcp-vendors.mts`, `outcome-record.mts`, `orca-launch-gate.test.mts`, `project-state.mts`, `browser-runtime.test.mts`, `orca-ledger.mts`, `mcp-json-entry.test.mts`, `pre-ship-verify.mts`, `config-migrate.test.mts`, `data-file.mts`, `add-skill.test.mts`, `orca-policy.mts`, `FsDeps`, `facts-project.test.mts`, `migrate.mts`, `facts-project.mts`, `consolidation-migrate.mts`, `spawnSync`, `orca-apply.mts`, `createNodeDeps`, `add-skill.mts`, `orca-launch-gate.mts`, `Source-review supplement: state-ai-authoring`, `Pattern: a source scanner fails closed on whatever it cannot read`, `workflow-metrics-report.test.mts`, `legacy-upgrade.mts`, `skill-compress-guard.test.mts`, `stuck-uphill-detector.mts`, `validate.test.mts`, `orca-apply.test.mts`, `types.mts`, `toon-convert.test.mts`, `orca-start-codex-hook.mts`, `docs-links.mts`, `skill-sync.test.mts`, `bundle-sync.mts`, `workflow-capture.mts`, `pitch-compress.mts`, `metrics-lock.test.mts`, `orca-preflight.mts`, `flow-report.mts`, `orca-start.test.mts`, `entry-import.mts`, `orca-start.mts`, `Event contract`?**
+  _High betweenness centrality (0.128) - this node is a cross-community bridge._
 - **Are the 9 inferred relationships involving `RuntimeDeps` (e.g. with `Event contract` and `Boundary validator`) actually correct?**
   _`RuntimeDeps` has 9 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `TsDiagnostic`, `Plain`, `testDeps` to the rest of the system?**
-  _4166 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _4167 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `node.mts` be split into smaller, more focused modules?**
-  _Cohesion score 0.034736842105263156 - nodes in this community are weakly interconnected._
-- **Why does `Changelog` connect `Changelog` to `[2.19.1] - 2026-10-08`, `_followups.md`, `[1.1.0] - 2026-09-23`, `[2.16.0] - 2026-10-08`, `[2.16.2] - 2026-10-08`, `[2.26.0] - 2026-10-16`, `[2.24.0] - 2026-10-16`, `[2.47.0] - 2026-10-22`, `[2.35.0] - 2026-10-20`, `[2.45.0] - 2026-10-22`, `[2.31.8] - 2026-10-19`, `[2.37.0] - 2026-10-20`, `[2.8.2] - 2026-09-26`, `[2.4.0] - 2026-09-25`, `[2.30.1] - 2026-10-17`, `[2.32.0] - 2026-10-19`, `[2.8.4] - 2026-09-26`, `[2.0.1] - 2026-09-23`, `[2.34.0] - 2026-10-19`, `[2.71.0] - 2026-12-08`, `[2.15.1] - 2026-10-08`, `[2.46.0] - 2026-10-22`, `[2.11.1] - 2026-10-08`, `[2.18.0] - 2026-10-08`, `[2.0.0] - 2026-09-23`, `[2.48.0] - 2026-10-22`, `[2.17.0] - 2026-10-08`, `[2.31.6] - 2026-10-19`, `[2.21.0] - 2026-10-09`, `[2.36.0] - 2026-10-20`, `[2.13.0] - 2026-10-08`, `[2.40.0] - 2026-10-21`, `[2.22.1] - 2026-10-09`, `[2.42.0] - 2026-10-22`, `[2.50.3] - 2026-11-23`, `[2.8.5] - 2026-09-26`, `[2.20.0] - 2026-10-08`, `[2.20.1] - 2026-10-08`, `[2.6.0] - 2026-09-25`, `[2.53.0] - 2026-11-24`, `[2.58.1] - 2026-11-26`, `[2.62.0] - 2026-11-28`, `[2.31.0] - 2026-10-17`, `[2.22.2] - 2026-10-09`, `[2.1.0] - 2026-09-23`, `[2.68.0] - 2026-12-08`, `[1.1.1] - 2026-09-23`, `[2.72.0] - 2026-12-08`, `[2.31.3] - 2026-10-18`, `[2.23.0] - 2026-10-16`, `[2.29.0] - 2026-10-17`, `[2.54.0] - 2026-11-24`, `[2.8.1] - 2026-09-25`, `[2.37.1] - 2026-10-20`, `[2.48.1] - 2026-10-22`, `[2.28.0] - 2026-10-16`, `[2.30.0] - 2026-10-17`, `[2.50.1] - 2026-10-23`, `[2.58.0] - 2026-11-26`, `[2.3.0] - 2026-09-24`, `[2.31.2] - 2026-10-18`, `[2.31.7] - 2026-10-19`, `[2.60.0] - 2026-11-27`, `[2.45.1] - 2026-10-22`, `[2.11.0] - 2026-10-08`, `[2.52.0] - 2026-11-23`, `[2.32.1] - 2026-10-19`, `[2.38.0] - 2026-10-21`, `[1.2.1] - 2026-09-23`, `[2.66.0] - 2026-12-08`, `[2.63.0] - 2026-11-28`, `[2.2.0] - 2026-09-23`, `[2.52.1] - 2026-11-24`, `[2.77.0] - 2026-12-10`, `[2.78.0] - 2026-12-10`, `[2.47.1] - 2026-10-22`, `[2.8.0] - 2026-09-25`, `[2.12.0] - 2026-10-08`, `[2.25.0] - 2026-10-16`, `[2.15.0] - 2026-10-08`, `[2.14.1] - 2026-10-08`, `[2.18.1] - 2026-10-08`, `[2.39.0] - 2026-10-21`, `[2.16.1] - 2026-10-08`, `[2.41.0] - 2026-10-22`, `[2.10.0] - 2026-10-07`, `[2.51.0] - 2026-11-23`, `[2.22.5] - 2026-10-09`, `[2.9.1] - 2026-10-07`, `[2.59.0] - 2026-11-26`, `[2.64.0] - 2026-11-28`, `[2.57.0] - 2026-11-25`, `[2.22.0] - 2026-10-09`, `[2.59.3] - 2026-11-27`, `[2.65.1] - 2026-11-30`, `[2.8.3] - 2026-09-26`, `[2.75.0] - 2026-12-10`, `[2.27.0] - 2026-10-16`, `[2.33.0] - 2026-10-19`, `[2.35.1] - 2026-10-20`, `[2.49.0] - 2026-10-23`, `[2.55.0] - 2026-11-25`, `[2.67.0] - 2026-12-08`, `[2.76.0] - 2026-12-10`, `[2.61.0] - 2026-11-28`, `[2.69.0] - 2026-12-08`, `[2.31.4] - 2026-10-18`, `[2.70.0] - 2026-12-08`, `[2.74.0] - 2026-12-09`, `[2.73.1] - 2026-12-09`, `[2.9.0] - 2026-10-07`, `[2.14.0] - 2026-10-08`, `[2.43.0] - 2026-10-22`, `[2.50.0] - 2026-10-23`, `[2.65.0] - 2026-11-30`, `[2.5.0] - 2026-09-25`, `[2.7.0] - 2026-09-25`, `[2.22.3] - 2026-10-09`?**
+  _Cohesion score 0.047895500725689405 - nodes in this community are weakly interconnected._
+- **Why does `Changelog` connect `Changelog` to `[2.19.1] - 2026-10-08`, `_followups.md`, `[1.1.0] - 2026-09-23`, `[2.16.0] - 2026-10-08`, `[2.16.2] - 2026-10-08`, `[2.26.0] - 2026-10-16`, `[2.24.0] - 2026-10-16`, `[2.19.0] - 2026-10-08`, `[2.22.4] - 2026-10-09`, `[2.47.0] - 2026-10-22`, `[2.31.1] - 2026-10-18`, `[2.35.0] - 2026-10-20`, `[2.31.5] - 2026-10-18`, `[2.44.0] - 2026-10-22`, `[2.50.2] - 2026-11-23`, `[2.56.0] - 2026-11-25`, `[2.45.0] - 2026-10-22`, `[2.31.8] - 2026-10-19`, `[2.37.0] - 2026-10-20`, `[2.59.1] - 2026-11-26`, `[2.59.2] - 2026-11-26`, `[2.8.2] - 2026-09-26`, `[2.64.1] - 2026-11-29`, `[2.73.0] - 2026-12-08`, `[2.8.6] - 2026-09-28`, `[2.4.0] - 2026-09-25`, `[2.30.1] - 2026-10-17`, `[2.32.0] - 2026-10-19`, `[2.8.4] - 2026-09-26`, `[2.0.1] - 2026-09-23`, `[2.34.0] - 2026-10-19`, `[2.71.0] - 2026-12-08`, `[2.15.1] - 2026-10-08`, `[2.46.0] - 2026-10-22`, `[2.11.1] - 2026-10-08`, `[2.18.0] - 2026-10-08`, `[2.0.0] - 2026-09-23`, `[2.48.0] - 2026-10-22`, `[2.31.6] - 2026-10-19`, `[2.21.0] - 2026-10-09`, `[2.36.0] - 2026-10-20`, `[2.13.0] - 2026-10-08`, `[2.40.0] - 2026-10-21`, `[2.42.0] - 2026-10-22`, `[2.50.3] - 2026-11-23`, `[2.8.5] - 2026-09-26`, `[2.20.0] - 2026-10-08`, `[2.20.1] - 2026-10-08`, `[2.6.0] - 2026-09-25`, `[2.53.0] - 2026-11-24`, `[2.58.1] - 2026-11-26`, `[2.62.0] - 2026-11-28`, `[2.31.0] - 2026-10-17`, `[2.1.0] - 2026-09-23`, `[2.68.0] - 2026-12-08`, `[1.1.1] - 2026-09-23`, `[2.72.0] - 2026-12-08`, `[2.31.3] - 2026-10-18`, `[2.29.0] - 2026-10-17`, `[2.54.0] - 2026-11-24`, `[2.8.1] - 2026-09-25`, `[2.37.1] - 2026-10-20`, `[2.48.1] - 2026-10-22`, `Source-review supplement: agent-model-sweep`, `[2.30.0] - 2026-10-17`, `[2.50.1] - 2026-10-23`, `[2.58.0] - 2026-11-26`, `[2.3.0] - 2026-09-24`, `[2.31.2] - 2026-10-18`, `[2.60.0] - 2026-11-27`, `[2.45.1] - 2026-10-22`, `[2.11.0] - 2026-10-08`, `[2.52.0] - 2026-11-23`, `[2.32.1] - 2026-10-19`, `[2.38.0] - 2026-10-21`, `[1.2.1] - 2026-09-23`, `[2.66.0] - 2026-12-08`, `[2.63.0] - 2026-11-28`, `[2.2.0] - 2026-09-23`, `[2.52.1] - 2026-11-24`, `[2.77.0] - 2026-12-10`, `[2.78.0] - 2026-12-10`, `[2.47.1] - 2026-10-22`, `[2.8.0] - 2026-09-25`, `[2.12.0] - 2026-10-08`, `[2.25.0] - 2026-10-16`, `[2.15.0] - 2026-10-08`, `[2.14.1] - 2026-10-08`, `[2.18.1] - 2026-10-08`, `[2.16.1] - 2026-10-08`, `[2.10.0] - 2026-10-07`, `[2.22.5] - 2026-10-09`, `[2.9.1] - 2026-10-07`, `[2.59.0] - 2026-11-26`, `[2.64.0] - 2026-11-28`, `[2.22.0] - 2026-10-09`, `[2.75.0] - 2026-12-10`, `[2.27.0] - 2026-10-16`, `[2.33.0] - 2026-10-19`, `[2.35.1] - 2026-10-20`, `[2.49.0] - 2026-10-23`, `[2.55.0] - 2026-11-25`, `[2.67.0] - 2026-12-08`, `[2.76.0] - 2026-12-10`, `[2.61.0] - 2026-11-28`, `[2.69.0] - 2026-12-08`, `[2.31.4] - 2026-10-18`, `[2.70.0] - 2026-12-08`, `[2.74.0] - 2026-12-09`, `[2.73.1] - 2026-12-09`, `[2.9.0] - 2026-10-07`, `[2.14.0] - 2026-10-08`, `[2.43.0] - 2026-10-22`, `[2.50.0] - 2026-10-23`, `[2.65.0] - 2026-11-30`, `[2.5.0] - 2026-09-25`, `[2.7.0] - 2026-09-25`, `[2.22.3] - 2026-10-09`?**
   _High betweenness centrality (0.065) - this node is a cross-community bridge._
 - **Are the 5 inferred relationships involving `createTestDeps()` (e.g. with `Boundary validator` and `Writing a script`) actually correct?**
   _`createTestDeps()` has 5 INFERRED edges - model-reasoned connections that need verification._
 - **Should `mcp.mts` be split into smaller, more focused modules?**
-  _Cohesion score 0.03805086390992041 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.05868118572292801 - nodes in this community are weakly interconnected._
