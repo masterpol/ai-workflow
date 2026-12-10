@@ -41,3 +41,4 @@ Track A's run: `runs/2026-12-09-12-ccusage-token-tracking-a.md`.
 - First clean-clone run at ba55376: 3062 tests, 3046 pass, 2 fail, 14 skipped. Both failures were the doctor's knowledge-graph
   check: `.project/records/shipped/workflow-usage-capture.md` linked to the deleted OpenCode plugin. The link was repointed
   and `graphify.mts --check` is CLEAN.
+- Pitch-compress 2026-12-10: ledger committed (v2, 0 gaps), archive `.project/compaction/archives/12-ccusage-token-tracking-2026-12-10T15-06-25-403Z/` verified, pitch folder removed (Step 5 gate: owner's "pitch compress all that we can" and pre-approved recommended picks, 2026-12-10). Restore: `node ai-framework/scripts/pitch-archive.mts restore 12-ccusage-token-tracking --apply`.

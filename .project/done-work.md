@@ -263,3 +263,18 @@ real `/shape` gate questions the ranked query surfaced 4 of 9 needed cards: the 
 Closed as superseded on 2026-12-08, never built: its planned fix shipped in 2.59.2 as `fix-graphify-knowledge-query`. Its 17-question
 measurement (9 of 17 targets before the fix; 13 of 17 in the first five after it) is kept in
 [[default-graphify-query-can-hide-knowledge-entries]], and the question set stays a dev set in the knowledge-query-recall dataset.
+
+## 12-ccusage-token-tracking — shipped 2026-12-10
+
+Shipped in two tracks, 2.75.0 (2026-12-09) and 2.77.0 (2026-12-10). The old token collector missed most usage, so a pinned, offline
+ccusage report became the only token source: [[ccusage-is-the-only-token-source-and-reports-by-pitch-and-vendor]].
+
+- Track A: sha512-verified ccusage install under git-ignored `.project/tools/`, a hardened offline runner (telemetry off), an append-only
+  session ledger, and `tokens.toon` rendered through Archify. Rows join on exact session ids; see
+  [[join-metrics-by-exact-identity-and-disclose-evidence-windows]].
+- Track B: hooks, plugin and docs rewired; the collector, transcript reader and report (4,152 lines) deleted; flow-report reads
+  `tokens.toon`; sync prunes only provably-owned old hook lines ([[a-migration-removes-only-a-command-it-can-prove-is-entirely-its-own]]).
+- Tokens are by pitch and vendor only; joined sessions are never divided, and old totals were not migrated. Cursor shows "not tracked".
+- Audits: each track had one cycle, 0 must-fix after verification, canaries caught.
+- Limits: attribution starts at Track A; Track A followups (ledger rotation race, worktree sessions) stay open.
+  Fixture lesson: [[a-new-doctor-ignore-check-breaks-every-fixture-that-writes-its-own-gitignore]].
