@@ -1,8 +1,15 @@
 import type { RuntimeDeps } from "./runtime/types.mts";
 import { LIMITS, STATE_FILE, errorCode, metricsDirectory, readWorkflowState, validState, validateDestination, withMetricsLease, writeAtomic } from "./workflow-metrics-state.mts";
 import type { Summary, UsageState } from "./workflow-metrics-state.mts";
+import { ArchifyDraftError, REPORT_DIRECTORY, archifyCommands, archifyInstalled, emptyCallout, inert, inertProse, reportDirectory, writeOwned } from "./archify-draft.mts";
 
-export type Format = "json" | "markdown" | "html";
+export type Format = "json" | "markdown" | "explainer";
+/** The page is rendered by Archify from this draft (Git-ignored `.project/reports/`); this module writes no HTML. */
+export const EXPLAINER_DRAFT = "workflow-usage.explainer.json";
+export const CHART_DATA = "workflow-usage.chart.json";
+export const PAGE = "workflow-usage.html";
+export const DELIVERY_RECEIPT = "workflow-usage.delivery.json";
+const LABEL_LIMIT = 100;
 type Status = "observed" | "stale" | "unavailable";
 type Capture = "unconfigured" | "observed" | "stale";
 type Cell = string | number | null;
@@ -119,30 +126,94 @@ function markdown(report: UsageReport): string {
   const sections = allTables(report).map(table => `## ${table.title}\n\nStatus: ${table.status}. ${table.note}\n\n${table.rows.length ? `| ${table.headers.join(" | ")} |\n| ${table.headers.map(() => "---").join(" | ")} |\n${table.rows.map(row => `| ${row.map(cell => mdEscape(display(cell))).join(" | ")} |`).join("\n")}` : "No attributed events recorded."}`);
   return `# Workflow usage — ${mdEscape(report.project.label)}\n\nGenerated: ${report.generatedAt}\nCollection: ${report.collection.status}\nCounted since: ${report.collection.startedAt || "Unavailable"}\nLast recorded: ${report.collection.lastRecordedAt || "Unavailable"}\nWorkflow version: ${mdEscape(report.project.workflowVersion.value || "Unavailable")} (${report.project.workflowVersion.status})\nTime and flow counted since: ${sinceText(report)}\nAutomatic capture: ${report.collection.automaticCapture}\nEvidence: ${report.collection.evidence.join(", ") || "Unavailable"}\n\n${report.collection.startedAt === null ? `${FIRST_USE}\n\n\`\`\`sh\n${RECORD_EXAMPLE}\n\`\`\`\n\n` : ""}${sections.join("\n\n")}\n\n## Retention\n\nDaily interval: ${report.retention.dailyFrom || "Unavailable"} to ${report.retention.dailyTo || "Unavailable"}. Retained bounds: 30 UTC days, 50 named pitches, 64 pending activities, 512 replay keys.\n\n## Collection limits\n\n${report.notes.map(note => `- ${note}`).join("\n")}\n`;
 }
-function html(report: UsageReport): string {
-  const sections = allTables(report).map(table => `<section><h2>${htmlEscape(table.title)}</h2><p>Status: ${table.status}. ${htmlEscape(table.note)}</p>${table.rows.length ? `<div class="table" tabindex="0" role="region" aria-label="${htmlEscape(table.title)}"><table><caption>${htmlEscape(table.title)}</caption><thead><tr>${table.headers.map(header => `<th scope="col">${htmlEscape(header)}</th>`).join("")}</tr></thead><tbody>${table.rows.map(row => `<tr>${row.map((cell, i) => i === 0 ? `<th scope="row">${htmlEscape(display(cell))}</th>` : `<td>${htmlEscape(display(cell))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>` : "<p>No attributed events recorded.</p>"}</section>`);
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>Workflow usage — ${htmlEscape(report.project.label)}</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:1200px;margin:2rem auto;padding:0 1rem;background:#fff;color:#17212b}h1,h2{line-height:1.2}section{margin:2rem 0}.table{overflow:auto}.table:focus-visible{outline:3px solid #3478c0;outline-offset:3px}table{border-collapse:collapse;min-width:100%}th,td{padding:.6rem;text-align:left;border-bottom:1px solid #bcc6cf;white-space:nowrap}caption{text-align:left;font-weight:600;margin:.5rem 0}p,li{max-width:90ch}pre{overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}@media(prefers-color-scheme:dark){body{background:#121820;color:#eef3f7}th,td{border-color:#596875}}</style></head><body><main><header><h1>Workflow usage — ${htmlEscape(report.project.label)}</h1><p>Collection: <strong>${report.collection.status}</strong>. Automatic capture: <strong>${report.collection.automaticCapture}</strong>.</p><p>Counted since: ${report.collection.startedAt || "Unavailable"}<br>Time and flow counted since: ${htmlEscape(sinceText(report))}<br>Last recorded: ${report.collection.lastRecordedAt || "Unavailable"}<br>Generated: <time datetime="${report.generatedAt}">${report.generatedAt}</time><br>Workflow version: ${htmlEscape(report.project.workflowVersion.value || "Unavailable")} (${report.project.workflowVersion.status})<br>Evidence: ${report.collection.evidence.join(", ") || "Unavailable"}</p>${report.collection.startedAt === null ? `<p>${FIRST_USE}</p><pre><code>${htmlEscape(RECORD_EXAMPLE)}</code></pre>` : ""}</header>${sections.join("")}<section><h2>Retention</h2><p>Daily interval: ${report.retention.dailyFrom || "Unavailable"} to ${report.retention.dailyTo || "Unavailable"}. Bounds: 30 UTC days, 50 named pitches, 64 pending activities, 512 replay keys.</p></section><section><h2>Collection limits</h2><ul>${report.notes.map(note => `<li>${htmlEscape(note)}</li>`).join("")}</ul></section></main></body></html>\n`;
+/** Archify text: allow-listed labels are re-checked here (inert look-alikes) and cut visibly at the label limit. */
+const short = (value: string): string => { const text = inert(value); return text.length > LABEL_LIMIT ? `${text.slice(0, LABEL_LIMIT - 1)}…` : text; };
+const slug = (title: string): string => title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "section";
+const windowText = (report: UsageReport): string => report.retention.dailyFrom && report.retention.dailyTo ? `${report.retention.dailyFrom} to ${report.retention.dailyTo}` : "the retained window";
+/** Daily session starts and phase finishes, from parsed numbers only; empty when no day is retained. */
+function chartRows(report: UsageReport): Array<Record<string, string | number>> {
+  const daily = report.tables.find(table => table.title === "Daily activity");
+  if (!daily) return [];
+  const starts = daily.headers.indexOf("Session starts"), finishes = daily.headers.indexOf("Phase finishes");
+  return daily.rows.filter(row => typeof row[0] === "string" && /^\d{4}-\d{2}-\d{2}$/.test(row[0])).map(row => ({ "UTC day": row[0] as string, "Session starts": typeof row[starts] === "number" ? row[starts] as number : 0, "Phase finishes": typeof row[finishes] === "number" ? row[finishes] as number : 0 }));
 }
-export function createReports(input: unknown, at: string): { report: UsageReport; json: string; markdown: string; html: string } {
+function explainer(report: UsageReport, chart: boolean): unknown {
+  const used = new Set<string>();
+  const idFor = (title: string): string => { let id = `t-${slug(title)}`; for (let n = 2; used.has(id); n++) id = `t-${slug(title)}-${n}`; used.add(id); return id; };
+  const count = (name: string): string => display(report.activity[name] ?? null);
+  const project = short(report.project.label);
+  const panels: unknown[] = [{ id: "collection", title: "How was this counted?", blocks: [
+    { id: "collection-facts", type: "facts", entries: [
+      { key: "Collection", value: report.collection.status },
+      { key: "Automatic capture", value: report.collection.automaticCapture },
+      { key: "Counted since", value: report.collection.startedAt || "Unavailable" },
+      { key: "Time and flow counted since", value: short(sinceText(report)) },
+      { key: "Last recorded", value: report.collection.lastRecordedAt || "Unavailable" },
+      { key: "Generated", value: report.generatedAt },
+      { key: "Workflow version", value: `${short(report.project.workflowVersion.value || "Unavailable")} (${report.project.workflowVersion.status})` },
+      { key: "Evidence", value: short(report.collection.evidence.join(", ") || "Unavailable") },
+    ] },
+    ...(report.collection.startedAt === null ? [{ id: "first-use", type: "callout", level: "note", text: `${FIRST_USE} The record command is in workflow-usage.md.` }] : []),
+  ] }];
+  for (const table of allTables(report)) {
+    const id = idFor(table.title);
+    const blocks: unknown[] = [{ id: `${id}-note`, type: "callout", level: "note", text: inertProse(`Status: ${table.status}. ${table.note}`) }];
+    if (table.rows.length) blocks.push({ id, type: "comparison", labelColumn: short(table.headers[0]), columns: table.headers.slice(1).map(short),
+      rows: table.rows.map((row, index) => ({ id: `${id}-${index + 1}`, label: short(display(row[0])), cells: row.slice(1).map(cell => ({ text: short(display(cell)) })) })) });
+    else blocks.push({ ...emptyCallout(short(table.title), windowText(report), "events"), id: `${id}-empty`, title: undefined });
+    if (table.title === "Daily activity" && chart) blocks.push({ id: "daily-chart", type: "chart", title: "Session starts and phase finishes by UTC day", data: { path: CHART_DATA, kind: "bar", x: "UTC day", y: ["Session starts", "Phase finishes"], unit: "events" } });
+    panels.push({ id: `panel-${id}`, title: short(table.title), blocks });
+  }
+  panels.push({ id: "retention", title: "What is kept, and what these numbers leave out", blocks: [
+    { id: "retention-facts", type: "facts", entries: [{ key: "Daily interval", value: windowText(report) }, { key: "Retained bounds", value: "30 UTC days, 50 named pitches, 64 pending activities, 512 replay keys" }] },
+    { id: "limits", type: "list", items: report.notes.map(inertProse) },
+  ] });
+  return {
+    schema_version: 1, diagram_type: "explainer",
+    meta: { id: "workflow-usage", title: `Workflow usage — ${project}`, locale: "en", feedback_links: false },
+    answer: {
+      summary: report.collection.startedAt === null ? `No workflow events are recorded for ${project} yet.` : `Collection is ${report.collection.status} for ${project}: ${count("Session starts")} session starts, ${count("Phase finishes")} phase finishes and ${count("Ships (completed pitches)")} ships recorded since ${report.collection.startedAt.slice(0, 10)}.`,
+      reasons: [report.notes[0], report.notes[1], report.notes[2]].map(inertProse),
+      scope: "Recorded workflow events in .project/metrics/workflow-usage.json for this project only; not a complete measure of activity or productivity.",
+    },
+    panels,
+    sources: [{ id: "src-state", title: "Workflow usage event state", path: `.project/metrics/${STATE_FILE}` }, { id: "src-doc", title: "Workflow metrics", path: "ai-framework/integrations/workflow-metrics.md" }],
+  };
+}
+export function createReports(input: unknown, at: string): { report: UsageReport; json: string; markdown: string; explainer: string; chart: string | null } {
   const report = buildReport(input, at);
-  const outputs = { report, json: JSON.stringify(report, null, 2) + "\n", markdown: markdown(report), html: html(report) };
-  if ([outputs.json, outputs.markdown, outputs.html].some(text => new TextEncoder().encode(text).length > LIMITS.stateBytes)) throw new Error("report exceeds 4 MiB");
+  const rows = chartRows(report);
+  const outputs = { report, json: JSON.stringify(report, null, 2) + "\n", markdown: markdown(report), explainer: JSON.stringify(explainer(report, rows.length > 0), null, 2) + "\n", chart: rows.length ? JSON.stringify(rows, null, 2) + "\n" : null };
+  if ([outputs.json, outputs.markdown, outputs.explainer, outputs.chart ?? ""].some(text => new TextEncoder().encode(text).length > LIMITS.stateBytes)) throw new Error("report exceeds 4 MiB");
   return outputs;
 }
-export async function generateReport(root: string, format: Format, deps: RuntimeDeps): Promise<{ written: boolean; output?: string; reason?: string }> {
+export interface ReportResult { written: boolean; output?: string; reason?: string; drafts?: string[]; archify?: boolean; commands?: { validate: string; deliver: string } }
+/**
+ * Writes `workflow-usage.md` under the metrics lease, releases it, then writes the Archify draft (and chart data) into
+ * `.project/reports/` through the shared owned-write. No Archify process runs here: the caller prints the two commands.
+ */
+export async function generateReport(root: string, format: Format, deps: RuntimeDeps): Promise<ReportResult> {
   try {
     const directory = metricsDirectory(root, true, deps)!;
-    return await withMetricsLease(directory, deps => {
+    const leased = await withMetricsLease(directory, deps => {
       const loaded = readWorkflowState(directory, deps);
-      if (loaded.status === "refused") return { written: false, reason: loaded.reason };
+      if (loaded.status === "refused") return { written: false as const, reason: loaded.reason };
       const outputs = createReports(loaded.status === "valid" ? loaded.state : null, new Date(deps.clock.now()).toISOString());
-      const markdownPath = deps.path.join(directory, "workflow-usage.md"), htmlPath = deps.path.join(directory, "workflow-usage.html");
-      for (const path of [markdownPath, htmlPath]) validateDestination(path, deps);
+      const markdownPath = deps.path.join(directory, "workflow-usage.md");
+      validateDestination(markdownPath, deps);
       writeAtomic(markdownPath, outputs.markdown, deps);
-      writeAtomic(htmlPath, outputs.html, deps);
-      return { written: true, output: outputs[format] };
+      return { written: true as const, outputs };
     }, deps);
+    if (!leased.written) return leased;
+    const { outputs } = leased;
+    const reports = reportDirectory(root, deps);
+    const drafts: string[] = [];
+    if (outputs.chart) { writeOwned(reports, CHART_DATA, outputs.chart, deps); drafts.push(`${REPORT_DIRECTORY}/${CHART_DATA}`); }
+    writeOwned(reports, EXPLAINER_DRAFT, outputs.explainer, deps, { receipt: DELIVERY_RECEIPT });
+    drafts.push(`${REPORT_DIRECTORY}/${EXPLAINER_DRAFT}`);
+    return { written: true, output: outputs[format], drafts, archify: archifyInstalled(root, deps), commands: archifyCommands(EXPLAINER_DRAFT, PAGE) };
   } catch (error) {
+    if (error instanceof ArchifyDraftError) return { written: false, reason: error.message.replace(/[\r\n]+/g, " ").slice(0, 400) };
     const message = error instanceof Error ? error.message : "";
     const fixed = ["unsafe metrics directory", "project is not initialized", "unsafe output destination", "report exceeds 4 MiB", "output is oversized"];
     return { written: false, reason: fixed.includes(message) ? message : `report generation failed (${errorCode(error)})` };

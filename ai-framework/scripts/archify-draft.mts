@@ -36,7 +36,9 @@ const codeOf = (error: unknown): string | undefined => (error as { code?: string
 // ---------------------------------------------------------------------------------------------------------------
 // Text. Characters Archify's inline language would parse become inert look-alikes.
 const INERT: Record<string, string> = { "<": "‹", ">": "›", "`": "'", "*": "∗", "[": "(", "]": ")", "|": "¦", "{": "(", "}": ")", "\\": "/", "~": "-", "_": "-", "#": "№", "!": "." };
-export const inert = (text: string): string => text.replace(/[<>`*[\]|{}\\~_#!]/g, (c) => INERT[c] ?? c).slice(0, 200);
+/** Inert look-alikes for any length of fixed prose (notes, reasons); `inert` also caps a label at 200 characters. */
+export const inertProse = (text: string): string => text.replace(/[<>`*[\]|{}\\~_#!]/g, (c) => INERT[c] ?? c);
+export const inert = (text: string): string => inertProse(text).slice(0, 200);
 export function formatTokens(n: number): string {
   if (n >= 1e9) return `${(n / 1e9).toFixed(2)}B`;
   if (n >= 1e6) return `${(n / 1e6).toFixed(1)}M`;
