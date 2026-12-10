@@ -90,3 +90,79 @@ Track A total: ~15 files, ~1,800 LOC incl. tests. Over the big-batch LOC line (1
 - 2026-12-09 audit: the ledger append now checks the opened file (`fstat`: regular, one link, same dev/ino as the lstat) before
   the mode change and the write, closing the S4 window. The page and Markdown list measured gaps per vendor (unreadable rows,
   other folders, "no ledger entry yet" versus "ledger ids never matched") and each vendor row shows how many sessions are tied.
+
+---
+
+# Plan: Track B (retire the old collector), 2026-12-10
+
+**Appetite**: big-batch per sub-track; B1–B4 run in one branch (`claude/pitch-12-track-b-1796913133`, cut on top of PR #28 because it was still open).
+**Preconditions** (pitch §Track B): Track A ran on real logs ✓ (2026-12-09 live report). Pitch 11 S1–S2 ✓ (11 Track A shipped, 2.74.0).
+"One pitch-06 rollout" ✗: pitch 06 is shaped, not built. Recommended pick (owner pre-approved recommended picks, 2026-12-10):
+go ahead without it. C12's concern is installed projects that still wire the old hooks. B3 covers this with a `runtime/migrate`
+prune rule and a bundle-sync legacy-file step, so a sync removes the wiring whether or not 06 has run.
+
+**Blast radius** (grep for `token-consumption|token-report|transcript-usage|resolvePhaseContext` outside records):
+- 6 modules and tests to delete: about 4,100 lines.
+- 6 wiring files: `.claude/settings.json`, `ai-framework/hooks/hooks.json`, `.codex/hooks.json`, `.opencode/opencode.json`, and
+  `.opencode/plugins/token-consumption.ts`, which also carries the workflow capture and so is kept under a new name.
+- 7 production consumers: `workflow-capture`, `flow-report`, `metrics-lock` (comment only), `workflow-metrics-state`, `workflow-doctor`,
+  `runtime/migrate` and `bundle-sync`.
+- 14 test files and 15 docs or context files.
+
+## Scopes
+
+| ID | Name | Files | LOC est | Depends on | Parallel with | Subagent? | Dispatch model |
+|----|------|-------|---------|------------|---------------|-----------|----------------|
+| B1 | Unwire the collector; capture keeps its context resolver | `workflow-capture.mts` + test (moves `resolvePhaseContext` and `PhaseContext` in), `.claude/settings.json`, `ai-framework/hooks/hooks.json`, `.codex/hooks.json`, `.opencode/opencode.json`, `.opencode/plugins/token-consumption.ts` → `workflow-capture.ts`, `opencode-plugin.test.mts`, `orca-start-codex-hook.test.mts`, `skill-defaults.test.mts`, `workflow-doctor.mts` wiring checks + test | ~250 changed | — | — | no: coordinator; touches every hook file | — |
+| B2 | Delete the collector | delete `token-consumption.mts`, `token-report.mts`, `transcript-usage.mts` + tests; `metrics-lock.mts` comment + test; `workflow-metrics-state.mts` legacy-lock check + tests; `workflow-metrics{,-report}.test.mts` fixtures; `shipped-files.txt` | −4,100 / +60 | B1 | — | no: needs B1's import move | — |
+| B3 | Consumers | `flow-report.mts`, `flow-join.mts`, `flow-render.mts` + tests (tokens from `tokens.toon` per pitch; dead `state.json` history read dropped); `workflow-doctor.mts` script/doc lists + test; `runtime/migrate.mts` + test (prune old hook lines); `bundle-sync.mts` + test (remove the legacy plugin); `review-bench.test`, `runtime/invariants.test`, `runtime/upgrade.test` | ~500 | B2 | — | yes for flow-*: self-contained, clear exit; standard | standard |
+| B4 | Docs and old artifacts | `ai-framework/docs/token-consumption.md` (ccusage only), `SETUP.md`, `README.md`, `ai-framework/docs/{setup,versioning-and-sync}.md`, `integrations/{harnesses,skill-defaults,workflow-metrics}.md`, `runtime/README.md`, `.project/context/*.md`; the local `.project/metrics/token-consumption.{json,md,html}` moved aside | ~150 | B3 | — | no: short, needs final behavior | — |
+
+## Exit criteria per scope (machine-checkable)
+
+### B1
+- `git grep -n "token-consumption" -- .claude/settings.json ai-framework/hooks/hooks.json .codex/hooks.json .opencode/` exits 1 (no match).
+- `T ai-framework/hooks/scripts/workflow-capture.test.mts ai-framework/hooks/scripts/opencode-plugin.test.mts ai-framework/hooks/scripts/orca-start-codex-hook.test.mts ai-framework/scripts/skill-defaults.test.mts ai-framework/scripts/workflow-doctor.test.mts` exit 0. The capture still resolves pitch, phase and scope for a skill or command event (existing tests move with the function).
+- `node ai-framework/scripts/workflow-doctor.mts` reports no wiring failure for the collector, and the capture wiring check now points at `.opencode/plugins/workflow-capture.ts`.
+
+### B2
+- `test ! -e ai-framework/hooks/scripts/token-consumption.mts -a ! -e ai-framework/hooks/scripts/token-report.mts -a ! -e ai-framework/hooks/scripts/transcript-usage.mts` exit 0.
+- `git grep -nE "token-report\.mts|transcript-usage|from \"\./token-consumption" -- ai-framework .claude .codex .opencode` exits 1.
+- `metrics-lock.mts` unchanged apart from its comment. `T metrics-lock.test.mts workflow-metrics-state.test.mts workflow-metrics.test.mts workflow-metrics-report.test.mts` exit 0.
+- The shipped manifest test passes (`UPDATE_SHIPPED_FILES=1` to regenerate, then without it).
+
+### B3
+- `T flow-report.test.mts flow-join.test.mts flow-render.test.mts` exit 0 (whichever exist). New cases:
+  - tokens read from a fixture `tokens.toon` per pitch and vendor;
+  - a joined group (`a + b`) and `(unattributed)` shown as their own rows, never split;
+  - phase and scope token cells say "not split by phase" instead of 0;
+  - a missing `tokens.toon` reads as missing;
+  - no read of `.project/reports/state.json` (spy deps).
+- `T runtime/migrate.test.mts` exit 0. A project whose hook files still call `token-consumption.mts` loses exactly those lines on migrate; other hooks are untouched.
+- `T bundle-sync.test.mts` exit 0. The legacy `.opencode/plugins/token-consumption.{ts,js}` is removed only when its bytes match a shipped version; otherwise it is reported and kept.
+- `T workflow-doctor.test.mts runtime/invariants.test.mts runtime/upgrade.test.mts review-bench.test.mts` exit 0 (invariants in a clean clone).
+- Live: `node ai-framework/scripts/flow-report.mts` exits 0 here and shows pitch token rows from `tokens.toon`.
+
+### B4
+- `git grep -nE "token-consumption\.(mts|json|md|html)|transcript-usage|token-report\.mts" -- '*.md' ':!.project/pitches' ':!.project/runs' ':!.project/compaction' ':!.project/knowledge' ':!CHANGELOG.md' ':!.project/done-work.md' ':!.project/records' ':!.project/analysis'` exits 1, except lines that say the collector was removed and how to delete its old files.
+- `node ai-framework/scripts/docs-links.mts` (on the changed docs) reports 0 broken links.
+- `test ! -e .project/metrics/token-consumption.json`. The three old files are moved to `.project/metrics/_retired-2026-12-10/` (Git-ignored local data, kept so it can be recovered; the report says how to restore or delete them).
+
+## Risks
+
+| Risk | Scope | Spike? | Mitigation |
+|------|-------|--------|------------|
+| Installed projects keep the old hook lines and fail on a missing script after sync | B1, B3 | no | migrate prune rule plus a bundle-sync legacy step; a doctor check reports leftover lines |
+| flow-report loses phase-level tokens (tokens.toon is per pitch and vendor) | B3 | no | Disclosed in the page ("not split by phase"); never estimated. Pitch 13 Track B renders this shape |
+| Ledger groups joining several pitches (`a + b`) | B3 | no | Shown as their own row, never divided (exact-identity pattern) |
+| Overlap with PR #28 (open) | all | no | Branch is on top of PR #28; this PR's diff is Track B only once #28 merges |
+| Old `token-consumption.json` totals | B4 | no | Not migrated (pitch no-go); the file is moved aside, not converted |
+
+## Parallel dispatch plan
+
+Sequential on the coordinator: B1 → B2 → B3 → B4. Each depends on the previous one's imports. Inside B3, the flow-* change can
+go to one standard subagent while the coordinator does migrate, bundle-sync and doctor (disjoint files).
+
+## Track B deviations log
+
+(Empty at /plan time.)

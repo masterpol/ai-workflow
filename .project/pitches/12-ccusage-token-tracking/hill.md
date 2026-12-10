@@ -15,6 +15,15 @@
 
 **Audit cycle 1 (2026-12-09):** 0 must-fix after verification (3 canaries caught); 6 should-fix fixed with red-then-green tests, 5 deferred to `_followups.md`. Record: `audit.md` (record-check ok). Awaiting the audit gate.
 
+## Track B positions (initialized 2026-12-10)
+
+| Scope | Position | Last moved | Notes |
+|-------|----------|------------|-------|
+| B1 | uphill 0% | 2026-12-10 | |
+| B2 | uphill 0% | 2026-12-10 | |
+| B3 | uphill 0% | 2026-12-10 | |
+| B4 | uphill 0% | 2026-12-10 | |
+
 ## Hill positions reference
 
 - `uphill 0%` — not started
