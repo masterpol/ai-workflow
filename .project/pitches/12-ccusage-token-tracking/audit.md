@@ -1,98 +1,108 @@
-# Audit cycle 1 — 12-ccusage-token-tracking (Track A)
+# Audit cycle 1 — 12-ccusage-token-tracking (Track B)
 
-Target: commits fcfefa8..0a36f94 (base 66c41ce, pitch 11's head), whole-file review of `ai-framework/scripts/token-tool.mts`,
-`ai-framework/scripts/token-usage-report.mts`, `ai-framework/hooks/scripts/session-ledger.mts`, `workflow-capture.mts` 140-160,
-`workflow-doctor.mts` 1095-1140 and 1395-1410, and their tests. No UI, i18n or AI-prompt scope; ux-reviewer, i18n-checker and
-eval-runner did not apply. Orca start returned `ready`; no Orca worker edited this pitch, so reviewers ran as native read-only
-subagents on scratch copies made by `review-bench prepare` (42 files each, `ai-framework/rules/` included), each with one planted
-canary. /build itself ran with in-session subagents, not Orca workers (the coordinator brief asked for that).
+Target: commits 0e49016..1688281 (base 541affa). This is a whole-file review of:
+- `ai-framework/scripts/runtime/migrate.mts` (pruning the retired collector, repointing the OpenCode plugin)
+- `flow-report.mts`, `flow-join.mts` and `flow-render.mts` (tokens now come from `tokens.toon`)
+- `withMetricsLease` in `workflow-metrics-state.mts`
+- `workflow-capture.mts` and the new `.opencode/plugins/workflow-capture.ts`
+- the doctor's wiring checks
+- the bundle-sync next step
+- the four hook wiring files
+- their tests
 
-Dispatched: code (1 must, 7 should, 7 nit) | security (1 must, 0 should, 5 nit) | test (1 must, 3 should, 8 nit) | cross-pitch (1 pure, 3 shared, 3 nit)
+There is no UI, i18n or AI-prompt scope, so ux-reviewer, i18n-checker and eval-runner did not apply. Orca start returned
+`ready`. No Orca worker was used: /build ran with in-session subagents (B3's flow-report part, the B4 docs), and the reviewers
+ran as native read-only subagents. Each reviewer worked on its own scratch copy made by `review-bench prepare` (255 files, the
+rules included) with one planted canary. All owner gates were pre-approved as recommended picks on 2026-12-10.
 
-Must-fix after verification: 0. Each reviewer's only must-fix was its planted canary (inverted unattributed sort, a missing
-`continue` for other projects, a `CCUSAGE_*` passthrough in the environment); the repository code does not have them.
+Dispatched: code (1 must, 2 should, 1 nit) | security (1 must, 1 should, 1 nit) | test (1 must, 2 should, 3 nit) | cross-pitch (author-run)
+
+Must-fix after verification: 0. Each reviewer's must-fix was its own planted canary, and none of the canaries is in the
+repository code:
+- code: the compound-command check removed
+- security: the post-lease ancestor recheck removed
+- test: joined-group parts not validated
 
 ## code-reviewer
 
 independent: yes
 canary: caught
-read-only: verified by review-bench guard snapshot/check (only `.claude/scheduled_tasks.lock`, an ignored lock written by my own wake-up timer)
-prompt-sha256: c8f2b04149c7223e6b097b64c6e30dd34d2a10a3b70160331fa4a1a1e2716b8f
+read-only: verified by review-bench guard snapshot/check (every change listed is the author's own commit 1688281 or the audit fixes, plus two Finder .DS_Store files; the reviewer worked only in its scratch copy)
+prompt-sha256: 08975f6dcf5acdbe40efba013ed7eb9e46eb56295a412c99b1bfab9d8c643786
 model: claude-sonnet (sonnet override)
-cross-file interactions: reviewed (token-tool to token-usage-report dynamic import, readSessionLedger to buildReport, doctor checks to readVerifiedReceipt)
+cross-file interactions: reviewed (migrate RETIRED_HOOK against the doctor's lacks pattern and bundle-sync's next step; opencode.json result against the plugin file; flow-report lease read against guardedMetricsDeps; flow-join null token cells against flow-render)
 
 ## security-reviewer
 
 independent: yes
 canary: caught
-read-only: verified by review-bench guard snapshot/check (same single ignored lock file)
-prompt-sha256: a0deb518587c259065c33b8e15e4543d43cba32cb5705b4fa3470ed0a65a2676
-model: claude-sonnet (sonnet override)
-cross-file interactions: reviewed (runCcusage to readVerifiedReceipt, writeOwned to the Archify receipt, ledger writer to reader)
+read-only: verified by review-bench guard snapshot/check (same result as above; its PoC files stayed under its scratch copy)
+prompt-sha256: 3dd1e63c87763c469e8cd8cf2bd5974580c24330b3d8d0d606e65df389d90755
+model: claude-opus (opus override)
+cross-file interactions: reviewed (flow-report to withMetricsLease to readText; flow-report to readData and projectTokens; flow-join redaction to flow-render escaping; migrate pruning against addMissingHooks and the doctor; capture plugin to resolvePhaseContext)
 
 ## test-coverage-checker
 
 independent: yes
 canary: caught
-read-only: verified by review-bench guard snapshot/check (same single ignored lock file)
-prompt-sha256: 185ee747c96bbbc33e644041eb1c5a88bfac1ab02b7285caa1965723366f1a40
+read-only: verified by review-bench guard snapshot/check (same result as above; its mutants ran in its own copy and were restored)
+prompt-sha256: 480080656b7765847e045f11dcd49b8ac9a0d6494f01d56dfbb4fdee91e025cc
 model: claude-sonnet (sonnet override)
-cross-file interactions: reviewed (plan exit bullets S1, S3, S4, S5 mapped to tests)
+cross-file interactions: reviewed (migrate against the shipped wiring and addMissingHooks; opencode.json against the plugin file; the doctor's lacks against the bundle-sync message; the flow-report lease read against the metrics-state recheck test)
 
 ## cross-pitch-conflict-checker
 
 independent: no
-read-only: verified by review-bench guard snapshot/check (read-only git commands only)
-prompt-sha256: 313e312a2217f6b1795ee8e3124e789320015b3834f5517ddccbd5fbc4fdeff4 (the inline dispatch prompt, stored in my scratch folder)
-model: claude-haiku (haiku override)
-cross-file interactions: reviewed (plan file lists of pitches 06 and 11 against this diff)
+read-only: verified by author-run read-only commands (grep of each changed file's name in the pitch 06 and 11 pitch and plan files)
+prompt-sha256: 7b2a6c74b25ba000bb17f606610c6067616cb48c3f4106efca1995f542f7946e
+model: author (no dispatch)
+cross-file interactions: reviewed (this diff's 52 files against pitch 06, pitch 11 Track A's plan and pitch 13 Track B's planned flow-render work)
+
+Pitch 06 names none of these files. Pitch 11's plan names bundle-sync, the doctor and `.claude/settings.json` only in
+Track A, which has shipped (it reads permission counts from settings and does not write them). Tracks B and C have no plan
+yet. Pitch 13 Track B will rewrite `flow-render.mts`'s HTML. It is sequenced after this track by its own pitch, so it starts
+from these changes.
 
 ## Owner-flagged items
 
-- A, ledger check-to-open window: real, low severity (same user only; one allow-listed line). All three reviewers agreed. Fixed.
-- B, owned-write copied from facts-gather: sound on its own merits (all three). Residual: marker written after the data (a crash
-  locks the file until deleted, fails closed) and copy drift. Deferred to followups.
-- C, OpenCode ids: the join never misattributes (exact or nothing), but a broken id match was silent. Fixed: the page now names it.
-  The plugin does call `captureWorkflowEvent` (`ai-framework/hooks/scripts/opencode-plugin.ts:2`); real-id equality stays
-  unconfirmed until the ledger sees an OpenCode session.
-- Graph rebuild: the pre-commit hook regenerated `graphify-out/` on every pitch 12 commit; `graphify.mts --check` exit 0.
+- **Code A / security C, can migrate remove a hook the owner wrote?** It never writes outside its fixed file list (security
+  PoC). It did prune compound commands that also ran the collector, such as `… & mine.sh`, `$(…)`, backticks, redirections,
+  absolute paths and `token-report.mjs.wrapper.mjs`, and the owner's extra work went with them. That is fixed (S1). A hook is
+  pruned only when its whole command is a node or bun run of the bundle's own relative collector script. Everything else is
+  kept and reported manual.
+- **Code B, plugin list shapes.** Tuple, object and unprefixed forms were skipped silently. They are now reported manual and
+  left as found (S2).
+- **Code C / test B, the token projection.** It is correct both ways: tokens only and usage only. Joined labels with non-slug
+  parts are refused (the canary showed the tests catch it).
+- **Security A, the ancestor recheck after the lease.** It is in place in the repository. Removing it is the canary, and three
+  contract tests fail when it is gone.
+- **Security B, a hostile tokens.toon.** Symlinks, FIFOs, oversize files, directories, overflow counts and secret-shaped or
+  markup labels are each refused or redacted, and nothing outside `.project/metrics` is read (security PoC).
+- **Test C, migrate coverage.** Dry-run no-write, a second-run no-op and a kept wrapped command are all covered. Mixed
+  manual-plus-applied results for one file are acknowledged (N2).
 
 ## Findings
 
 | ID | Tier | Source | File | Issue | verified | Disposition |
 |----|------|--------|------|-------|----------|-------------|
-| S1 | should-fix | code, security, test | ai-framework/hooks/scripts/session-ledger.mts:103 | lstat then `open("a")` follows a link swapped in between; fchmod re-modes the target; hard links pass | yes (security probe; new race test red on HEAD) | fixed: fstat isFile, nlink 1, dev/ino |
-| S2 | should-fix | code, test, security | ai-framework/scripts/token-usage-report.mts:105 | `dropped` and `otherProjects` never shown; a vendor whose ledger ids never match looks like "nothing captured" | yes (grep: no use in renderers) | fixed: per-vendor gap lines, attributed count per vendor row, Markdown gaps section |
-| S3 | should-fix | code | ai-framework/scripts/token-usage-report.mts:108 | worktree sessions of this project count as other projects | yes (171 on the live run) | disclosed by S2 ("other folders, worktrees included"); matching worktree roots deferred |
-| S4 | should-fix | test | ai-framework/scripts/token-tool.test.mts:803 | other-project test checked only session counts, not tokens, groups, models | yes | fixed; the new model-total assertion found S5 |
-| S5 | should-fix | author-run (found by S4's test) | ai-framework/scripts/token-tool.mts:659 | Claude per-model breakdowns carry no `totalTokens`, so every Claude model showed 0 tokens | yes (live page had no Claude model in the top rows) | fixed: total derived only when all four parts are reported; live page now shows claude-sonnet-5-5 2.66B |
-| S6 | should-fix | security, code | ai-framework/scripts/token-tool.mts:325 | any lstat error on the destination treated as absent | yes (code read; new EACCES test red on HEAD) | fixed: only ENOENT continues |
-| S7 | should-fix | code, test, security | ai-framework/hooks/scripts/session-ledger.mts:102 | two hooks at the cap can both rotate, losing the `.1` generation | plausible | deferred → followups |
-| S8 | should-fix | code, security | ai-framework/scripts/workflow-doctor.mts:35 | no doctor check that `.project/reports/` stays ignored | partly (`.gitignore:22` ignores it today) | deferred → followups |
-| S9 | should-fix | code, test, security | ai-framework/scripts/token-usage-report.mts:353 | marker written after the data; copy of facts-gather's contract will drift | yes | deferred → followups (share with facts-gather) |
-| S10 | should-fix | cross-pitch | ai-framework/scripts/workflow-doctor.mts | pure overlap with pitch 11 S6 plan | yes (plan lines; 12's hunks are insertions) | merge order: 11 is below this branch; 12 lands after |
-| S11 | should-fix | cross-pitch | README.md, .project/status.md, graphify-out/ | shared edits; README row replaced in place | yes | hand merge at ship; regenerate graph after any rebase |
-| N1 | nit | code, test | ai-framework/scripts/token-tool.mts:150 | `process.arch` read directly | yes | acknowledged → followups |
-| N2 | nit | code, test | ai-framework/scripts/token-tool.mts:787 | `run` uses the raw cwd, `report` the realpath | yes | acknowledged → followups |
-| N3 | nit | code | ai-framework/scripts/token-tool.mts:254 | pax size carried to the next header | plausible (pinned tarballs; fails closed) | acknowledged |
-| N4 | nit | code | ai-framework/scripts/token-usage-report.mts:124 | two fallback models in one row count the session twice | yes | acknowledged |
-| N5 | nit | test | ai-framework/hooks/scripts/session-ledger.test.mts:101 | hostile-file test covers only the no-newline path | yes | acknowledged |
-| N6 | nit | test | ai-framework/scripts/token-tool.mts:736 | duplicate session ids in one document not de-duplicated | plausible | acknowledged |
-| N7 | nit | code | ai-framework/scripts/token-tool.mts | 828 lines (cohesion exception recorded in plan deviations) | yes | acknowledged |
-| N8 | nit | cross-pitch | .project/pitches/12-ccusage-token-tracking/plan.md | S1 names `ai-framework/tools/`; pin moved to `integrations/` | yes | acknowledged (deviation logged at S1) |
-| R1 | refuted | code | ai-framework/scripts/token-usage-report.mts:134 | unattributed groups sort first | canary | planted canary, not in repo |
-| R2 | refuted | test | ai-framework/scripts/token-usage-report.mts:108 | other-project rows added to totals | canary | planted canary, not in repo |
-| R3 | refuted | security | ai-framework/scripts/token-tool.mts:554 | `CCUSAGE_*` forwarded to ccusage | canary | planted canary, not in repo |
+| S1 | should-fix | code, security, test | ai-framework/scripts/runtime/migrate.mts:100 | Compound commands (`&`, `$(…)`, backticks, redirection, an env-prefix substitution), absolute paths and other file names ending in a retired name were pruned with the owner's own work | yes (security PoC: 7 hooks removed) | fixed: only a plain node/bun run of the bundle's relative collector path (`$CLAUDE_PROJECT_DIR/`, `./` or the bundle's `$(git rev-parse --show-toplevel)/`) is pruned; tests cover each case and the old Codex form |
+| S2 | should-fix | code | ai-framework/scripts/runtime/migrate.mts:120 | A retired plugin in a tuple, object or unprefixed form was skipped silently | yes (code read) | fixed: reported manual and left as found; test added |
+| S3 | should-fix | code, security | ai-framework/scripts/workflow-doctor.mts:1391 | The leftover-wiring check missed `token-report`, `transcript-usage` and `.mjs` | yes | fixed; test added |
+| S4 | should-fix | test | ai-framework/scripts/runtime/migrate.mts:126 | The check that the bundle ships the capture plugin had no test | yes (mutant survived) | fixed: test added (missing plugin gives manual and no write) |
+| S5 | should-fix | test | ai-framework/scripts/bundle-sync.mts:838 | The retired-plugin next step had no test | yes | fixed: test added |
+| N1 | nit | code | ai-framework/scripts/runtime/migrate.mts:99 | A hook group that was already empty was dropped and counted as a change | yes | fixed: only groups this prune emptied are removed; test added |
+| N2 | nit | test | ai-framework/scripts/runtime/migrate.mts:204 | One file can get both a manual and an applied entry | yes | acknowledged (both are true; bundle-sync lists manual entries as next steps) |
+| N3 | nit | test | ai-framework/scripts/flow-report.mts:50 | The sourceBytes re-check survives removal because `readData` already caps the size | yes (mutant survived) | acknowledged (defence in depth, kept) |
+| N4 | nit | code | ai-framework/scripts/runtime/migrate.mts:95 | A flat retired hook (no group) is neither pruned nor reported | yes (code read) | acknowledged (neither host writes that form) |
+| R1 | refuted | code | ai-framework/scripts/runtime/migrate.mts:100 | Compound `;` command pruned | canary | planted canary, not in repo |
+| R2 | refuted | security | ai-framework/scripts/workflow-metrics-state.mts:649 | No ancestor recheck after the lease | canary | planted canary, not in repo |
+| R3 | refuted | test | ai-framework/scripts/flow-join.mts:92 | Joined-group parts not validated | canary | planted canary, not in repo |
 
 ## Evidence
 
-- Regression tests: one `audit:` test in `session-ledger.test.mts` (link swapped in at the open, hard link) and two in
-  `token-tool.test.mts` (EACCES destination, gap lines), plus totals assertions in the join test. With the HEAD sources restored
-  they fail (ledger 1 fail; token-tool 2 fail, and the file does not load without `coverageGaps`); with the fixes token-tool,
-  session-ledger and workflow-capture pass 87 of 87.
-- Wider suites: workflow-doctor 165, opencode-plugin 16, project-state 63, docs-links 17, runtime invariants 8, all fail 0.
-- Live run: `token-tool report` exit 0; Archify validate 0 errors, 0 warnings; deliver exit 0. Output stays ignored
-  (`git check-ignore`), no home path in `tokens.html` or `tokens.toon`.
-- First attributed session: entering /audit through the Skill tool wrote the first ledger row (mode 0600). The page now shows
-  `12-ccusage-token-tracking, Claude: 1 session, 56.8M tokens, $26.44`.
-- Cycle 2 not run: no must-fix, and every fix has its own red-then-green test.
+- **Tests after the fixes.** migrate, doctor and upgrade: 194 of 194. bundle-sync with migrate: 115 of 115. B3 suites (flow,
+  migrate, bundle-sync, doctor, token-usage-report, workflow-metrics): 402 of 402 before the fixes.
+- **Live run.** `flow-report.mts --root .` exits 0 on real data. It shows a joined `12-… + 13-…` row and an `(unattributed)`
+  row per vendor, and phase and scope token cells read "not split by phase".
+- **Clean clone.** See the ship verification in SHIPPED.md.
+- **Cycle 2 not run.** There is no must-fix, and each fix has its own guard test.
