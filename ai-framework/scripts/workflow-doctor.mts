@@ -26,6 +26,8 @@ import { JOURNAL_PATH, LEDGER_PATH } from "./mcp-sync.mts";
 import type { ProbeState } from "./mcp-vendors.mts";
 import { MESSAGES as TOKEN_TOOL_MESSAGES, TOOL_DIR as TOKEN_TOOL_DIR, readVerifiedReceipt } from "./token-tool.mts";
 
+import { MAX_SOURCE_BYTES } from "./runtime/validate.mts";
+import { parseUntrusted } from "./runtime/bun.mts";
 import type { RuntimeDeps } from "./runtime/types.mts";
 
 const TS_PARSE_SCRIPT = 'const m=require("module"),fs=require("fs");if(typeof m.stripTypeScriptTypes!=="function")process.exit(3);m.stripTypeScriptTypes(fs.readFileSync(process.argv[1],"utf8"));';
@@ -522,7 +524,15 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
     const env = { ...deps.proc.env, AI_WORKFLOW_RUNNER: "node" };
     const skipped = await Promise.all(scripts.map(async (file) => {
       if (!(await requireFile(file, false))) return false;
-      if (bun) return true;
+      if (bun) {
+        // This read is in-process, so links, special files and oversized files stay unchecked.
+        const source = await Promise.resolve().then(() => readProjectText(root, file, MAX_SOURCE_BYTES, deps)).catch(() => null);
+        const parsed = source === null ? "unchecked" : parseUntrusted(source, file);
+        if (parsed === "unchecked") return true;
+        record("pass", file, "present");
+        record(parsed === "ok" ? "pass" : "fail", file, parsed === "ok" ? "valid syntax (Bun parser, macros disabled)" : "invalid syntax (Bun parser, macros disabled)");
+        return false;
+      }
       const typed = /\.(mts|ts)$/.test(file);
       // Node may treat plain .ts as CommonJS with --check. Strip types directly for TypeScript.
       const args = typed ? ["-e", TS_PARSE_SCRIPT, absolute(file)] : ["--check", absolute(file)];

@@ -5,6 +5,7 @@ interface BunHasher { update(data: string | Uint8Array): BunHasher; digest(encod
 interface BunApi {
   file(file: string): { text(): Promise<string>; exists(): Promise<boolean> };
   write(file: string, data: string | Uint8Array): Promise<number>;
+  Transpiler: new (options: { loader: "ts" | "js"; macro: false }) => { transformSync(source: string): string };
   CryptoHasher: new (algorithm: "sha256") => BunHasher;
 }
 
@@ -12,6 +13,30 @@ export function bunApi(): BunApi {
   const bun = (globalThis as unknown as { Bun?: BunApi }).Bun;
   if (!bun) throw new Error("AI_WORKFLOW_RUNNER=bun requires running under Bun");
   return bun;
+}
+
+export type UntrustedParse = "ok" | "invalid" | "unchecked";
+const MACROS_OFF = "Macros are disabled";
+const MACRO_CANARY = 'import { canary } from "./ai-workflow-macro-canary.ts" with { type: "macro" };\nconsole.log(canary());\n';
+
+/**
+ * Syntax check of untrusted source in this Bun process, with macros disabled: Bun runs macros while it parses.
+ * The canary names a file that does not exist and must be refused as a disabled macro first. A Bun that does not
+ * honor the switch, a process without Bun, and a source that calls a macro all give "unchecked", never "ok".
+ */
+export function parseUntrusted(source: string, file: string): UntrustedParse {
+  const Transpiler = (globalThis as unknown as { Bun?: BunApi }).Bun?.Transpiler;
+  if (!Transpiler) return "unchecked";
+  const attempt = (text: string): string | null => {
+    try { new Transpiler({ loader: /\.(mts|cts|ts)$/.test(file) ? "ts" : "js", macro: false }).transformSync(text); return null; }
+    catch (error) {
+      const errors = error instanceof AggregateError ? error.errors : [error];
+      return errors.map((item) => item instanceof Error || (typeof item === "object" && item !== null && "message" in item) ? String(item.message) : String(item)).join("\n");
+    }
+  };
+  if (!attempt(MACRO_CANARY)?.includes(MACROS_OFF)) return "unchecked";
+  const problem = attempt(source);
+  return problem === null ? "ok" : problem.includes(MACROS_OFF) ? "unchecked" : "invalid";
 }
 
 /** Bun-native files and hashing with the shared, owned node:child_process runner.

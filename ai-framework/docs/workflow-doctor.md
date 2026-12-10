@@ -50,10 +50,10 @@ Run it after adding or changing any skill, agent, rule, template,
 or the knowledge graph — nothing needs manual registration for the doctor to pick it up; see
 [One source, every vendor](vendors.md).
 
-The doctor and setup validator report files as unparsed under Bun or on older Node versions
-without type stripping. Run them with `AI_WORKFLOW_RUNNER=node` and a Node version that supports
-type stripping for syntax checks. The doctor still requires the project's own Graphify script
-and checks its syntax when Node can parse it.
+The doctor and setup validator check syntax on Node by type stripping, and under Bun with its
+parser and macros disabled. They report files they cannot parse safely as not parse-checked: see
+[Untrusted projects](untrusted-projects.md). The doctor still requires the project's own Graphify
+script and checks its syntax.
 
 ## Project-owned model routing
 

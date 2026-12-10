@@ -402,13 +402,20 @@ const bunProbe = spawnSync("bun", ["-p", "process.execPath"], { timeout: 5000 })
 const bunExecutable = process.versions.bun ? process.execPath : bunProbe.stdout.trim();
 const skipBun = !process.versions.bun && bunProbe.error?.code === "ENOENT";
 
-test("real Bun validator reports inert TypeScript as unchecked", { skip: skipBun }, () => {
-  const results = realReport((dir) => {
-    testDeps.fs.mkdirSync(join(dir, "ai-framework/scripts"), { recursive: true });
-    testDeps.fs.writeFileSync(join(dir, "ai-framework/scripts/example.mts"), "export const value: number = 1;\n");
+test("real Bun validator parses inert TypeScript, fails a syntax error and leaves a link unchecked", { skip: skipBun }, () => {
+  const results = realReport((dir, outside) => {
+    const scripts = join(dir, "ai-framework/scripts");
+    testDeps.fs.mkdirSync(scripts, { recursive: true });
+    testDeps.fs.writeFileSync(join(scripts, "example.mts"), "export const value: number = 1;\n");
+    testDeps.fs.writeFileSync(join(scripts, "bad.mts"), "const value: number = = 1;\n");
+    testDeps.fs.writeFileSync(join(outside, "linked.mts"), "export {};\n");
+    testDeps.fs.symlinkSync(join(outside, "linked.mts"), join(scripts, "linked.mts"));
   }, "bun");
-  assert.equal(results.find((item) => item.name === "TypeScript entries")?.status, "warn");
-  assert.doesNotMatch(results.map((item) => item.detail).join("\n"), /1 TypeScript file\(s\) parse/);
+  assert.deepEqual(results.filter((item) => item.name === "TypeScript entries" || item.name.endsWith("/bad.mts")), [
+    { status: "fail", name: "ai-framework/scripts/bad.mts", detail: "does not parse (Bun parser, macros disabled)" },
+    { status: "warn", name: "TypeScript entries", detail: "1 file(s) not parse-checked under Bun. Run with AI_WORKFLOW_RUNNER=node to check syntax." },
+    { status: "pass", name: "TypeScript entries", detail: "1 TypeScript file(s) parse" },
+  ]);
 });
 
 test("real Bun validator runs no project macro: relative, absolute and package imports", { skip: skipBun }, (t) => {
