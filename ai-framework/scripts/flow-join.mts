@@ -44,8 +44,10 @@ const TRANSITIONS = ["repeat", "forward", "back", "other"] as const;
 const USAGE_HEALTH = ["captureDropped", "pitchFolds", "clippedIntervals", "mixedClockIntervals", "supersededTurns", "sessionEvictions"] as const;
 const LIFECYCLE_HEALTH = ["missingVendor", "missingModel", "missingRole", "missingPhase", "missingSkill", "missingPitch", "unmatchedFinishes", "unmatchedTransitions", "pendingEvictions", "lateEvents", "overflowEvents"] as const;
 // Linear patterns over labels of at most 80 characters; a match replaces the label before any output.
-const SECRET = [/\bAKIA[0-9A-Z]{16}/, /\b(?:sk|pk|rk)[-_](?:live_|test_)?[A-Za-z0-9_-]{16,}/, /\bgh[pousr]_[A-Za-z0-9]{20,}/, /\bgithub_pat_[A-Za-z0-9_]{20,}/,
-  /\bxox[baprs]-[A-Za-z0-9-]{10,}/, /\bnpm_[A-Za-z0-9]{20,}/, /\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}/, /\b(?:Bearer|Basic)\s+\S{8,}/i,
+// Distinctive prefixes match anywhere, so a key glued to other text (`xAKIA…`, `tok_ghp_…`) is still caught; the short `sk`/`pk`/`rk`
+// prefixes need a non-alphanumeric before them, so ordinary slugs such as `risk-assessment-…` are not redacted.
+const SECRET = [/AKIA[0-9A-Z]{16}/, /(?<![A-Za-z0-9])(?:sk|pk|rk)[-_](?:live_|test_)?[A-Za-z0-9_-]{16,}/, /gh[pousr]_[A-Za-z0-9]{20,}/, /github_pat_[A-Za-z0-9_]{20,}/,
+  /xox[baprs]-[A-Za-z0-9-]{10,}/, /npm_[A-Za-z0-9]{20,}/, /eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}/, /\b(?:Bearer|Basic)\s+\S{8,}/i,
   /(?:password|passwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|credential|auth|signature)[A-Za-z0-9_-]{0,40}["']?\s{0,3}[:=]/i];
 const NOT_SPLIT = "not split by phase";
 const NOTES = [
@@ -72,7 +74,7 @@ const stamp = (v: unknown): string => (isDate(v) ? v : refuse(REASONS.date));
 const nullableStamp = (v: unknown): string | null => (v === null ? null : stamp(v));
 const num = (v: unknown): number => (count(v) ? v : refuse(REASONS.counts));
 const label = (v: string): string => ((SENTINELS.has(v) || SAFE.test(v)) && !RESERVED.has(v) ? v : refuse(REASONS.label));
-const safeText = (v: string): string => (SECRET.some(p => p.test(v)) ? "(redacted)" : v);
+export const safeText = (v: string): string => (SECRET.some(p => p.test(v)) ? "(redacted)" : v);
 function entries(v: unknown, max: number): [string, unknown][] {
   if (!isObj(v)) return refuse(REASONS.shape);
   const list = Object.entries(v);

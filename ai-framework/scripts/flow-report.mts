@@ -1,23 +1,31 @@
 import { runDirect } from "./runtime/cli.mts";
-import { FORMATS, ownsFormat, renderFormats } from "./flow-render.mts";
+import { FILE_NAMES, FORMATS, PUBLISHED, ownsFormat, renderFormats } from "./flow-render.mts";
 import type { Format, Rendered } from "./flow-render.mts";
 import type { RuntimeDeps, StatLike } from "./runtime/types.mts";
 import { FLOW_LIMITS, REASONS, joinFlowReport, projectTokens, projectUsage } from "./flow-join.mts";
 import type { FlowInputs, Loaded } from "./flow-join.mts";
 import { readData, dataFileErrorCodes } from "./runtime/data-file.mts";
 import { DATA_FILE } from "./token-usage-report.mts";
+import { ArchifyDraftError, REPORT_DIRECTORY, archifyCommands, archifyInstalled, reportDirectory, writeOwned } from "./archify-draft.mts";
 import { errorCode, metricsDirectory, readText, readWorkflowState, withMetricsLease } from "./workflow-metrics-state.mts";
 
 /*
  * Joined token and workflow-time report. Tokens come from the ccusage report `tokens.toon`; time from the usage store. Preview prints one sanitized format to stdout and changes nothing
  * on disk: no directory is created, no collector or state writer is called, and the interval store is
  * never folded. The token report and the usage store are read under exactly one lease acquisition. `--apply` reads once
- * the same way, releases the lease, renders outside it, then publishes the three fixed files one at a time.
- * That publication is NOT an atomic set: every file carries the same generation ID so a mixed set is visible.
+ * the same way, releases the lease, renders outside it, then publishes the two fixed files (JSON, Markdown) one at a time.
+ * That publication is NOT an atomic set: every file carries the same generation ID so a mixed set is visible. The Archify
+ * explainer draft is written after the lease is released, into `.project/reports/` through the shared owned write; no Archify process runs here.
  */
 const STAGE = ".flow-report.staging";
-const USAGE = "Usage: node ai-framework/scripts/flow-report.mts [--root <project>] [--format json|markdown|html | --apply]\n";
+const USAGE = "Usage: node ai-framework/scripts/flow-report.mts [--root <project>] [--format json|markdown|explainer | --apply]\n";
 const KNOWN_LEASE_REASONS = ["metrics lease unavailable; event not recorded"];
+const PAGE = "flow-report.html";
+const DELIVERY_RECEIPT = "flow-report.delivery.json";
+/** Only whether the page exists; it is never read, compared or deleted. */
+function pageExists(root: string, deps: RuntimeDeps): boolean {
+  try { deps.fs.lstatSync(deps.path.join(root, REPORT_DIRECTORY, PAGE)); return true; } catch { return false; }
+}
 const KNOWN_FAILURES = ["project is not initialized", "unsafe metrics directory", "unsafe directory"];
 
 export interface Options { root: string | null; format: Format; apply: boolean }
@@ -31,8 +39,9 @@ export function parseArgs(argv: string[]): Options | { error: string } {
       const value = argv[++i];
       if (value === undefined || value.startsWith("--")) return { error: `${arg} needs a value` };
       if (arg === "--root") options.root = value;
+      else if (value === "html") return { error: "--format html is retired; use --format explainer (the page is rendered by Archify)" };
       else if ((FORMATS as readonly string[]).includes(value)) { options.format = value as Format; formatGiven = true; }
-      else return { error: "--format must be json, markdown or html" };
+      else return { error: "--format must be json, markdown or explainer" };
     } else return { error: "unknown argument" };
   }
   return options.apply && formatGiven ? { error: "--apply publishes every format; omit --format" } : options;
@@ -188,9 +197,23 @@ async function applyReport(root: string, deps: RuntimeDeps): Promise<number> {
     if (!collected.ok) return say(collected.reason);
     const id = deps.crypto.randomUUID(), rendered = renderFormats(joinFlowReport(collected.inputs, new Date(deps.clock.now()).toISOString()), id, FORMATS);
     if (!rendered) return say("report exceeds 4 MiB; nothing published");
-    const { published, error } = publishFiles(directory, rendered, chain, deps);
-    if (error === null) { deps.io.stdout.write(`flow-report: published ${published.join(", ")} (generation ${id}) in .project/metrics; written one file at a time, not as an atomic set\n`); return 0; }
-    return say(`${published.length ? "publication incomplete" : "publication refused"}: ${error}. Published: ${published.join(", ") || "none"}; generation ${id}.${published.length ? " The set may mix generations; compare generationId values and rerun --apply." : ""}`);
+    const files = rendered.filter(r => (PUBLISHED as readonly string[]).includes(r.format)), draft = rendered.find(r => r.format === "explainer")!;
+    const { published, error } = publishFiles(directory, files, chain, deps);
+    if (error !== null) return say(`${published.length ? "publication incomplete" : "publication refused"}: ${error}. Published: ${published.join(", ") || "none"}; generation ${id}.${published.length ? " The set may mix generations; compare generationId values and rerun --apply." : ""}`);
+    deps.io.stdout.write(`flow-report: published ${published.join(", ")} (generation ${id}) in .project/metrics; written one file at a time, not as an atomic set\n`);
+    // The metrics files are published and the lease is released: a draft failure is reported beside them, never instead of them.
+    try {
+      writeOwned(reportDirectory(root, deps), FILE_NAMES.explainer, draft.text, deps, { maxBytes: FLOW_LIMITS.outputBytes, receipt: DELIVERY_RECEIPT });
+    } catch (draftFailure) {
+      const detail = draftFailure instanceof ArchifyDraftError ? draftFailure.message.replace(/[\r\n]+/g, " ").slice(0, 400) : `report draft failed (${errorCode(draftFailure)})`;
+      return say(`published ${published.join(", ")} in .project/metrics (generation ${id}), but the Archify draft was not written: ${detail}`);
+    }
+    const commands = archifyCommands(FILE_NAMES.explainer, PAGE);
+    deps.io.stdout.write(`flow-report: wrote ${REPORT_DIRECTORY}/${FILE_NAMES.explainer} (generation ${id}, shown as a visible fact)\n`);
+    if (archifyInstalled(root, deps)) deps.io.stdout.write(`flow-report: next, validate then deliver the page with Archify (update check off):\n  ${commands.validate}\n  ${commands.deliver}\n`);
+    else deps.io.stdout.write("flow-report: Archify is not installed; .project/metrics/flow-report.md is the report.\n");
+    if (pageExists(root, deps)) deps.io.stdout.write(`flow-report: ${REPORT_DIRECTORY}/${PAGE} exists and shows an earlier generation until deliver runs\n`);
+    return 0;
   } catch (error) { return say(failure(error)); }
 }
 

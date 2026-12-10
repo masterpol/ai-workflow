@@ -217,51 +217,64 @@ See also: [ccusage token report](../docs/token-consumption.md).
 
 ## Joined token/time report
 
-`flow-report.mts` reads token schema 3 and usage schema 2 under one shared metrics lease.
-It never records events, rewrites snapshots or reads transcripts. Rendering and publication happen
-after releasing that lease; the optional `.project/reports/state.json` history is read separately. The retired `/state` snapshot was its only writer, so history is unavailable unless that file already exists from an earlier run.
+`flow-report.mts` reads the ccusage token report (`.project/metrics/tokens.toon`) and workflow usage (schema 2) under one
+shared metrics lease. It never records events, rewrites snapshots or reads transcripts. Rendering and publication happen after
+the lease is released.
 
 ```sh
 node ai-framework/scripts/flow-report.mts --root .
 node ai-framework/scripts/flow-report.mts --root . --format markdown
-node ai-framework/scripts/flow-report.mts --root . --format html
+node ai-framework/scripts/flow-report.mts --root . --format explainer
 node ai-framework/scripts/flow-report.mts --root . --apply
 ```
 
-Default output is JSON on stdout. Preview creates no files or directories. `--apply` publishes all
-three fixed `.project/metrics/flow-report.{json,md,html}` files and prints a publication summary;
-it cannot be combined with `--format`. `/state` links the existing HTML only when its path is safe;
-it never generates or refreshes this report. Node compatibility flags and Bun support match the commands above.
+The default output is JSON on stdout, and a preview creates no files or directories. `--format explainer` prints the Archify
+explainer draft. `--format html` is retired and exits 2 naming `explainer`.
 
-Rows join exact canonical pitch/phase/scope keys, including `(none)` for no scope. Unknown,
-unattributed, overflow and noncanonical keys remain separate per source. One-sided rows, independent
-store folds, omitted rows, capture health and unmatched/unjoinable counts stay visible. Token rollups
-sum disjoint leaves once; timing uses stored union rows, never child sums or vendor copies.
+`--apply` cannot be combined with `--format`. It does three things:
+1. Publishes `.project/metrics/flow-report.{json,md}` and prints a publication summary.
+2. After the lease is released, writes `.project/reports/flow-report.explainer.json` through the shared owned-write (receipt
+   `flow-report.delivery.json`).
+3. Prints the Archify `validate` and `deliver` lines that render `.project/reports/flow-report.html`.
 
-Tokens are vendor-reported flow totals with completion/reporting coverage, not a normalized work unit.
-Unreported tokens are null; partial reporting shows its known sum and coverage. Active and wait values
-are settled milliseconds. Wait is a lower bound of elapsed time between turns, not necessarily
-think-time; pending/buffered intervals make timing provisional without extrapolation. Sources show
-their separate observation windows and freshness (stale after seven days). Effort, cache/output-input
-ratios and time-efficiency metrics are unavailable because flow fields or comparable windows are absent.
+No script runs Archify. Without it, `flow-report.md` is the report. If the page already exists, `--apply` says it shows an
+earlier generation until `deliver` runs; it never reads, compares or deletes the page. An old
+`.project/metrics/flow-report.html` from earlier versions is left in place and is no longer written. bundle-sync does not
+reset the page, which is a local metrics view like workflow-usage.
 
-History reuses schema-1 `state.json` facts (when an earlier `/state` left one) by exact slug, preserving audit/revision availability and
-stale/truncated evidence. Missing history is unavailable; no audit/pitch records are reparsed and no
-history is backfilled. Missing, refused and unsupported sources have distinct fixed reasons, not zeros.
-Each input and output is capped at 4 MiB. Token projection allows 51 pitch buckets, 16 phases, 26
-scopes and 600 vendor leaves; usage respects its reader's 52/18 overflow-inclusive limits. Output
-keeps 100 leaf rows plus ancestors in stable order, with omitted counts and separate full/displayed totals.
+**Joining.** Usage rows join exact canonical pitch/phase/scope keys, including `(none)` for no scope. Token rows are per
+pitch and vendor. A ccusage group that names one pitch joins that pitch. A session that spanned several pitches
+(`a + b`) and `(unattributed)` keep their own rows and are never divided. Phase and scope token cells read "not split by
+phase". One-sided rows, omitted rows, capture health and unjoinable counts stay visible. Timing uses stored union rows,
+never child sums.
 
-All formats carry an explicit generator marker and the same generation ID. HTML is standalone,
-script-free and CSP-protected; wide tables have keyboard-focusable scroll regions. Apply preserves
-unmarked files, symlinks and non-files. It uses exclusive staging, pinned directory identities,
-destination reinspection and exclusive creation or verified replacement; cleanup touches only its files.
-Publication is one file at a time, not an atomic set. Interrupted writes exit nonzero and identify known
-published files; compare generation IDs and rerun after resolving the cause. A changed/foreign staging
-directory is preserved. If `.flow-report.staging` remains, first establish that no apply is running and
-inspect its ownership before removing it; the tool never deletes an unknown stage automatically.
-Path-based operations still have a check-to-syscall race; these guards do not claim anchored OS isolation.
+**What the numbers mean.**
+- Tokens are ccusage session totals with their sessions, unreported sessions, USD, unpriced count and window. They are not a
+  normalized work unit.
+- A row where no session reported tokens is null, not 0.
+- Active and wait values are settled milliseconds. Wait is a lower bound of elapsed time between turns, not necessarily think
+  time. Pending or buffered intervals make timing provisional, with no extrapolation.
+- Sources show their observation windows and freshness (stale after seven days).
+- Effort, cache and output/input ratios, tokens by phase, and time-efficiency metrics are unavailable.
+- Missing, refused and unsupported sources have distinct fixed reasons, not zeros.
 
-Successful previews (including unavailable-source reports) and complete applies exit 0; unsafe paths,
-lease failures or refused/incomplete publication exit 1; invalid options exit 2. Errors do not echo raw
+**Bounds.** Each input and output is capped at 4 MiB. Tokens allow 600 group-vendor rows. Usage respects its reader's
+52/18 overflow-inclusive limits. Output keeps 100 leaf rows plus ancestors in a stable order, with omitted counts and
+separate full and displayed totals.
+
+**Markers and ownership.** JSON and Markdown carry an explicit generator marker and the same generation ID. The explainer
+draft shows that ID as a visible fact.
+
+**Publishing.** Apply preserves unmarked files, symlinks and non-files. It uses exclusive staging, pinned directory
+identities, destination reinspection, and exclusive creation or verified replacement, and cleanup touches only its own
+files.
+- Publication is one file at a time, not an atomic set. Interrupted writes exit nonzero and name the files already
+  published; compare generation IDs and rerun after resolving the cause.
+- A draft refused after a successful publish exits 1 and names the published files.
+- A changed or foreign staging directory is preserved. If `.flow-report.staging` remains, first establish that no apply is
+  running and inspect its ownership before removing it; the tool never deletes an unknown stage automatically.
+- Path-based operations still have a check-to-syscall race; these guards do not claim anchored OS isolation.
+
+**Exit codes.** Successful previews (including unavailable-source reports) and complete applies exit 0. Unsafe paths,
+lease failures, a refused draft, or refused or incomplete publication exit 1. Invalid options exit 2. Errors do not echo raw
 source values. No token, cost, productivity or historical savings estimates are generated.

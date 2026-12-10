@@ -14,6 +14,14 @@
 | S5 | done | 2026-12-10 | 9e671d1; docs-links 0 broken; pre-ship-verify exit 0 in a clean clone (3208 tests, 3194 pass, 0 fail, 14 skipped: Archify-dependent, run here instead) |
 | Audit 1 | done | 2026-12-10 | 2a50dee; 0 must-fix (4 canaries caught), 5 should-fix + 2 nits fixed, 2 should-fix deferred; pre-ship-verify exit 0 in a clean clone (3209 tests, 3195 pass, 0 fail) |
 
+## Track B positions
+
+| Scope | Position | Last moved | Notes |
+|-------|----------|------------|-------|
+| T1 | done | 2026-12-10 | exit criteria met |
+| T2 | done | 2026-12-10 | exit criteria met |
+| T3 | done | 2026-12-10 | exit criteria met |
+
 ## Hill positions reference
 
 - `uphill 0%` — not started

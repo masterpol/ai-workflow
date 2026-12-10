@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { FLOW_LIMITS, joinFlowReport, projectTokens, projectUsage } from "./flow-join.mts";
+import { FLOW_LIMITS, joinFlowReport, projectTokens, projectUsage, safeText } from "./flow-join.mts";
 import type { FlowInputs, FlowNode, FlowReport, Loaded } from "./flow-join.mts";
 import { blankState } from "./workflow-metrics-state.mts";
 import type { UsageNode, UsageRow, UsageState } from "./workflow-metrics-state.mts";
@@ -166,4 +166,13 @@ test("reports unjoinable and one-sided leaf counts separately from lifecycle cov
   const out = report(snapshot([["alpha", "claude"], ["beta", "claude"], ["(other)", "claude"]]), state);
   assert.deepEqual([out.sources.tokens.details.unjoinableRows, out.sources.tokens.details.oneSidedRows, out.sources.usage.details.unjoinableLeafRows, out.sources.usage.details.oneSidedLeafRows], [1, 1, 0, 2]);
   assert.deepEqual([out.sources.usage.details.unmatchedFinishes, out.sources.usage.details.pendingEvictions], [2, 3]);
+});
+
+test("secret-shaped labels are redacted even when glued to other text, and ordinary slugs are kept", () => {
+  for (const glued of ["xAKIAABCDEFGHIJKLMNOP", "tok_ghp_abcdefghijklmnopqrstuv", "x_sk-abcdefghijklmnopqrstu", "aeyJabcdef.ghijklmn", "pkg_npm_abcdefghijklmnopqrstu"]) {
+    assert.equal(safeText(glued), "(redacted)", glued);
+  }
+  for (const slug of ["risk-assessment-framework", "disk-cleanup-and-rotation-plan", "task_runner_configuration", "13-archify-local-reports"]) {
+    assert.equal(safeText(slug), slug, slug);
+  }
 });
