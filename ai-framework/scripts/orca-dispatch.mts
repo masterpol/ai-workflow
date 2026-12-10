@@ -553,7 +553,8 @@ async function dispatchCore(options: DispatchOptions, evidence: McpEvidence | un
   } } };
   const launch = await launchWorker({ ...gateOptions, deps: launchDeps, command: options.launcher, args, workerContext: false });
   // Another coordinator may hold the ledger's mutation lock for a moment (its own reserve); wait a bounded time rather than
-  // report a running worker as an unrecorded one.
+  // report a running worker as an unrecorded one. The wait is not cut by the dispatch deadline: that budget decides whether to
+  // start a worker, and once one runs, recording it matters more than finishing early. A lock that never frees still ends here.
   const recorded = async (patch: Parameters<Ledger["update"]>[1]): Promise<boolean> => {
     const until = deps.clock.monotonicMs() + LEDGER_BUSY_WAIT_MS;
     for (;;) {
