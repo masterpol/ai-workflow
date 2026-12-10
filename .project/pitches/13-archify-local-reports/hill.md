@@ -7,7 +7,7 @@
 | Scope | Position | Last moved | Notes |
 |-------|----------|------------|-------|
 | S0 | done | 2026-12-09 | validate ok 0/0 on real and empty store; note in .project/analysis |
-| S1 | downhill 25% | 2026-12-09 | dispatched (worktree subagent) |
+| S1 | done | 2026-12-09 | 0aaa760; archify-draft 23/23, invariants 8/8 (clean clone), project-state 63/63, token-tool+facts-gather 87 pass 0 fail |
 | S2 | uphill 0% | 2026-12-09 | |
 | S3 | uphill 0% | 2026-12-09 | |
 | S4 | uphill 0% | 2026-12-09 | |

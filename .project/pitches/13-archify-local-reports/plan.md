@@ -101,3 +101,9 @@ script), `ai-framework/rules/machine-data-format.md` (no new machine data file; 
 ## Living-spec deviations log
 
 (Empty at /plan time. /build appends as plan diverges from reality.)
+- S1 (2026-12-09): the marker holds `<new sha>` and `<old sha>` while a replace is in flight (limit 130 bytes, was 128), so a crash
+  between marker and data leaves both files provably ours; a failed publish restores the previous marker, a success collapses it
+  to one hash (steady state byte-identical to today). `reportDirectory` returns a pinned `{ path, chain }` that `writeOwned` takes;
+  the receipt moved to `options.receipt`; `archifyCommands` returns `{ validate, deliver }`. S2 and S3 change call sites, not only imports.
+- S1: `runtime/invariants.test.mts` fails in this shared checkout only because another thread's worktree
+  (`.claude/worktrees/readme-pro`) is scanned; it passes 8/8 in a clean clone of this branch.
