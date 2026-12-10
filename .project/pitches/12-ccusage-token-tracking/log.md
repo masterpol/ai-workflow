@@ -9,4 +9,5 @@
 - 2026-12-10 /build B4: old `.project/metrics/token-consumption.{json,md,html}` moved to `.project/metrics/_retired-2026-12-10/` (Git-ignored; move back to restore).
 - Note: in this checkout the doctor's runtime-boundary check and `invariants.test.mts` fail only because another thread's `.claude/worktrees/readme-pro` worktree sits inside it; verification runs in a clean clone.
 - 2026-12-10 /build end: B1-B4 done, Approve → /audit (owner pre-approved recommended picks, 2026-12-10).
-- 2026-12-10 /audit cycle 1: 0 must-fix (three canaries caught), 5 should-fix fixed in 05f76af, nits fixed or acknowledged. Approve → /ship-pitch (owner pre-approved recommended picks, 2026-12-10).
+- 2026-12-10 /audit cycle 1 (record `audit-B.md`; `audit.md` is Track A's): 0 must-fix (three canaries caught), 5 should-fix fixed in 05f76af, nits fixed or acknowledged. Approve → /ship-pitch (owner pre-approved recommended picks, 2026-12-10).
+- 2026-12-10: the Track B record was first written over Track A's `audit.md`; restored from 541affa and moved to `audit-B.md`.
