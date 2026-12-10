@@ -59,7 +59,7 @@ Earlier versions wrote a hand-styled `.project/metrics/workflow-usage.html`; it 
 updated and can be deleted.
 
 The workflow-only JSON report omits project UUIDs, replay hashes and pending activity identifiers.
-Its generator neither imports nor modifies `token-consumption.*` files. Usage starts at the
+Its generator reads no token data. Usage starts at the
 first accepted event; there is no historical backfill. The state is schema 2. A file written by
 an earlier version (`schemaVersion` 1) is migrated by editing the version token and appending the `usage` block on
 the next recorded event. A report reads it in memory only and never rewrites it, and shows time
@@ -199,7 +199,7 @@ Overflow preserves aggregate totals; older events affect lifetime totals without
 days. Replay protection applies only inside the recent-key window; older replays can count again.
 Input is capped at 16 KiB and each snapshot/report at 4 MiB. There is no raw event journal.
 
-Writers share the existing loopback metrics lease and respect `.token-consumption.lock`.
+Writers share the loopback metrics lease.
 Directory identities are pinned before lease acquisition and rechecked before filesystem
 effects; ancestor replacement during the asynchronous wait is refused. Concurrent first
 writers accept an existing directory only after checking that it is safe.
@@ -213,7 +213,7 @@ Manual failures and duplicate records exit nonzero with fixed messages. `--best-
 zero for observational callers while still printing the skip/failure; inspect the receipt instead
 of treating exit zero as evidence that an event was saved. No automatic repair or deletion occurs.
 
-See also: [legacy token collector](../docs/token-consumption.md).
+See also: [ccusage token report](../docs/token-consumption.md).
 
 ## Joined token/time report
 

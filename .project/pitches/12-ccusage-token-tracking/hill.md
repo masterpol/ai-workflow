@@ -19,10 +19,10 @@
 
 | Scope | Position | Last moved | Notes |
 |-------|----------|------------|-------|
-| B1 | uphill 0% | 2026-12-10 | |
-| B2 | uphill 0% | 2026-12-10 | |
-| B3 | uphill 0% | 2026-12-10 | |
-| B4 | uphill 0% | 2026-12-10 | |
+| B1 | done | 2026-12-10 | 0e49016; capture, plugin, orca-start, skill-defaults, doctor tests 349/350 (the 1 failure is the readme-pro worktree boundary, see log) |
+| B2 | done | 2026-12-10 | fff5f55; 4,152 lines removed; metrics suites 128/128, flow-report 22/22 |
+| B3 | done | 2026-12-10 | f6e410c; flow, migrate, bundle-sync, doctor, metrics suites 402/402; live flow-report exit 0 |
+| B4 | uphill 60% | 2026-12-10 | docs in progress; old metrics files moved to .project/metrics/_retired-2026-12-10/ |
 
 ## Hill positions reference
 

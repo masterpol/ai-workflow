@@ -19,7 +19,7 @@ Make AI-assisted development repeatable and reviewable: every piece of work is f
 - Five-phase pipeline with adaptive confirmation gates, plus critique before a bet and cooldown every five ships.
 - Canonical skill playbooks and role prompts with native adapters for each supported vendor.
 - Knowledge graph of decisions, patterns and issues that phases query instead of bulk-reading.
-- Installable external skills, configurable default skills, token-consumption metrics and a project state report.
+- Installable external skills, configurable default skills, ccusage token reports and a project state report.
 - Diagnostics: workflow doctor, setup validator and bundle-sync drift checks.
 
 ## Product Constraints

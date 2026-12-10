@@ -69,8 +69,6 @@ Everything that describes or validates the workflow knows about it:
   of this bundle (`setup-validator.mts` only warns in a target project, whose own file may predate it).
 - `skill-defaults.mts report` lists each default's installed phases and the gap against
   `recommendedPhases` in the catalog.
-- The token-consumption Markdown and HTML reports show a `Caveman mode` column per record
-  (`Unavailable` when no mode is configured — never guessed).
 - Per-vendor coverage and verification status: `ai-framework/integrations/harnesses.md`.
 
 This is enforced, not just documented: `workflow-doctor.mts` fails if any canonical skill or agent
@@ -98,45 +96,7 @@ In the legacy file, `enabled: false` is the only persistent disable; with `ai-wo
 `skills.modes.caveman: off`. Either still yields to an explicit `--arg` for one call. `resolve-mode` rejects any mode string outside the six levels (plus `off`) with a clear
 error rather than silently falling back.
 
-## Token-usage attribution
-
-`ai-framework/hooks/scripts/token-consumption.mts` tags each recorded event with the
-currently-configured mode (best-effort, `null` when `modes.json` doesn't exist), purely for our
-own reporting completeness. It does **not** read, invoke, or duplicate `caveman-stats`'s own
-reporting — that skill is Claude-Code-hook-specific by its own design and already handles other
-hosts in its own instructions; parsing its private hook files here would be a fragile, needless
-coupling. No token savings are ever inferred, invented, or summed from this attribution.
-
-## Compress guard
-
-`caveman-compress` has no knowledge of this project's own historical-record guardrails. Before
-it is ever suggested for a path, `ai-framework/scripts/skill-compress-guard.mts`'s `canCompress()`
-refuses anything under `.project/pitches/`, `.project/pitches/_archive/`, `.project/design/`, or
-`.project/knowledge/`, and reports (never assumes) whether `python3` is available. It does not
-run the compression itself or reimplement its backup/restore — upstream already does that
-correctly; this guard is consulted before a human approves running it.
-
-## Browser runtime
-
-`ai-framework/scripts/browser-runtime.mts`'s `report()` checks whether the `agent-browser` skill
-is installed (via the registry) and whether its CLI resolves on `PATH` — never attempting
-`npm i -g agent-browser` or `agent-browser install` itself. `status` is one of `"unsupported"`
-(CLI absent — a host-capability fact that overrides everything else), `"not-installed"`,
-`"installed-disabled"`, or `"ready"`; a missing CLI is data, never a thrown failure.
-
-## Existing projects (upgrading from an older bundle version)
-
-`bundle-sync.mts --apply` delivers the scripts, all skills and agents with the instruction, and
-the docs. It cannot deliver what is instance-owned, so it ends with a NEXT STEPS list: run
-`workflow-doctor.mts --fix` for new scaffold files, copy the `## Response style (caveman mode)`
-section into `AGENTS.md`/`CLAUDE.md`, and install `caveman` with the printed `/add-skill` command.
-Until the last step the instruction is inert and the doctor says so. Verified by simulating a
-v2.3.0 project end to end: after the sync and those three steps the doctor reports 0 failures,
-0 warnings, and `active`.
-
-## Verification
-
 ```sh
-node --test ai-framework/scripts/skill-defaults.test.mts ai-framework/scripts/skill-compress-guard.test.mts ai-framework/scripts/browser-runtime.test.mts ai-framework/hooks/scripts/token-consumption.test.mts
+node --test ai-framework/scripts/skill-defaults.test.mts ai-framework/scripts/skill-compress-guard.test.mts ai-framework/scripts/browser-runtime.test.mts
 node --check ai-framework/scripts/skill-defaults.mts ai-framework/scripts/skill-compress-guard.mts ai-framework/scripts/browser-runtime.mts
 ```
