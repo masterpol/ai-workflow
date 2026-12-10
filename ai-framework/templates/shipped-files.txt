@@ -400,6 +400,7 @@ ai-framework/scripts/runtime/types.mts
 ai-framework/scripts/runtime/upgrade.test.mts
 ai-framework/scripts/runtime/validate.mts
 ai-framework/scripts/runtime/validate.test.mts
+ai-framework/scripts/secret-patterns.mts
 ai-framework/scripts/setup-validator.mts
 ai-framework/scripts/setup-validator.test.mts
 ai-framework/scripts/skill-compress-guard.mts

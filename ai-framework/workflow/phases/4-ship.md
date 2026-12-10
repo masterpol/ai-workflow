@@ -43,6 +43,13 @@ Windows `.cmd` wrapper cannot be the executable. Output of one check is capped a
 Running the verifier runs the programs named by this file and by `package.json` scripts, with your environment. In a checkout you do not
 trust, read both first.
 
+After the checks, `diff-sanity` fails on a blocked file path (`.env`, `credentials.json`, `settings.local.json`, `debug.*`), on a
+real-looking secret on an added line, or on `console.log` in changed application source. The secret scan reads staged, unstaged and
+untracked content of the whole Git repository, ignores removed lines, and prints `file:line (kind)`, never the value. It is a narrow
+pattern check, not a full secret scanner, and it does not read changes already committed. Environment references and placeholders pass.
+Remove a real secret and rotate it. For a test or documentation value, join it from parts or put a placeholder word such as `example`
+or `fake` in it.
+
 Build, type checking, lint, tests and i18n checks apply when the actual project and changed scope require them. Record a concrete reason for every non-applicable check; documentation-only work still needs its content, link and integrity checks. A missing prerequisite or failed available required check is a failure, not an exemption. Do not report a nonexistent application build or test as passed.
 
 When Git exists, inspect the diff without reading secrets. Without Git, compare the scoped files and hashes against the recorded baseline, document that limitation and do not initialize Git or fabricate commits. If any required check fails, `/ship-pitch` aborts and returns to `/audit` for its next cycle when the appetite's cycle cap
