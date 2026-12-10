@@ -124,3 +124,76 @@ script), `ai-framework/rules/machine-data-format.md` (no new machine data file; 
   restore and the collapse share one transaction's state, and splitting it would pass that state through helpers. The marker
   publish became compare-and-swap. A foreign marker is refused up front only when the caller has no receipt, which keeps pitch
   11's /state contract. A workflow-usage draft failure is reported beside the output instead of in place of it.
+
+---
+
+# Plan: Track B (flow-report as an Archify page), 2026-12-10
+
+**Preconditions**: pitch 12 B3 shipped (2.77.0), so flow-report already reads `tokens.toon`. Track A's shared module
+`archify-draft.mts` is the only writer into `.project/reports/`. Gates are taken as the owner's pre-approved recommended picks
+(2026-12-10). `T`, `ARCHIFY` as above. No build, typecheck or lint command exists.
+
+**Decisions taken here (recommended picks)**
+- Same shape as Track A's workflow-usage:
+  - `--format html` is replaced by `--format explainer`, which prints the draft. `--format html` fails with a fixed message
+    naming `explainer`.
+  - `--apply` publishes `flow-report.{json,md}` into `.project/metrics/` exactly as today (staging, owner markers, one file at a
+    time). It then releases the metrics lease and writes `.project/reports/flow-report.explainer.json` through `writeOwned`,
+    with receipt `flow-report.delivery.json`, plus `flow-report.chart.json` when a series exists.
+  - It prints the Archify validate and deliver lines. No script spawns Archify.
+- The page cannot carry the generation marker (critique C2). The generation id becomes a visible facts entry in the draft. The
+  JSON and Markdown keep their markers.
+  - `--apply` says when `.project/reports/flow-report.html` already exists: the page shows an earlier generation until deliver
+    runs. It never compares or deletes the page.
+- An old `.project/metrics/flow-report.html` is left in place (no longer written). The doc says so.
+- bundle-sync does not reset the flow-report page, matching workflow-usage (Track A S4). It is a local metrics view.
+- The JSON output and what is counted are unchanged (no-go).
+
+## Scopes
+
+| ID | Name | Files | LOC est | Depends on | Parallel with | Subagent? | Dispatch model |
+|----|------|-------|---------|------------|---------------|-----------|----------------|
+| T1 | flow-report explainer draft | `ai-framework/scripts/flow-render.mts`, `flow-report.mts` | ~200 | — | — | yes: two files, the shared module is the contract, tests are the exit | standard |
+| T2 | Tests move from HTML to the draft | `flow-render.test.mts`, `flow-report.test.mts` | ~150 | T1 | — | same subagent as T1 | standard |
+| T3 | Live run and docs | `ai-framework/integrations/workflow-metrics.md` (flow-report section) | ~30 | T2 | — | no: runs the real Archify on this Mac | — |
+
+## Exit criteria per scope (machine-checkable)
+
+**T1**
+- `T ai-framework/scripts/flow-render.test.mts ai-framework/scripts/flow-report.test.mts` exit 0.
+- `grep -c "renderHtml\|<style\|Content-Security-Policy" ai-framework/scripts/flow-render.mts` is 0.
+- `grep -q "writeOwned" ai-framework/scripts/flow-report.mts` exit 0, and no `.project/reports` path is written any other way.
+
+**T2**
+- A draft test fills every array the explainer schema requires with at least one item for an empty store (`emptyCallout`).
+- A hostile-label test finds each planted label only as inert text in the draft, never raw.
+- A test asserts `--format html` exits 2 naming `explainer`.
+- An `--apply` test proves the order: the metrics files are published under the lease, the draft is written after it, and a
+  refused draft reports beside a successful publish (exit 1, published files named).
+- When Archify is installed: `ARCHIFY validate explainer` exit 0 on the draft from a full fixture and from an empty store
+  (skipped, and saying so, without Archify).
+
+**T3**
+- Live: `node ai-framework/scripts/flow-report.mts --root . --apply` exit 0. The printed `validate` line exits 0 on the real
+  draft and `deliver` writes `.project/reports/flow-report.html`. `git check-ignore -q .project/reports/flow-report.html`
+  exit 0.
+- `grep -q "explainer" ai-framework/integrations/workflow-metrics.md`, and the doc no longer lists `--format html`.
+- `node ai-framework/scripts/docs-links.mts ai-framework/integrations` reports 0 broken links.
+
+## Risks
+
+| Risk | Scope | Spike? | Mitigation |
+|------|-------|--------|------------|
+| A wide pitch/phase/scope table hits Archify's 100-character label cap | T1 | no | Track A's `short()` visible cut; the full value stays in the Markdown |
+| An empty section fails validate | T1 | no | `emptyCallout` with the window and unit (critique C1) |
+| Tests that assert HTML (`lang`, `th`, CSP, escaping) disappear | T2 | no | Re-expressed on the draft JSON plus the hostile-label test (C3) |
+| Draft written while the lease is held | T1 | no | Write after `withMetricsLease` returns, as Track A does (C8) |
+
+## Dispatch plan
+
+T1 and T2 go to one in-session subagent (standard). T3 runs here, because it needs the real Archify.
+
+## Impact
+
+Consumers: only `workflow-metrics.md` names flow-report's formats, and `shipped-files.txt` already lists the files. No other
+script imports `flow-render`.
