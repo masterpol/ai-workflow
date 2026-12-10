@@ -281,6 +281,7 @@ test("removes direct retired token-collector hooks and their emptied groups and 
   const kept = { type: "command", command: "node app.js" };
   const instance = { env: { CUSTOM: "kept" }, hooks: {
     SubagentStop: [{ matcher: "*", hooks: [collector('node --experimental-strip-types "$CLAUDE_PROJECT_DIR/ai-framework/hooks/scripts/token-consumption.mts" --vendor claude')] }],
+    SessionEnd: [{ hooks: [collector('node "$(git rev-parse --show-toplevel)/ai-framework/hooks/scripts/token-consumption.js" --vendor codex --event subagent-complete --root "$(git rev-parse --show-toplevel)"')] }],
     Stop: [{ hooks: [collector('AI_WORKFLOW_RUNNER=bun bun "$CLAUDE_PROJECT_DIR/ai-framework/hooks/scripts/token-consumption.js" --event session-turn'), kept] }],
   } };
   write(root, ".claude/settings.json", JSON.stringify(instance));
@@ -295,7 +296,7 @@ test("removes direct retired token-collector hooks and their emptied groups and 
 
 test("a wrapped or compound command that runs the retired collector is kept and reported for a manual merge", (t) => {
   const { root, source, deps } = fixture(t);
-  const wrapped = { hooks: { Stop: [{ hooks: [collector('wrapper -- node ai-framework/hooks/scripts/token-consumption.mts'), collector('node ai-framework/hooks/scripts/token-consumption.mts; echo done')] }] } };
+  const wrapped = { hooks: { Stop: [{ hooks: [collector('wrapper -- node ai-framework/hooks/scripts/token-consumption.mts'), collector('node ai-framework/hooks/scripts/token-consumption.mts; echo done'), collector('node ai-framework/hooks/scripts/token-report.mts > /dev/null'), collector('node ai-framework/hooks/scripts/token-consumption.mts & other'), collector('node ai-framework/hooks/scripts/token-consumption.mts $(other)'), collector('node ai-framework/hooks/scripts/token-consumption.mts `other`'), collector('FOO=$(x) node ai-framework/hooks/scripts/token-consumption.mts'), collector('node tools/ai-framework/hooks/scripts/token-report.mjs.wrapper.mjs --mine'), collector('node /opt/mine/ai-framework/hooks/scripts/token-consumption.mjs')] }] } };
   write(root, ".codex/hooks.json", JSON.stringify(wrapped));
   const result = migrateInstanceEntries(root, source, true, deps);
   assert.deepEqual(result.map((item) => [item.path, item.status]), [[".codex/hooks.json", "manual"]]);
@@ -311,4 +312,32 @@ test("points OpenCode's plugin list from the retired collector to the capture pl
   assert.deepEqual(migrateInstanceEntries(root, source, true, deps), []);
   write(root, ".opencode/opencode.json", JSON.stringify({ plugin: ["./plugins/mine.ts"] }));
   assert.deepEqual(migrateInstanceEntries(root, source, true, deps), [], "a config without the retired plugin is left alone");
+});
+
+test("a retired plugin in a form sync does not rewrite is reported manual and left as found", (t) => {
+  const { root, source, deps } = fixture(t);
+  for (const plugin of [[["./plugins/token-consumption.ts", { a: 1 }]], ["plugins/token-consumption.ts"], [{ path: "./plugins/token-consumption.js" }]]) {
+    const text = JSON.stringify({ plugin });
+    write(root, ".opencode/opencode.json", text);
+    const result = migrateInstanceEntries(root, source, true, deps);
+    assert.deepEqual(result.map((item) => [item.path, item.status]), [[".opencode/opencode.json", "manual"]], text);
+    assert.equal(readFileSync(join(root, ".opencode/opencode.json"), "utf8"), text);
+  }
+});
+
+test("an empty hook group the project already had is kept when the retired collector is pruned elsewhere", (t) => {
+  const { root, source, deps } = fixture(t);
+  write(root, ".claude/settings.json", JSON.stringify({ hooks: { Stop: [{ matcher: "x", hooks: [] }, { hooks: [collector("node ai-framework/hooks/scripts/token-consumption.mts")] }] } }));
+  assert.deepEqual(migrateInstanceEntries(root, source, true, deps), [{ path: ".claude/settings.json", status: "applied" }]);
+  assert.deepEqual(JSON.parse(readFileSync(join(root, ".claude/settings.json"), "utf8")), { hooks: { Stop: [{ matcher: "x", hooks: [] }] } });
+});
+
+test("the plugin list is not repointed when the bundle has no capture plugin", (t) => {
+  const { root, source, deps } = fixture(t);
+  rmSync(join(source, ".opencode/plugins/workflow-capture.ts"));
+  const text = JSON.stringify({ plugin: ["./plugins/token-consumption.ts"] });
+  write(root, ".opencode/opencode.json", text);
+  const result = migrateInstanceEntries(root, source, true, deps);
+  assert.deepEqual(result.map((item) => [item.path, item.status]), [[".opencode/opencode.json", "manual"]]);
+  assert.equal(readFileSync(join(root, ".opencode/opencode.json"), "utf8"), text);
 });

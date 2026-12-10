@@ -1395,6 +1395,14 @@ test("doctor fails hook files that still wire the retired token collector, namin
   assert.match(failed!.detail, /bundle-sync --apply/);
 });
 
+test("doctor also fails a hook that still runs the retired token-report or transcript-usage script", async (t) => {
+  const root = fixture(t);
+  write(root, ".claude/settings.json", JSON.stringify({ hooks: { Stop: [{ hooks: [{ type: "command", command: "node ai-framework/hooks/scripts/token-report.mts" }] }] } }));
+  const capture = injected(root);
+  await main(["--json"], capture.deps);
+  assert.ok(checks(capture.output).some((item) => item.name === ".claude/settings.json" && item.status === "fail" && item.detail.includes("retired token collector")));
+});
+
 test("doctor fails a missing Codex startup registration", async (t) => {
   const root = fixture(t);
   write(root, "ai-framework/hooks/scripts/orca-start-codex-hook.mts", "export const value = 1;\n");

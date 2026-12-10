@@ -250,6 +250,18 @@ test("consolidation guidance counts legacy pitches once and leaves instance reco
   assert.equal(exists(target, ".project/records/shipped"), false, "guidance does not run the migration");
 });
 
+test("a leftover retired OpenCode collector plugin is named as a next step, and none is shown without one", (t) => {
+  const { source, target, baseRef } = fixture(t);
+  let result = runJson(target, ["--source", source, "--base-ref", baseRef]);
+  assert.equal(result.nextSteps.some(step => step.kind === "retired-collector"), false);
+  write(target, ".opencode/plugins/token-consumption.ts", "// old plugin\n");
+  result = runJson(target, ["--source", source, "--base-ref", baseRef]);
+  const steps = result.nextSteps.filter(step => step.kind === "retired-collector");
+  assert.equal(steps.length, 1);
+  assert.match(steps[0].message, /\.opencode\/plugins\/token-consumption\.ts remains/);
+  assert.match(steps[0].message, /--apply --prune with the original --base-ref/);
+});
+
 test("consolidation guidance distinguishes a refused inventory from zero legacy pitches", (t) => {
   const { source, target, baseRef } = fixture(t);
   write(source, "ai-framework/scripts/consolidation-migrate.mts", "// available after sync\n");
