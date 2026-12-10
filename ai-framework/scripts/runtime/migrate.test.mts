@@ -19,12 +19,12 @@ function fixture(t: TestContext) {
   t.after(() => rmSync(temporary, { recursive: true, force: true }));
   const root = join(temporary, "project"), source = join(temporary, "source");
   mkdirSync(root); mkdirSync(source);
-  for (const relative of ["ai-framework/scripts/graphify.mts", "ai-framework/hooks/scripts/token-consumption.mts", ".claude/hooks/post-edit-check.mts", ".opencode/plugins/token-consumption.ts"]) write(source, relative, "export {};\n");
+  for (const relative of ["ai-framework/scripts/graphify.mts", "ai-framework/hooks/scripts/stuck-uphill-detector.mts", ".claude/hooks/post-edit-check.mts", ".opencode/plugins/workflow-capture.ts"]) write(source, relative, "export {};\n");
   const deps = createNodeDeps();
   return { root, source, deps };
 }
 
-const entry = "# Project\n\nKeep app-specific instructions.\nRun node ai-framework/scripts/graphify.js --check.\nLoad .opencode/plugins/token-consumption.js.\n";
+const entry = "# Project\n\nKeep app-specific instructions.\nRun node ai-framework/scripts/graphify.js --check.\nLoad ai-framework/hooks/scripts/stuck-uphill-detector.js.\n";
 const settings = {
   permissions: { allow: ["node app.js"], other: "ai-framework/scripts/graphify.js" },
   env: { CUSTOM: "instance owned" },
@@ -53,11 +53,11 @@ test("applies exact workflow references and hook commands while preserving proje
   write(root, "CLAUDE.md", "@AGENTS.md\n\nKeep custom context.\nnode ai-framework/scripts/graphify.js --check\n");
   write(root, ".claude/settings.json", JSON.stringify(settings));
   deps.fs.chmodSync(join(root, ".claude/settings.json"), 0o640);
-  write(root, ".codex/hooks.json", JSON.stringify({ custom: 1, hooks: { SessionEnd: [{ hooks: [{ type: "command", command: "bun ai-framework/hooks/scripts/token-consumption.js --vendor codex" }] }] } }));
+  write(root, ".codex/hooks.json", JSON.stringify({ custom: 1, hooks: { SessionEnd: [{ hooks: [{ type: "command", command: "bun ai-framework/hooks/scripts/stuck-uphill-detector.js --vendor codex" }] }] } }));
   const reports = migrateInstanceEntries(root, source, true, deps);
   assert.equal(reports.length, 4);
   assert.ok(reports.every((item) => item.status === "applied"));
-  assert.equal(readFileSync(join(root, "AGENTS.md"), "utf8"), entry.replace("graphify.js", "graphify.mts").replace("token-consumption.js", "token-consumption.ts"));
+  assert.equal(readFileSync(join(root, "AGENTS.md"), "utf8"), entry.replace("graphify.js", "graphify.mts").replace("stuck-uphill-detector.js", "stuck-uphill-detector.mts"));
   assert.match(readFileSync(join(root, "CLAUDE.md"), "utf8"), /^@AGENTS\.md\n\nKeep custom context\./);
   const after = JSON.parse(readFileSync(join(root, ".claude/settings.json"), "utf8"));
   assert.deepEqual(after.permissions, settings.permissions);
@@ -69,7 +69,7 @@ test("applies exact workflow references and hook commands while preserving proje
   assert.equal(statSync(join(root, ".claude/settings.json")).mode & 0o777, 0o640);
   const codex = JSON.parse(readFileSync(join(root, ".codex/hooks.json"), "utf8"));
   assert.equal(codex.custom, 1);
-  assert.equal(codex.hooks.SessionEnd[0].hooks[0].command, "bun ai-framework/hooks/scripts/token-consumption.mts --vendor codex");
+  assert.equal(codex.hooks.SessionEnd[0].hooks[0].command, "bun ai-framework/hooks/scripts/stuck-uphill-detector.mts --vendor codex");
   assert.deepEqual(migrateInstanceEntries(root, source, true, deps), []);
   assert.deepEqual(readdirSync(join(root, ".claude")), ["settings.json"]);
 });
@@ -196,7 +196,7 @@ test("changes only the executable operand and leaves workflow-like arguments int
 
 const orcaGroup = (matcher: string) => ({ matcher, hooks: [{ type: "command", command: 'node "$CLAUDE_PROJECT_DIR/ai-framework/hooks/scripts/orca-start-hook.mts"', timeout: 8 }] });
 const sourceSettings = { permissions: { allow: ["bundle-only"] }, hooks: {
-  SubagentStop: [{ matcher: "*", hooks: [{ type: "command", command: 'node "$CLAUDE_PROJECT_DIR/ai-framework/hooks/scripts/token-consumption.mts" --vendor claude' }] }],
+  SubagentStop: [{ matcher: "*", hooks: [{ type: "command", command: 'node "$CLAUDE_PROJECT_DIR/ai-framework/hooks/scripts/stuck-uphill-detector.mts" --vendor claude' }] }],
   PreToolUse: [orcaGroup("Skill"), { matcher: "Bash", hooks: [{ type: "command", command: "echo not a workflow script" }] }],
   UserPromptExpansion: [orcaGroup("*")],
 } };
@@ -204,7 +204,7 @@ const sourceSettings = { permissions: { allow: ["bundle-only"] }, hooks: {
 test("adds bundle workflow hook groups an older instance lacks, keeping every instance entry", (t) => {
   const { root, source, deps } = fixture(t);
   write(source, ".claude/settings.json", JSON.stringify(sourceSettings));
-  const instance = { env: { CUSTOM: "kept" }, hooks: { SubagentStop: [{ matcher: "*", hooks: [{ type: "command", command: 'node "$CLAUDE_PROJECT_DIR/ai-framework/hooks/scripts/token-consumption.mts" --vendor claude --custom' }] }] } };
+  const instance = { env: { CUSTOM: "kept" }, hooks: { SubagentStop: [{ matcher: "*", hooks: [{ type: "command", command: 'node "$CLAUDE_PROJECT_DIR/ai-framework/hooks/scripts/stuck-uphill-detector.mts" --vendor claude --custom' }] }] } };
   write(root, ".claude/settings.json", JSON.stringify(instance));
   const result = migrateInstanceEntries(root, source, true, deps);
   assert.deepEqual(result, [{ path: ".claude/settings.json", status: "applied" }]);
@@ -273,4 +273,42 @@ test("propagates all capture groups once beside existing token and Orca groups, 
   const migrated = JSON.parse(readFileSync(join(root, ".claude/settings.json"), "utf8"));
   assert.deepEqual(migrated.hooks.UserPromptSubmit, [registration]);
   assert.deepEqual(migrateInstanceEntries(root, source, true, deps), []);
+});
+
+const collector = (form: string) => ({ type: "command", command: form, timeout: 5 });
+test("removes direct retired token-collector hooks and their emptied groups and events, keeping every other hook", (t) => {
+  const { root, source, deps } = fixture(t);
+  const kept = { type: "command", command: "node app.js" };
+  const instance = { env: { CUSTOM: "kept" }, hooks: {
+    SubagentStop: [{ matcher: "*", hooks: [collector('node --experimental-strip-types "$CLAUDE_PROJECT_DIR/ai-framework/hooks/scripts/token-consumption.mts" --vendor claude')] }],
+    Stop: [{ hooks: [collector('AI_WORKFLOW_RUNNER=bun bun "$CLAUDE_PROJECT_DIR/ai-framework/hooks/scripts/token-consumption.js" --event session-turn'), kept] }],
+  } };
+  write(root, ".claude/settings.json", JSON.stringify(instance));
+  const before = readFileSync(join(root, ".claude/settings.json"), "utf8");
+  assert.deepEqual(migrateInstanceEntries(root, source, false, deps), [{ path: ".claude/settings.json", status: "ready" }]);
+  assert.equal(readFileSync(join(root, ".claude/settings.json"), "utf8"), before, "a dry run writes nothing");
+  assert.deepEqual(migrateInstanceEntries(root, source, true, deps), [{ path: ".claude/settings.json", status: "applied" }]);
+  const after = JSON.parse(readFileSync(join(root, ".claude/settings.json"), "utf8"));
+  assert.deepEqual(after, { env: { CUSTOM: "kept" }, hooks: { Stop: [{ hooks: [kept] }] } });
+  assert.deepEqual(migrateInstanceEntries(root, source, true, deps), [], "a second run is a no-op");
+});
+
+test("a wrapped or compound command that runs the retired collector is kept and reported for a manual merge", (t) => {
+  const { root, source, deps } = fixture(t);
+  const wrapped = { hooks: { Stop: [{ hooks: [collector('wrapper -- node ai-framework/hooks/scripts/token-consumption.mts'), collector('node ai-framework/hooks/scripts/token-consumption.mts; echo done')] }] } };
+  write(root, ".codex/hooks.json", JSON.stringify(wrapped));
+  const result = migrateInstanceEntries(root, source, true, deps);
+  assert.deepEqual(result.map((item) => [item.path, item.status]), [[".codex/hooks.json", "manual"]]);
+  assert.match(result[0].reason!, /retired token collector/);
+  assert.deepEqual(JSON.parse(readFileSync(join(root, ".codex/hooks.json"), "utf8")), wrapped);
+});
+
+test("points OpenCode's plugin list from the retired collector to the capture plugin once, keeping other plugins", (t) => {
+  const { root, source, deps } = fixture(t);
+  write(root, ".opencode/opencode.json", JSON.stringify({ $schema: "x", plugin: ["./plugins/token-consumption.js", "./plugins/mine.ts", "./plugins/workflow-capture.ts"] }));
+  assert.deepEqual(migrateInstanceEntries(root, source, true, deps), [{ path: ".opencode/opencode.json", status: "applied" }]);
+  assert.deepEqual(JSON.parse(readFileSync(join(root, ".opencode/opencode.json"), "utf8")), { $schema: "x", plugin: ["./plugins/workflow-capture.ts", "./plugins/mine.ts"] });
+  assert.deepEqual(migrateInstanceEntries(root, source, true, deps), []);
+  write(root, ".opencode/opencode.json", JSON.stringify({ plugin: ["./plugins/mine.ts"] }));
+  assert.deepEqual(migrateInstanceEntries(root, source, true, deps), [], "a config without the retired plugin is left alone");
 });

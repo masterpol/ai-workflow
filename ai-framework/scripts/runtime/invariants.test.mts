@@ -27,7 +27,7 @@ const sources = files.filter((file) => /\.(mts|ts)$/.test(file) && !/\.test\.(mt
 test("ships no live JavaScript or CommonJS workflow source or test files", () => {
   assert.ok(sources.length > 30, `found ${sources.length} sources; walk is broken`);
   assert.deepEqual(files.filter((file) => /\.(js|cjs|mjs)$/.test(file)), []);
-  assert.ok(files.includes(".opencode/plugins/token-consumption.ts"), "OpenCode discovers the direct .ts plugin");
+  assert.ok(files.includes(".opencode/plugins/workflow-capture.ts"), "OpenCode discovers the direct .ts plugin");
 });
 
 test("ships no CommonJS directory overrides or launcher references in production TypeScript", () => {

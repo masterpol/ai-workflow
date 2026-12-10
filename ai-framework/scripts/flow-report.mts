@@ -2,19 +2,19 @@ import { runDirect } from "./runtime/cli.mts";
 import { FORMATS, ownsFormat, renderFormats } from "./flow-render.mts";
 import type { Format, Rendered } from "./flow-render.mts";
 import type { RuntimeDeps, StatLike } from "./runtime/types.mts";
-import { FLOW_LIMITS, REASONS, joinFlowReport, projectHistory, projectTokens, projectUsage } from "./flow-join.mts";
+import { FLOW_LIMITS, REASONS, joinFlowReport, projectTokens, projectUsage } from "./flow-join.mts";
 import type { FlowInputs, Loaded } from "./flow-join.mts";
+import { readData, dataFileErrorCodes } from "./runtime/data-file.mts";
+import { DATA_FILE } from "./token-usage-report.mts";
 import { errorCode, metricsDirectory, readText, readWorkflowState, withMetricsLease } from "./workflow-metrics-state.mts";
 
 /*
- * Joined token and workflow-time report. Preview prints one sanitized format to stdout and changes nothing
+ * Joined token and workflow-time report. Tokens come from the ccusage report `tokens.toon`; time from the usage store. Preview prints one sanitized format to stdout and changes nothing
  * on disk: no directory is created, no collector or state writer is called, and the interval store is
- * never folded. Both metrics stores are read under exactly one lease acquisition. `--apply` reads once
+ * never folded. The token report and the usage store are read under exactly one lease acquisition. `--apply` reads once
  * the same way, releases the lease, renders outside it, then publishes the three fixed files one at a time.
  * That publication is NOT an atomic set: every file carries the same generation ID so a mixed set is visible.
  */
-const TOKEN_FILE = "token-consumption.json";
-const HISTORY_FILE = "state.json";
 const STAGE = ".flow-report.staging";
 const USAGE = "Usage: node ai-framework/scripts/flow-report.mts [--root <project>] [--format json|markdown|html | --apply]\n";
 const KNOWN_LEASE_REASONS = ["metrics lease unavailable; event not recorded"];
@@ -40,20 +40,22 @@ export function parseArgs(argv: string[]): Options | { error: string } {
 
 const refused = <T,>(reason: string): Loaded<T> => ({ status: "refused", reason });
 const unsafeText = (reason: string): string => (/oversized|unsafe|changed/.test(reason) ? REASONS.unsafe : REASONS.unreadable);
-type Raw = { status: "valid"; value: unknown } | { status: "missing" } | { status: "refused"; reason: string };
-function readJson(file: string, deps: RuntimeDeps): Raw {
-  const loaded = readText(file, deps, FLOW_LIMITS.sourceBytes);
-  if (loaded.status !== "valid") return loaded.status === "missing" ? loaded : { status: "refused", reason: unsafeText(loaded.reason) };
-  try { return { status: "valid", value: JSON.parse(loaded.text) as unknown }; } catch { return { status: "refused", reason: REASONS.shape }; }
+const UNSAFE_CODES: ReadonlySet<string> = new Set([dataFileErrorCodes.path, dataFileErrorCodes.symlink, dataFileErrorCodes.notFile, dataFileErrorCodes.oversize, dataFileErrorCodes.changed]);
+const UNREADABLE_CODES: ReadonlySet<string> = new Set([dataFileErrorCodes.unreadable, dataFileErrorCodes.encoding]);
+/** The token report is read through the guarded data reader; a missing file is missing, anything unparseable keeps a fixed reason. */
+function readTokens(root: string, guarded: RuntimeDeps): FlowInputs["tokens"] {
+  const read = readData(root, DATA_FILE, guarded);
+  if (read.status === "absent") return { status: "missing" };
+  if (read.status === "refused") return refused(UNSAFE_CODES.has(read.code) ? REASONS.unsafe : UNREADABLE_CODES.has(read.code) ? REASONS.unreadable : REASONS.shape);
+  if (new TextEncoder().encode(read.text).length > FLOW_LIMITS.sourceBytes) return refused(REASONS.unsafe);
+  return projectTokens(read.value);
 }
 
 /** Runs inside the single lease with its guarded dependencies. */
-function readStores(directory: string, guarded: RuntimeDeps): Pick<FlowInputs, "tokens" | "usage"> {
-  const raw = readJson(guarded.path.join(directory, TOKEN_FILE), guarded);
-  const tokens = raw.status === "valid" ? projectTokens(raw.value) : raw;
+function readStores(root: string, directory: string, guarded: RuntimeDeps): FlowInputs {
   const state = readWorkflowState(directory, guarded);
   const usage: FlowInputs["usage"] = state.status === "valid" ? projectUsage(state.state) : state.status === "missing" ? state : { status: "refused", reason: unsafeText(state.reason) };
-  return { tokens, usage };
+  return { tokens: readTokens(root, guarded), usage };
 }
 
 function lstatIfPresent(path: string, deps: RuntimeDeps): StatLike | null {
@@ -77,36 +79,21 @@ function pinChain(dirs: string[], deps: RuntimeDeps, known: StatLike[] = []): Ch
   } });
   return { dirs, pinned, verify, guarded: { ...deps, fs } };
 }
-/** The snapshot is read outside the metrics lease, so its own project and reports ancestry is pinned and rechecked on every call. */
-function readHistory(root: string, deps: RuntimeDeps): FlowInputs["history"] {
-  try {
-    const canonical = deps.fs.realpathSync(root);
-    const dirs = [".project", ".project/reports"].map(relative => deps.path.join(canonical, relative));
-    for (const dir of dirs) {
-      const stat = lstatIfPresent(dir, deps);
-      if (!stat) return { status: "missing" };
-      if (stat.isSymbolicLink() || !stat.isDirectory() || deps.fs.realpathSync(dir) !== dir) return refused(REASONS.unsafe);
-    }
-    const raw = readJson(deps.path.join(dirs[1], HISTORY_FILE), pinChain(dirs, deps).guarded);
-    return raw.status === "valid" ? projectHistory(raw.value) : raw;
-  } catch { return refused(REASONS.unsafe); }
-}
-
 export type Collected = { ok: true; inputs: FlowInputs } | { ok: false; reason: string };
-/** Takes the one lease, reads both stores, then reads the optional history snapshot. */
+/** Takes the one lease and reads the token report and the usage store. */
 export async function collectSources(root: string, deps: RuntimeDeps): Promise<Collected> {
   try {
     const directory = metricsDirectory(root, false, deps);
-    let stores: Pick<FlowInputs, "tokens" | "usage"> = { tokens: { status: "missing" }, usage: { status: "missing" } };
+    let stores: FlowInputs = { tokens: { status: "missing" }, usage: { status: "missing" } };
     if (directory !== null) {
       const held = await withMetricsLease(directory, guarded => {
         // The guarded dependencies recheck the pinned directory identity on every filesystem call, so a swap fails the reads.
-        return { ok: true as const, ...readStores(directory, guarded) };
+        return { ok: true as const, ...readStores(root, directory, guarded) };
       }, deps);
       if (!("ok" in held)) return { ok: false, reason: KNOWN_LEASE_REASONS.includes(held.reason) ? held.reason : "metrics lease unavailable" };
-      stores = held;
+      stores = { tokens: held.tokens, usage: held.usage };
     }
-    return { ok: true, inputs: { ...stores, history: readHistory(root, deps) } };
+    return { ok: true, inputs: stores };
   } catch (error) { return { ok: false, reason: failure(error) }; }
 }
 const failure = (error: unknown): string => {
