@@ -188,7 +188,7 @@
 .opencode/commands/ui-design.md
 .opencode/commands/workflow-doctor.md
 .opencode/opencode.json
-.opencode/plugins/token-consumption.ts
+.opencode/plugins/workflow-capture.ts
 AGENTS.md
 CLAUDE.md
 ai-framework/docs/configuration.md
@@ -219,12 +219,6 @@ ai-framework/hooks/scripts/session-ledger.mts
 ai-framework/hooks/scripts/session-ledger.test.mts
 ai-framework/hooks/scripts/stuck-uphill-detector.mts
 ai-framework/hooks/scripts/stuck-uphill-detector.test.mts
-ai-framework/hooks/scripts/token-consumption.mts
-ai-framework/hooks/scripts/token-consumption.test.mts
-ai-framework/hooks/scripts/token-report.mts
-ai-framework/hooks/scripts/token-report.test.mts
-ai-framework/hooks/scripts/transcript-usage.mts
-ai-framework/hooks/scripts/transcript-usage.test.mts
 ai-framework/hooks/scripts/workflow-capture.mts
 ai-framework/hooks/scripts/workflow-capture.test.mts
 ai-framework/hooks/scripts/workflow-notice.mts

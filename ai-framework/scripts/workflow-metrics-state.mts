@@ -646,7 +646,8 @@ function guardedMetricsDeps(directory: string, deps: RuntimeDeps): RuntimeDeps {
 export async function withMetricsLease<T>(directory: string, action: (guarded: RuntimeDeps) => T | Promise<T>, deps: RuntimeDeps): Promise<T | { written: false; reason: string }> {
   const guarded = guardedMetricsDeps(directory, deps);
   const held = await withLease(directory, () => {
-    if (inspect(deps.path.join(directory, ".token-consumption.lock"), guarded)) return { written: false as const, reason: "legacy metrics lock is present" };
+    // Recheck the pinned ancestors once the lease is held, before the action can catch and rename the failure.
+    guarded.fs.lstatSync(directory);
     return action(guarded);
   }, {}, deps);
   return held.skipped === undefined ? held.value : { written: false, reason: "metrics lease unavailable; event not recorded" };

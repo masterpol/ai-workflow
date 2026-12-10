@@ -263,15 +263,15 @@ test("refuses unsafe directories and uninitialized roots without creating state 
   assert.equal((await recordWorkflowEvent(event(), root, deps)).reason, "unsafe metrics directory");
 });
 
-test("respects the legacy lock and shared lease, then resumes after release", { timeout: 10_000 }, async t => {
+test("respects the shared lease and resumes after release; a leftover retired-collector lock no longer blocks", { timeout: 10_000 }, async t => {
   const { deps, root, file } = fixture(t), directory = metricsDirectory(root, true, deps)!;
   const legacy = deps.path.join(directory, ".token-consumption.lock"); deps.fs.writeFileSync(legacy, "");
-  assert.equal((await recordWorkflowEvent(event(), root, deps)).reason, "legacy metrics lock is present");
-  assert.equal(deps.fs.existsSync(file), false); assert.ok(deps.fs.existsSync(legacy)); deps.fs.unlinkSync(legacy);
+  assert.equal(deps.fs.existsSync(file), false);
   await withLease(directory, async () => {
     assert.equal((await recordWorkflowEvent(event(), root, deps)).reason, "metrics lease unavailable; event not recorded");
   }, {}, deps);
   assert.equal((await recordWorkflowEvent(event(), root, deps)).written, true);
+  assert.ok(deps.fs.existsSync(legacy), "the leftover file is left as found");
 });
 
 test("cleans partial temporary writes and releases the lease after write failure", async t => {
@@ -741,15 +741,13 @@ test("each dropped capture leaves one byte and the next recorded event counts an
   assert.equal((await recordWorkflowEvent(event("again"), root, memoryLease(deps))).state!.usage.health.captureDropped, 3);
 });
 
-test("a busy lease or a legacy lock leaves a marker instead of a silent loss", async t => {
+test("a busy lease leaves a marker instead of a silent loss", async t => {
   const { deps, root } = fixture(t), directory = metricsDirectory(root, true, deps)!;
   const refused = await recordWorkflowEvent(event(), root, busyLease(deps));
   assert.deepEqual(refused, { written: false, reason: "metrics lease unavailable; event not recorded" });
   assert.equal(deps.fs.statSync(deps.path.join(root, MARKER)).size, 1);
-  deps.fs.writeFileSync(deps.path.join(directory, ".token-consumption.lock"), "");
-  assert.equal((await recordWorkflowEvent(event("two"), root, memoryLease(deps))).reason, "legacy metrics lock is present");
+  assert.equal((await recordWorkflowEvent(event("two"), root, busyLease(deps))).reason, "metrics lease unavailable; event not recorded");
   assert.equal(deps.fs.statSync(deps.path.join(root, MARKER)).size, 2);
-  deps.fs.unlinkSync(deps.path.join(directory, ".token-consumption.lock"));
   assert.equal((await recordWorkflowEvent(event("three"), root, memoryLease(deps))).state!.usage.health.captureDropped, 2);
 });
 

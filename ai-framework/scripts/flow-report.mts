@@ -17,7 +17,7 @@ const TOKEN_FILE = "token-consumption.json";
 const HISTORY_FILE = "state.json";
 const STAGE = ".flow-report.staging";
 const USAGE = "Usage: node ai-framework/scripts/flow-report.mts [--root <project>] [--format json|markdown|html | --apply]\n";
-const KNOWN_LEASE_REASONS = ["metrics lease unavailable; event not recorded", "legacy metrics lock is present"];
+const KNOWN_LEASE_REASONS = ["metrics lease unavailable; event not recorded"];
 const KNOWN_FAILURES = ["project is not initialized", "unsafe metrics directory", "unsafe directory"];
 
 export interface Options { root: string | null; format: Format; apply: boolean }

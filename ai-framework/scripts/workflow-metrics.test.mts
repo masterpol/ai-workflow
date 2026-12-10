@@ -47,25 +47,21 @@ test("runs the real CLI with bounded byte input and preserves legacy files", t =
   assert.equal(deps.fs.readFileSync(deps.path.join(root, ".project/metrics", STATE_FILE)), saved);
 });
 
-test("coordinates concurrent legacy and workflow collector processes on the same lease", { timeout: 15_000 }, async t => {
+test("coordinates concurrent workflow collector processes on the same lease", { timeout: 15_000 }, async t => {
   const deps = createTestDeps(), root = tempFixture(deps, { ".project/.gitkeep": "" });
   t.after(() => deps.fs.rmSync(root, { recursive: true, force: true }));
   const workflow = deps.path.join(import.meta.dirname, "workflow-metrics.mts");
-  const legacy = deps.path.join(import.meta.dirname, "../hooks/scripts/token-consumption.mts");
   const env = { ...process.env, AI_WORKFLOW_RUNNER: deps.runtime };
   const tasks = [
     deps.child.run(deps.proc.execPath, [workflow, "record", "--root", root], { env, input: JSON.stringify(event("shared")), timeoutMs: 10_000 }),
     deps.child.run(deps.proc.execPath, [workflow, "record", "--root", root], { env, input: JSON.stringify(event("shared")), timeoutMs: 10_000 }),
     deps.child.run(deps.proc.execPath, [workflow, "record", "--root", root], { env, input: JSON.stringify(event("second")), timeoutMs: 10_000 }),
-    deps.child.run(deps.proc.execPath, [legacy, "--vendor", "codex", "--event", "subagent-complete", "--root", root], { env, input: JSON.stringify({ agent_id: "agent", session_id: "session" }), timeoutMs: 10_000 }),
   ];
   const results = await Promise.all(tasks);
-  assert.equal(results.filter(r => r.status === 0).length, 3, JSON.stringify(results));
+  assert.equal(results.filter(r => r.status === 0).length, 2, JSON.stringify(results));
   assert.equal(results.filter(r => r.stderr.includes("duplicate event")).length, 1);
   const current = JSON.parse(deps.fs.readFileSync(deps.path.join(root, ".project/metrics", STATE_FILE)));
   assert.equal(current.totals.events["skill.used"], 2);
-  const old = JSON.parse(deps.fs.readFileSync(deps.path.join(root, ".project/metrics/token-consumption.json")));
-  assert.equal(old.lifetime.agentCompletions, 1);
 });
 
 test("reports JSON, Markdown and the Archify explainer draft without reading stdin or creating an empty event snapshot", async t => {
