@@ -6,8 +6,8 @@
 
 | Scope | Position | Last moved | Notes |
 |-------|----------|------------|-------|
-| S0 | uphill 0% | 2026-12-09 | |
-| S1 | uphill 0% | 2026-12-09 | |
+| S0 | done | 2026-12-09 | validate ok 0/0 on real and empty store; note in .project/analysis |
+| S1 | downhill 25% | 2026-12-09 | dispatched (worktree subagent) |
 | S2 | uphill 0% | 2026-12-09 | |
 | S3 | uphill 0% | 2026-12-09 | |
 | S4 | uphill 0% | 2026-12-09 | |

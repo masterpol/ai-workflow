@@ -1,7 +1,7 @@
 # Graph Report - ai-workflow-portable  (2026-12-09)
 
 ## Corpus Check
-- 842 files · ~978,374 words
+- 842 files · ~978,387 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 31 file(s) not represented in the graph (top: .toml 18, (none) 9, .toon 4)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `c6d62c4d`
+- Built from commit: `11641fb1`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -1925,7 +1925,7 @@ Nodes (4): Hill chart: {slug}, Hill positions reference, Positions, Stuck-uphill
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `RuntimeDeps` connect `RuntimeDeps` to `skill-registry.mts`, `mcp.mts`, `orca-diff-admit.test.mts`, `orca-dispatch.mts`, `token-consumption.mts`, `pitch-archive.mts`, `workflow-metrics-report.mts`, `config-migrate.mts`, `mcp-registry.mts`, `token-tool.mts`, `mcp-remove.mts`, `review-bench.mts`, `token-usage-report.mts`, `graphify.mts`, `FsDeps`, `workspace-report.mts`, `mcp-json-entry.test.mts`, `workflow-metrics-state.mts`, `orca-reconcile.test.mts`, `orca-contract.mts`, `project-state.mts`, `session-ledger.mts`, `skill-sync.test.mts`, `Entity: Graphify (knowledge-graph front end)`, `mcp-install.mts`, `mcp-sync.mts`, `orca-evidence.mts`, `flow-join.mts`, `orca-eval-grader.mts`, `workflow-metrics-state.test.mts`, `spawnSync`, `MCP servers: server list and access contract`, `orca-run.test.mts`, `graphify-relations.mts`, `facts-gather.mts`, `orca-preflight.mts`, `createNodeDeps`, `config.test.mts`, `token-tool.test.mts`, `orca-dispatch.test.mts`, `setup-validator.mts`, `flow-report.test.mts`, `workflow-doctor.test.mts`, `skill-defaults.test.mts`, `config.mts`, `flow-report.mts`, `orca-run.mts`, `mcp-vendors.mts`, `outcome-record.mts`, `orca-launch-gate.test.mts`, `legacy-upgrade.test.mts`, `orca-ledger.mts`, `entry.mts`, `pre-ship-verify.mts`, `types.mts`, `config-migrate.test.mts`, `workflow-doctor.mts`, `review-bench.test.mts`, `data-file.mts`, `orca-policy.mts`, `runtime.test.mts`, `facts-project.test.mts`, `mcp.test.mts`, `createTestDeps`, `orca-start.test.mts`, `facts-project.mts`, `consolidation-migrate.mts`, `skill-source.mts`, `add-skill.mts`, `index.md`, `legacy-upgrade.mts`, `skill-compress-guard.test.mts`, `validate.test.mts`, `orca-apply.test.mts`, `bundle-sync.mts`, `skill-sync.mts`, `changelog.mts`, `orca-start-codex-hook.mts`, `stuck-uphill-detector.mts`, `migrate.mts`, `transcript-usage.mts`, `orca-launch-gate.mts`, `workflow-capture.mts`, `pitch-compress.mts`, `metrics-lock.test.mts`, `Compaction record: ts-runtime-injection`, `add-skill.test.mts`, `skill-vendors.test.mts`, `token-consumption.test.mts`, `runDirect`, `docs-links.mts`, `Source-review supplement: state-ai-authoring`, `Codex handoff — start here`, `entry-import.mts`?**
-  _High betweenness centrality (0.168) - this node is a cross-community bridge._
+  _High betweenness centrality (0.160) - this node is a cross-community bridge._
 - **Are the 9 inferred relationships involving `RuntimeDeps` (e.g. with `Event contract` and `Boundary validator`) actually correct?**
   _`RuntimeDeps` has 9 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `TsDiagnostic`, `Plain`, `testDeps` to the rest of the system?**
@@ -1933,7 +1933,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `skill-registry.mts` be split into smaller, more focused modules?**
   _Cohesion score 0.07993197278911565 - nodes in this community are weakly interconnected._
 - **Why does `connected-memory-consolidation` connect `connected-memory-consolidation` to `ledger-schema.mts`, `legacy-upgrade.mts`, `graphify-relations.mts`, `Closing criteria requiring an owner decision`, `Entity: Graphify (knowledge-graph front end)`, `_followups.md`, `Decision: how `/pitch-compress` decides a deletion is safe`, `README.md`, `Audit cycle1 — P2d and P2c (separate from completed P1/P2a audit)`?**
-  _High betweenness centrality (0.062) - this node is a cross-community bridge._
+  _High betweenness centrality (0.058) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `createNodeDeps()` (e.g. with `readStdin()` and `Build decisions and deviations`) actually correct?**
   _`createNodeDeps()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **Should `mcp.mts` be split into smaller, more focused modules?**
