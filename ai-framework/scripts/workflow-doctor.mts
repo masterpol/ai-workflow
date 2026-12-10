@@ -1388,7 +1388,7 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
       parseJson(".claude/settings.json"),
       parseJson(".codex/hooks.json"),
       matches(".opencode/plugins/workflow-capture.ts", /captureWorkflowEvent/, "wires workflow capture"),
-      ...[".claude/settings.json", "ai-framework/hooks/hooks.json", ".codex/hooks.json", ".opencode/opencode.json"].map((file) => lacks(file, /token-consumption\.(?:mts|ts|js)/,
+      ...[".claude/settings.json", "ai-framework/hooks/hooks.json", ".codex/hooks.json", ".opencode/opencode.json"].map((file) => lacks(file, /(?:token-consumption|token-report|transcript-usage)\.(?:m?ts|m?js)\b/,
         "no retired token collector wiring", "still wires the retired token collector (token-consumption); remove those hook entries or run bundle-sync --apply")),
       checkSyntax(scripts),
       checkOpenCodeResolution(),
