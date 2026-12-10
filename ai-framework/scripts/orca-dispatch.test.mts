@@ -6,11 +6,11 @@ const path = testDeps.path;
 import { test } from "node:test";
 import type { TestContext } from "node:test";
 
-import { STATES, attemptKeyOf, createLedger, ownsTask, taskKeyOf } from "./orca-ledger.mts";
+import { MUTATION_LOCK, STATES, attemptKeyOf, createLedger, ownsTask, taskKeyOf } from "./orca-ledger.mts";
 import type { LedgerRecord } from "./orca-ledger.mts";
 import { WORKER_FLAG } from "./orca-launch-gate.mts";
 import { report as policyReport, VENDORS } from "./orca-policy.mts";
-import { classifyLiveness, collectReport, dispatchScope, dispatchWithRetries, finishCoordinatorAttempt, holds, loadOf, markUnknownLiveness, mcpBriefLine, ORCA_TIMEOUT_MARGIN_MS, readMcpAccess, resolveAssignment, WORKER_ACCESS_PROOF } from "./orca-dispatch.mts";
+import { classifyLiveness, collectReport, dispatchScope, dispatchWithRetries, finishCoordinatorAttempt, holds, LEDGER_BUSY_POLL_MS, LEDGER_BUSY_WAIT_MS, loadOf, markUnknownLiveness, mcpBriefLine, ORCA_TIMEOUT_MARGIN_MS, readMcpAccess, resolveAssignment, WORKER_ACCESS_PROOF } from "./orca-dispatch.mts";
 import { createNodeDeps } from "./runtime/node.mts";
 import { orcaPolicyToonText, createTestDeps, fileUrl, spawnTestChild } from "./runtime/test-helpers.mts";
 import type { RunResult, RuntimeDeps, SpawnOptions } from "./runtime/types.mts";
@@ -99,6 +99,38 @@ async function launched(t: TestContext) {
   await dispatchScope(base(root, fakeOrca().deps));
   return { root, key: attemptKeyOf("a1") };
 }
+
+test("a post-launch ledger update waits for another coordinator's lock, and still reports a lock that never frees", async (t: TestContext) => {
+  // Another coordinator takes the mutation lock while this one's worker starts, and lets it go 100 ms later.
+  // A fake clock: each sleep advances it, and the lock is released on the given sleep (never, for a crashed owner).
+  const held = (root: string, releaseOnSleep: number | null) => {
+    const orca = fakeOrca();
+    const lock = path.join(root, ".project/metrics/orca-ledger", MUTATION_LOCK);
+    const start = orca.deps.child.run;
+    const counter = { ms: 0, sleeps: 0 };
+    const clock = { ...nodeDeps.clock, monotonicMs: () => counter.ms, sleep: async (ms: number) => {
+      counter.ms += ms; counter.sleeps++;
+      if (counter.sleeps === releaseOnSleep) fs.unlinkSync(lock);
+    } };
+    const deps: RuntimeDeps = { ...orca.deps, clock, child: { ...orca.deps.child, run: async (command, args, options) => {
+      const answer = await start(command, args, options);
+      fs.writeFileSync(lock, "{}", { flag: "wx" });
+      return answer;
+    } } };
+    return { deps, counter };
+  };
+  const root = fixture(t), waiting = held(root, 3);
+  const outcome = await dispatchScope(base(root, waiting.deps));
+  assert.deepEqual([outcome.route, outcome.reason], ["launched", "launched"]);
+  assert.equal(stateOf(root, attemptKeyOf("a1")), "launched");
+  assert.equal(waiting.counter.sleeps, 3);
+  const stuck = fixture(t), never = held(stuck, null);
+  const blocked = await dispatchScope(base(stuck, never.deps));
+  assert.equal(stateOf(stuck, attemptKeyOf("a1")), "claimed");
+  assert.ok(never.counter.ms >= LEDGER_BUSY_WAIT_MS && never.counter.ms < LEDGER_BUSY_WAIT_MS + 2 * LEDGER_BUSY_POLL_MS);
+  assert.deepEqual([blocked.route, blocked.reason], ["blocked", "ledger-update-failed"]);
+  assert.ok(LEDGER_BUSY_WAIT_MS >= 1000 && LEDGER_BUSY_POLL_MS <= 100);
+});
 
 test("unsupported delegation uses the normal workflow with no ledger write and no spawn", async (t: TestContext) => {
   const root = fixture(t, false);
