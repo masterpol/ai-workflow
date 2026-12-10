@@ -120,3 +120,7 @@ script), `ai-framework/rules/machine-data-format.md` (no new machine data file; 
   link only), `SETUP.md` and `README.md` had no workflow-usage text, so they are unchanged (README's metrics bullet is being
   rewritten by the open README PR). The ship verifier ran in a clean clone of this branch (with the local `ai-workflow.toon`)
   because this shared checkout also holds another thread's worktree that the runtime invariants test scans.
+- Audit cycle 1 (2026-12-10): `writeOwned` stays one function of about 90 lines (cohesion exception): the marker, the publish, the
+  restore and the collapse share one transaction's state, and splitting it would pass that state through helpers. The marker
+  publish became compare-and-swap. A foreign marker is refused up front only when the caller has no receipt, which keeps pitch
+  11's /state contract. A workflow-usage draft failure is reported beside the output instead of in place of it.

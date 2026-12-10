@@ -532,7 +532,7 @@ test("writeReport regenerates its own undelivered draft, and refuses one edited 
     assert.throws(() => editing.writeReport(root3, "state.explainer.json", "two\n"), /report-not-owned/);
     assert.equal(edited, true);
     assert.equal(readFileSync(target3), "edited after the check\n");
-  } finally { rmSync(root, { recursive: true, force: true }); }
+  } finally { rmSync(root3, { recursive: true, force: true }); }
 });
 
 test("end to end: deliver, edit the draft, re-run, and the edit survives", () => {

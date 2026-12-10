@@ -1003,3 +1003,14 @@ recovered under another.
   own list would stop a new rule from breaking them (issue `a-new-doctor-ignore-check-breaks-every-fixture-that-writes-its-own-gitignore`).
 - `orca-dispatch.test.mts` "concurrent coordinators cannot double-own a task or exceed the worker cap" also fails on `main` under
   load (2 of 12 runs six-way parallel; pitch 12 ship run: once in a full suite, green on rerun). Pre-existing, not pitch 12 code.
+
+## From the 13-archify-local-reports audit (2026-12-10)
+
+- Guard tests for the workflow-usage draft builder that mutants survive: the chart block, unique id suffixes, the visible "…"
+  cut, the chart date filter, the retention facts and `inertProse` on notes. In `archify-draft.mts`, the chain re-check before
+  a markerless publish and the foreign check inside `publishMarker` (audit S6).
+- Sweep `<name>.tmp-<pid>-<rand>` files left in `.project/reports/` by a crashed run, removing only this tool's own pattern (N2).
+- `inert` maps `_` to `-`, so `a_b` and `a-b` read the same in a draft, and bare `https://` labels may autolink in Archify.
+  Check Archify's inline rules before changing the mapping (N3).
+- Pitch 11 Track B should write through `archify-draft.mts` instead of a second writer, and pitch 12 B2 keeps `metrics-lock`
+  for workflow-usage (cross-pitch N10).
