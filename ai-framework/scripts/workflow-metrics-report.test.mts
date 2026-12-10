@@ -237,8 +237,6 @@ test("preserves event state after unsafe destination or report-write failure and
   const recovered = await generateReport(root, "markdown", deps);
   assert.equal(recovered.written, true); assert.deepEqual(recovered.drafts, [REPORT_DRAFT, ".project/reports/workflow-usage.chart.json"]);
   assert.equal((await generateReport(root, "markdown", deps)).written, true, "a draft this tool wrote is replaced on the next run");
-  deps.fs.writeFileSync(deps.path.join(directory, ".token-consumption.lock"), "");
-  assert.equal((await generateReport(root, "json", deps)).reason, "legacy metrics lock is present");
 });
 
 test("generates the empty report through the real CLI and never imports code from the analyzed root", t => {

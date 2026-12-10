@@ -9,8 +9,7 @@ import { runDirect } from "../../scripts/runtime/cli.mts";
  * be judged stale and have its lock stolen.
  *
  * Contract limits (see .project/pitches/collector-robustness/completion-plan-2026-09-27.md):
- * - Every writer must use this protocol; an old collector that still uses the pathname lock is not
- *   excluded by it (see the legacy-lock check in token-consumption.mts).
+ * - Every writer must use this protocol; a writer that uses a pathname lock instead is not excluded by it.
  * - Another program already listening on the derived port, or a sandbox that refuses loopback
  *   sockets, makes the writer skip the event. It never falls back to a different port or to the
  *   old lock, because either would let two writers run at once.

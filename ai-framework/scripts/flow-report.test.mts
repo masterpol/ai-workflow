@@ -117,7 +117,8 @@ test("lease failures exit 1 with fixed reasons and release what they acquired", 
   assert.deepEqual([io.out.length, io.err.join("")], [0, "flow-report: metrics lease unavailable; event not recorded\n"]);
   const legacy = harness(t, { ...full(createTestDeps()), ".project/metrics/.token-consumption.lock": "" });
   const result = await preview(legacy);
-  assert.deepEqual([result.code, result.out, result.err, legacy.leases], [1, "", "flow-report: legacy metrics lock is present\n", { acquired: 1, released: 1 }]);
+  // The retired collector's pathname lock no longer blocks a report.
+  assert.deepEqual([result.code, result.err, legacy.leases], [0, "", { acquired: 1, released: 1 }]);
   const refusing = harness(t, { ...full(createTestDeps()), ".project/metrics/token-consumption.json": "[]" });
   assert.equal((await preview(refusing)).code, 0);
   assert.deepEqual(refusing.leases, { acquired: 1, released: 1 });
