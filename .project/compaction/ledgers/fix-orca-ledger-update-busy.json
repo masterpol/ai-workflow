@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 2,
+  "slug": "fix-orca-ledger-update-busy",
+  "sections": [
+    {
+      "source": "SHIPPED.md#fix",
+      "class": "behavior",
+      "disposition": "extracted",
+      "destination": ".project/knowledge/issues/a-lock-that-answers-busy-at-once-turns-contention-into-failure.md",
+      "helps": "Know that dispatchScope retries a busy post-launch ledger update for 3 s and why a fail-fast lock needs that.",
+      "bodyHash": "sha256:aba3339b76b5037dfa3f5708f958cb7078797557ffbb17c1d85003f042daa760"
+    },
+    {
+      "source": "SHIPPED.md#evidence",
+      "class": "know-how",
+      "disposition": "extracted",
+      "destination": ".project/runs/2026-12-10-fix-orca-ledger-update-busy.md",
+      "helps": "Reproduce the proof: fake-clock test, the two mutants, the orca suite count.",
+      "bodyHash": "sha256:8ba5534dda2f7cd67077d2732c15dcc0bd5433d684b90f47cd42a1e783601995"
+    },
+    {
+      "source": "SHIPPED.md#followups-generated",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/runs/2026-12-10-fix-orca-ledger-update-busy.md",
+      "helps": "Find the remaining no-retry ledger callers to fix later.",
+      "bodyHash": "sha256:d4ebe150104ce5bf51d516a5683cbc9fc16e844994830478cd3bb6552903c420"
+    },
+    {
+      "source": "log.md#gates",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:f14fe475f4b64af1bbbf8ad4c53f1909d6bc5017c5599f31fb1ef350abb3aaf1"
+    }
+  ],
+  "otherFiles": [
+    {
+      "path": "SHIPPED.md",
+      "disposition": "merged",
+      "destination": ".project/runs/2026-12-10-fix-orca-ledger-update-busy.md",
+      "helps": "Reconciliation; the release and evidence are in the run record.",
+      "hash": "sha256:aee341b4b2d78a29be87cca05dede4b25f5b92a2aa3aa4f288ccaefc6b792e2b"
+    },
+    {
+      "path": "log.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/issues/a-lock-that-answers-busy-at-once-turns-contention-into-failure.md",
+      "helps": "Symptom, root cause and planned fix.",
+      "hash": "sha256:ceafa831a6afa8bb7d8e943609b952cb7464005d849eb8d8fd8d742b58ba0bc4"
+    },
+    {
+      "path": "audit.md",
+      "disposition": "merged",
+      "destination": ".project/runs/2026-12-10-fix-orca-ledger-update-busy.md",
+      "helps": "Audit outcome and the declined and acknowledged findings.",
+      "hash": "sha256:72263cc799c7be493e34ed16a0cdd4a76606d1daba92a585a9392adee58aecc5"
+    }
+  ],
+  "coverage": 0.75,
+  "gaps": [],
+  "acceptedGaps": [],
+  "committedAt": "2026-12-10T16:07:53.028Z"
+}

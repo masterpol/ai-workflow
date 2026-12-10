@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "slug": "fix-orca-ledger-update-busy",
+  "sourceRoot": ".project/pitches/fix-orca-ledger-update-busy",
+  "archivedAt": "2026-12-10T16:07:59.258Z",
+  "files": {
+    "SHIPPED.md": {
+      "hash": "dede86c804d9b3f17d6e09eb22186cf11a78b4fcbfea1be0181d82bf0fa72bc0",
+      "mode": 420
+    },
+    "audit.md": {
+      "hash": "7416ee32cc9a09bd171281d6d42ebcf377b1871971daf80559cdd883df777914",
+      "mode": 420
+    },
+    "log.md": {
+      "hash": "0f4b273e773bbaa91ff86ead678804cb57f3a7b01dd89e4a2c5c960dd1ce711f",
+      "mode": 420
+    }
+  }
+}
