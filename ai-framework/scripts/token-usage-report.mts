@@ -12,13 +12,16 @@
 import type { RuntimeDeps } from "./runtime/types.mts";
 import { writeData } from "./runtime/data-file.mts";
 import { metricsDirectory } from "./workflow-metrics-state.mts";
+import {
+  ARCHIFY_BIN, REPORT_DIRECTORY, ArchifyDraftError, archifyCommands, archifyInstalled, formatTokens, inert, reportDirectory, usd, writeOwned,
+} from "./archify-draft.mts";
 import { readSessionLedger, type LedgerSpan } from "../hooks/scripts/session-ledger.mts";
 import {
   VENDORS, TokenToolError, MESSAGES, parseCcusage, readVerifiedReceipt, runCcusage,
   type Cost, type Count, type RunOptions, type UsageRow, type Vendor,
 } from "./token-tool.mts";
 
-export const REPORT_DIRECTORY = ".project/reports";
+export { ARCHIFY_BIN, REPORT_DIRECTORY, archifyInstalled, formatTokens, inert, reportDirectory, writeOwned };
 export const DATA_FILE = ".project/metrics/tokens.toon";
 export const EXPLAINER_DRAFT = "tokens.explainer.json";
 export const CHART_DATA = "tokens.chart.json";
@@ -26,10 +29,6 @@ export const MARKDOWN_PREVIEW = "tokens.md";
 export const PAGE = "tokens.html";
 /** Archify's `deliver` writes this receipt beside the page; its `specification.sha256` proves which draft it delivered. */
 export const DELIVERY_RECEIPT = "tokens.delivery.json";
-export const ARCHIFY_BIN = ".project/skills/packages/tt-a1i/archify/archify/bin/archify.mjs";
-const WRITTEN_SUFFIX = ".written-sha256";
-const MAX_DRAFT_BYTES = 1024 * 1024;
-const RECEIPT_BYTES = 64 * 1024;
 const UNATTRIBUTED = "(unattributed)";
 const TOP_MODELS = 12;
 const TOP_GROUPS = 40;
@@ -152,15 +151,6 @@ export function buildReport(
 // ---------------------------------------------------------------------------------------------------------------
 // Text. Every label is a vendor name, an allow-listed model name, a ledger pitch id or a fixed string; numbers are
 // formatted here. Characters Archify's inline language would parse still become inert look-alikes.
-const INERT: Record<string, string> = { "<": "‹", ">": "›", "`": "'", "*": "∗", "[": "(", "]": ")", "|": "¦", "{": "(", "}": ")", "\\": "/", "~": "-", "_": "-", "#": "№", "!": "." };
-export const inert = (text: string): string => text.replace(/[<>`*[\]|{}\\~_#!]/g, (c) => INERT[c] ?? c).slice(0, 200);
-export function formatTokens(n: number): string {
-  if (n >= 1e9) return `${(n / 1e9).toFixed(2)}B`;
-  if (n >= 1e6) return `${(n / 1e6).toFixed(1)}M`;
-  if (n >= 1e3) return `${(n / 1e3).toFixed(1)}k`;
-  return String(n);
-}
-const usd = (n: number): string => `$${n.toFixed(2).replace(/\B(?=(\d{3})+\.)/g, ",")}`;
 function costText(t: { usd: number; unpriced: number; unreportedCost: number }): string {
   const parts = [usd(t.usd)];
   if (t.unpriced) parts.push(`${t.unpriced} Unpriced`);
@@ -289,103 +279,10 @@ export function buildMarkdown(report: TokenReport): string {
 // ---------------------------------------------------------------------------------------------------------------
 // Owned writes into `.project/reports/` (same contract as facts-gather's drafts).
 
-export class ReportError extends Error {}
+/** The data-file failure keeps its own name; it is an ArchifyDraftError so the command prints its message. */
+export class ReportError extends ArchifyDraftError {}
 
-function readPinned(deps: RuntimeDeps, file: string, limit: number): { bytes: Uint8Array; dev: number; ino: number } | null {
-  const { fs } = deps;
-  try {
-    const before = fs.lstatSync(file);
-    if (before.isSymbolicLink() || !before.isFile() || before.size > limit) return null;
-    const fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
-    try {
-      const opened = fs.fstatSync(fd);
-      if (!opened.isFile() || opened.dev !== before.dev || opened.ino !== before.ino) return null;
-      const bytes = new Uint8Array(limit + 1);
-      let length = 0;
-      while (length < bytes.length) { const count = fs.readSync(fd, bytes, length, bytes.length - length, null); if (!count) break; length += count; }
-      return length > limit ? null : { bytes: bytes.slice(0, length), dev: opened.dev, ino: opened.ino };
-    } finally { fs.closeSync(fd); }
-  } catch { return null; }
-}
-
-const randomSuffix = (deps: RuntimeDeps): string => Array.from(deps.crypto.randomBytes(6), (b) => b.toString(16).padStart(2, "0")).join("");
-
-/** Creates `.project/reports` if needed (each level lstat-checked) and returns its real path inside the project. */
-export function reportDirectory(root: string, deps: RuntimeDeps): string {
-  const { fs, path } = deps;
-  for (const relative of [".project", REPORT_DIRECTORY]) {
-    const full = path.join(root, relative);
-    try {
-      const stat = fs.lstatSync(full);
-      if (stat.isSymbolicLink() || !stat.isDirectory()) throw new ReportError("report directory is not a plain directory inside the project");
-    } catch (error) {
-      if (error instanceof ReportError) throw error;
-      if ((error as { code?: string }).code !== "ENOENT") throw new ReportError("report directory could not be checked");
-      fs.mkdirSync(full);
-    }
-  }
-  const real = fs.realpathSync(path.join(root, REPORT_DIRECTORY));
-  if (path.relative(fs.realpathSync(root), real) !== path.join(".project", "reports")) throw new ReportError("report directory resolves outside the project");
-  return real;
-}
-
-/**
- * Writes `name` in the report directory. An existing file is replaced only when its bytes match this tool's
- * `.written-sha256` record or (for the explainer draft) Archify's delivery receipt; anything else is refused.
- */
-export function writeOwned(directory: string, name: string, text: string, deps: RuntimeDeps, receipt?: string): void {
-  const { fs, path } = deps;
-  const destination = path.join(directory, name);
-  const notOwned = `report-not-owned: ${REPORT_DIRECTORY}/${name} was not written by token-tool; delete it if it is yours to discard, then run the report again`;
-  let exists = false;
-  try {
-    if (fs.lstatSync(destination).isSymbolicLink()) throw new ReportError("symlink destination forbidden");
-    exists = true;
-  } catch (error) { if (error instanceof ReportError) throw error; }
-  let owned: { dev: number; ino: number; sha: string } | null = null;
-  if (exists) {
-    const target = readPinned(deps, destination, MAX_DRAFT_BYTES);
-    if (!target) throw new ReportError(notOwned);
-    const sha = deps.crypto.sha256Hex(target.bytes);
-    const recorded: unknown[] = [];
-    if (receipt) {
-      const r = readPinned(deps, path.join(directory, receipt), RECEIPT_BYTES);
-      if (r) { try { recorded.push((JSON.parse(new TextDecoder().decode(r.bytes)) as { specification?: { sha256?: unknown } })?.specification?.sha256); } catch { /* not a receipt */ } }
-    }
-    const marker = readPinned(deps, path.join(directory, `${name}${WRITTEN_SUFFIX}`), 128);
-    if (marker) recorded.push(new TextDecoder().decode(marker.bytes).trim());
-    if (!recorded.some((value) => typeof value === "string" && /^[0-9a-f]{64}$/.test(value) && value === sha)) throw new ReportError(notOwned);
-    owned = { dev: target.dev, ino: target.ino, sha };
-  }
-  const temporary = `${destination}.tmp-${deps.proc.pid}-${randomSuffix(deps)}`;
-  try {
-    fs.writeFileSync(temporary, text, { mode: 0o644, flag: "wx" });
-    if (!owned) {
-      try { fs.linkSync(temporary, destination); } catch (error) {
-        if ((error as { code?: string }).code === "EEXIST") throw new ReportError(notOwned);
-        let appeared = true;
-        try { fs.lstatSync(destination); } catch (missing) { if ((missing as { code?: string }).code === "ENOENT") appeared = false; }
-        if (appeared) throw new ReportError(notOwned);
-        fs.renameSync(temporary, destination);
-      }
-    } else {
-      const again = readPinned(deps, destination, MAX_DRAFT_BYTES);
-      if (!again || again.dev !== owned.dev || again.ino !== owned.ino || deps.crypto.sha256Hex(again.bytes) !== owned.sha) throw new ReportError(notOwned);
-      fs.renameSync(temporary, destination);
-    }
-  } finally { fs.rmSync(temporary, { force: true }); }
-  const marker = path.join(directory, `${name}${WRITTEN_SUFFIX}`);
-  try {
-    const existing = fs.lstatSync(marker);
-    if (existing.isSymbolicLink() || !existing.isFile() || existing.size > 128 || !/^[0-9a-f]{64}\n?$/.test(String(fs.readFileSync(marker)))) return;
-  } catch (error) { if ((error as { code?: string }).code !== "ENOENT") return; }
-  const markerTemporary = `${marker}.tmp-${deps.proc.pid}-${randomSuffix(deps)}`;
-  try { fs.writeFileSync(markerTemporary, `${deps.crypto.sha256Hex(text)}\n`, { mode: 0o644, flag: "wx" }); fs.renameSync(markerTemporary, marker); } finally { fs.rmSync(markerTemporary, { force: true }); }
-}
-
-export function archifyInstalled(root: string, deps: RuntimeDeps): boolean {
-  try { const stat = deps.fs.lstatSync(deps.path.join(root, ARCHIFY_BIN)); return stat.isFile() && !stat.isSymbolicLink(); } catch { return false; }
-}
+const notOwned = (name: string): string => `report-not-owned: ${REPORT_DIRECTORY}/${name} was not written by token-tool; delete it if it is yours to discard, then run the report again`;
 
 export interface ReportIo { run?: (vendor: Vendor, root: string, deps: RuntimeDeps, options: RunOptions) => Promise<string>; now?: () => string; runOptions?: RunOptions }
 export interface ReportOutcome { report: TokenReport; written: string[]; archify: boolean }
@@ -413,11 +310,11 @@ export async function generateReport(root: string, deps: RuntimeDeps, io: Report
   written.push(DATA_FILE);
   const directory = reportDirectory(root, deps);
   const { draft, chart } = buildExplainer(report);
-  if (chart.length) { writeOwned(directory, CHART_DATA, `${JSON.stringify(chart, null, 2)}\n`, deps); written.push(`${REPORT_DIRECTORY}/${CHART_DATA}`); }
-  writeOwned(directory, EXPLAINER_DRAFT, `${JSON.stringify(draft, null, 2)}\n`, deps, DELIVERY_RECEIPT);
+  if (chart.length) { writeOwned(directory, CHART_DATA, `${JSON.stringify(chart, null, 2)}\n`, deps, { notOwned }); written.push(`${REPORT_DIRECTORY}/${CHART_DATA}`); }
+  writeOwned(directory, EXPLAINER_DRAFT, `${JSON.stringify(draft, null, 2)}\n`, deps, { receipt: DELIVERY_RECEIPT, notOwned });
   written.push(`${REPORT_DIRECTORY}/${EXPLAINER_DRAFT}`);
   const archify = archifyInstalled(root, deps);
-  if (!archify) { writeOwned(directory, MARKDOWN_PREVIEW, buildMarkdown(report), deps); written.push(`${REPORT_DIRECTORY}/${MARKDOWN_PREVIEW}`); }
+  if (!archify) { writeOwned(directory, MARKDOWN_PREVIEW, buildMarkdown(report), deps, { notOwned }); written.push(`${REPORT_DIRECTORY}/${MARKDOWN_PREVIEW}`); }
   return { report, written, archify };
 }
 
@@ -434,15 +331,14 @@ export async function reportCommand(rest: readonly string[], deps: RuntimeDeps, 
     }
     for (const file of outcome.written) deps.io.stdout.write(`token-tool: wrote ${file}\n`);
     if (outcome.archify) {
-      deps.io.stdout.write(`token-tool: next, validate then deliver with Archify (update check off):\n`
-        + `  ARCHIFY_UPDATE_CHECK_DISABLED=1 node ${ARCHIFY_BIN} validate explainer ${REPORT_DIRECTORY}/${EXPLAINER_DRAFT} --json\n`
-        + `  ARCHIFY_UPDATE_CHECK_DISABLED=1 node ${ARCHIFY_BIN} deliver explainer ${REPORT_DIRECTORY}/${EXPLAINER_DRAFT} ${REPORT_DIRECTORY}/${PAGE} --json\n`);
+      const commands = archifyCommands(EXPLAINER_DRAFT, PAGE);
+      deps.io.stdout.write(`token-tool: next, validate then deliver with Archify (update check off):\n  ${commands.validate}\n  ${commands.deliver}\n`);
     } else {
       deps.io.stdout.write(`token-tool: Archify is not installed; ${REPORT_DIRECTORY}/${MARKDOWN_PREVIEW} is the preview (install it with /add-skill to render ${PAGE})\n`);
     }
     return 0;
   } catch (error) {
-    deps.io.stderr.write(`${error instanceof TokenToolError || error instanceof ReportError ? error.message : "token-tool: report failed"}\n`);
+    deps.io.stderr.write(`${error instanceof TokenToolError || error instanceof ArchifyDraftError ? error.message : "token-tool: report failed"}\n`);
     return 1;
   }
 }
