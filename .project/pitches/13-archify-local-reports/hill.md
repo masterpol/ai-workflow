@@ -10,7 +10,7 @@
 | S1 | done | 2026-12-09 | 0aaa760; archify-draft 23/23, invariants 8/8 (clean clone), project-state 63/63, token-tool+facts-gather 87 pass 0 fail |
 | S2 | done | 2026-12-10 | 5ecc07e; token-tool 47/47 (Archify present), live report + validate 0/0 + deliver ok, marker back to one hash |
 | S3 | done | 2026-12-10 | 86a7c50; facts-gather+pages+ci+deploy, archify-draft, token-tool: 144/144; live --pages exit 0, 4 drafts validate 0/0 |
-| S4 | uphill 0% | 2026-12-09 | |
+| S4 | done | 2026-12-10 | 39397fb; workflow-metrics-report+cli 25/25 (incl. real Archify validate of full and empty drafts), with archify-draft+token-tool 95/95; live report exit 0, validate 0/0, deliver ok |
 | S5 | uphill 0% | 2026-12-09 | |
 
 ## Hill positions reference

@@ -110,3 +110,9 @@ script), `ai-framework/rules/machine-data-format.md` (no new machine data file; 
 - S3 (2026-12-10): two facts-gather race tests injected at `writeFileSync` of the temp file; the shared module creates it with
   `openSync("wx")`, so their hooks moved to `openSync` (assertions unchanged; each still fails when its guard is removed).
   S2 and S3 subagent commits carried pre-commit `graphify-out` churn; only the source changes were taken.
+- S4 (2026-12-10): `--format html` is replaced by `--format explainer` (prints the draft); `--format html` now fails with
+  "invalid command arguments". The Archify next step goes to stderr so stdout stays the chosen format. Labels are already capped
+  at 80 characters by the store's allow-list (longer ones fold into "Other"), so the 100-character visible cut only guards headers.
+  `inert` maps `_` to `-` (inherited from the token report), so a label like `do_it` reads `do-it` on the page; the Markdown keeps
+  the original. Added `inertProse` to the shared module for long fixed prose (notes, reasons), which `inert` would cut at 200.
+- S4: the old `.project/metrics/workflow-usage.html` is left in place (no longer written); the doc says so.
