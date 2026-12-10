@@ -6,10 +6,20 @@ export interface EntryMigration {
   reason?: string;
 }
 interface Change extends EntryMigration { before: string; after: string; mode: number }
-const FILES = ["AGENTS.md", "CLAUDE.md", ".claude/settings.json", ".codex/hooks.json"];
+const FILES = ["AGENTS.md", "CLAUDE.md", ".claude/settings.json", ".codex/hooks.json", ".opencode/opencode.json"];
 const MAX_BYTES = 1024 * 1024;
 const SCRIPT_NAMES = "add-skill|browser-runtime|bundle-sync|changelog|docs-links|entry-import|graphify|orca-policy|orca-preflight|pitch-archive|pitch-compress|review-bench|setup-validator|skill-compress-guard|skill-defaults|skill-registry|skill-source|skill-sync|skill-vendors|workflow-doctor";
-const REFERENCES = new RegExp(`ai-framework/scripts/(?:${SCRIPT_NAMES})\\.js\\b|ai-framework/hooks/scripts/(?:metrics-lock|pre-ship-verify|stuck-uphill-detector|token-consumption|token-report)\\.js\\b|\\.claude/hooks/post-edit-check\\.js\\b|\\.opencode/plugins/token-consumption\\.js\\b`, "g");
+const REFERENCES = new RegExp(`ai-framework/scripts/(?:${SCRIPT_NAMES})\\.js\\b|ai-framework/hooks/scripts/(?:metrics-lock|pre-ship-verify|stuck-uphill-detector)\\.js\\b|\\.claude/hooks/post-edit-check\\.js\\b`, "g");
+// The token collector was retired (pitch 12 Track B): its hook commands are removed, never rewritten to a missing file.
+const RETIRED_HOOK = /ai-framework\/hooks\/scripts\/(?:token-consumption|token-report)\.(?:m?js|mts)\b/;
+// The bundle's own Codex hooks name the project root with this one fixed substitution; nothing else counts as plain.
+const PROJECT_ROOT = /\$\(git rev-parse --show-toplevel\)/g;
+const RETIRED_OPERAND = /^(?:\$CLAUDE_PROJECT_DIR\/|\$\{CLAUDE_PROJECT_DIR\}\/|@ROOT@\/|\.\/)?ai-framework\/hooks\/scripts\/(?:token-consumption|token-report)\.(?:m?js|mts)$/;
+const RETIRED_PLUGIN = /^\.\/plugins\/token-consumption\.(?:ts|js)$/;
+// Any shell control, redirection or substitution makes a command compound: it is never pruned automatically.
+const SHELL_CONTROL = /[;|&<>`\r\n]|\$\(/;
+const CAPTURE_PLUGIN = "./plugins/workflow-capture.ts";
+const DIRECT = /^(?:[A-Z_][A-Z0-9_]*=\S*\s+)*(node|bun)(?:\s+--[\w=-]+)*\s+("[^"\r\n]+"|'[^'\r\n]+'|[^\s"']+)(?=\s|$)/;
 
 /** Cooperating project directories are required, as for the bundle's other managed writes. */
 function regular(root: string, relative: string, deps: RuntimeDeps): string {
@@ -70,6 +80,56 @@ function migrateHooks(value: unknown, sourceRoot: string, deps: RuntimeDeps): { 
   };
   visit(value);
   return { changed, manual };
+}
+
+/**
+ * Drops every hook whose command runs the retired token collector directly (node or bun, no compound shell), then any group
+ * or event left empty. A wrapped or compound command that mentions it is left alone and reported for a manual merge.
+ */
+function pruneRetiredHooks(hooks: unknown): { changed: boolean; manual: boolean } {
+  let changed = false, manual = false;
+  if (!isRecord(hooks)) return { changed, manual };
+  for (const [event, groups] of Object.entries(hooks)) {
+    if (!Array.isArray(groups)) continue;
+    const kept = groups.filter((group) => {
+      if (!isRecord(group) || !Array.isArray(group.hooks)) return true;
+      const before = group.hooks.length;
+      group.hooks = group.hooks.filter((hook) => {
+        const command = isRecord(hook) && typeof hook.command === "string" ? hook.command : "";
+        if (!RETIRED_HOOK.test(command)) return true;
+        const plain = command.replace(PROJECT_ROOT, "@ROOT@");
+        const direct = DIRECT.exec(plain);
+        const operand = direct ? direct[2].replace(/^(["'])(.*)\1$/, "$2") : "";
+        // Only the bundle's own relative script path is pruned; an absolute or renamed path is the owner's to merge.
+        if (!direct || SHELL_CONTROL.test(plain) || operand.startsWith("/") || !RETIRED_OPERAND.test(operand)) { manual = true; return true; }
+        changed = true;
+        return false;
+      });
+      return group.hooks.length > 0 || before === 0;
+    });
+    if (kept.length === groups.length) continue;
+    changed = true;
+    if (kept.length) hooks[event] = kept; else delete hooks[event];
+  }
+  return { changed, manual };
+}
+
+/**
+ * Points OpenCode's plugin list from the retired collector plugin at the capture plugin, once. Returns "manual" when the
+ * retired plugin is named in any other form (a tuple, an object, another path spelling), which is left for the owner.
+ */
+function migratePlugins(config: Record<string, unknown>, sourceRoot: string, deps: RuntimeDeps): boolean | "manual" {
+  if (!Array.isArray(config.plugin)) return false;
+  if (config.plugin.some((entry) => !(typeof entry === "string" && RETIRED_PLUGIN.test(entry)) && JSON.stringify(entry).includes("token-consumption"))) return "manual";
+  if (!config.plugin.some((entry) => typeof entry === "string" && RETIRED_PLUGIN.test(entry))) return false;
+  regular(sourceRoot, ".opencode/plugins/workflow-capture.ts", deps);
+  const next: unknown[] = [];
+  for (const entry of config.plugin) {
+    const replaced = typeof entry === "string" && RETIRED_PLUGIN.test(entry) ? CAPTURE_PLUGIN : entry;
+    if (!next.includes(replaced)) next.push(replaced);
+  }
+  config.plugin = next;
+  return true;
 }
 
 const WORKFLOW_HOOK = /ai-framework\/hooks\/scripts\/([\w-]+)\.mts\b/g;
@@ -146,10 +206,19 @@ export function migrateInstanceEntries(root: string, sourceRoot: string, apply: 
       if (relative.endsWith(".json")) {
         const parsed: unknown = JSON.parse(before);
         if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("invalid hook configuration");
-        const migration = migrateHooks((parsed as Record<string, unknown>).hooks, source, deps);
-        if (migration.manual) result.push({ path: relative, status: "manual", reason: "custom hook command or missing replacement; merge that hook manually" });
-        const added = addMissingHooks(parsed as Record<string, unknown>, sourceHooks(source, relative, deps));
-        if (!migration.changed && !added) continue;
+        const config = parsed as Record<string, unknown>;
+        if (relative === ".opencode/opencode.json") {
+          const plugins = migratePlugins(config, source, deps);
+          if (plugins === "manual") { result.push({ path: relative, status: "manual", reason: "the retired token-consumption plugin is listed in a form sync does not rewrite; replace it with ./plugins/workflow-capture.ts manually" }); continue; }
+          if (!plugins) continue;
+        } else {
+          const retired = pruneRetiredHooks(config.hooks);
+          if (retired.manual) result.push({ path: relative, status: "manual", reason: "a wrapped or compound hook still runs the retired token collector; remove it manually" });
+          const migration = migrateHooks(config.hooks, source, deps);
+          if (migration.manual) result.push({ path: relative, status: "manual", reason: "custom hook command or missing replacement; merge that hook manually" });
+          const added = addMissingHooks(config, sourceHooks(source, relative, deps));
+          if (!retired.changed && !migration.changed && !added) continue;
+        }
         after = `${JSON.stringify(parsed, null, 2)}\n`;
       } else after = replace(before, source, deps);
       if (after !== before) changes.push({ path: relative, status: "ready", before, after, mode: deps.fs.statSync(file).mode & 0o777 });

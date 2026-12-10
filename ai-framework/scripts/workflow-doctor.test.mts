@@ -1353,18 +1353,6 @@ test("runtime boundary counts computed imports as advisories without failure", a
 });
 
 function codexHooks(userPromptCommand?: string, userTimeout?: number): string {
-  const subagentStop = [
-    {
-      matcher: "*",
-      hooks: [
-        {
-          type: "command",
-          command: `node --experimental-strip-types --disable-warning=ExperimentalWarning "$(git rev-parse --show-toplevel)/ai-framework/hooks/scripts/token-consumption.mts" --vendor codex --event subagent-complete --root "$(git rev-parse --show-toplevel)"`,
-          timeout: 5
-        }
-      ]
-    }
-  ];
   const userPrompt = userPromptCommand === undefined
     ? []
     : [
@@ -1380,8 +1368,8 @@ function codexHooks(userPromptCommand?: string, userTimeout?: number): string {
         }
       ];
   return JSON.stringify({
-    description: "Records bounded token-consumption snapshots after Codex subagents and gates Codex workflow phases on Orca readiness.",
-    hooks: { SubagentStop: subagentStop, UserPromptSubmit: userPrompt }
+    description: "Gates Codex workflow phases on Orca coordinator readiness.",
+    hooks: { UserPromptSubmit: userPrompt }
   }, null, 2);
 }
 
@@ -1393,8 +1381,26 @@ test("doctor passes a valid Codex UserPromptSubmit startup registration", async 
   await main(["--json"], capture.deps);
   const results = checks(capture.output);
   assert.ok(results.some((item) => item.name === "Codex startup wiring" && item.status === "pass" && item.detail.includes("Node runner")));
-  assert.ok(results.some((item) => item.name === ".codex/hooks.json" && item.status === "pass" && item.detail.includes("post-agent consumption collector")));
+  assert.ok(results.some((item) => item.name === ".codex/hooks.json" && item.status === "pass" && item.detail.includes("no retired token collector wiring")));
   assert.ok(results.some((item) => item.name === "ai-framework/hooks/scripts/orca-start-codex-hook.mts" && item.status === "pass"));
+});
+
+test("doctor fails hook files that still wire the retired token collector, naming the fix", async (t) => {
+  const root = fixture(t);
+  write(root, ".codex/hooks.json", JSON.stringify({ hooks: { SubagentStop: [{ matcher: "*", hooks: [{ type: "command", command: `node --experimental-strip-types --disable-warning=ExperimentalWarning "$(git rev-parse --show-toplevel)/ai-framework/hooks/scripts/token-consumption.mts" --vendor codex --event subagent-complete --root "$(git rev-parse --show-toplevel)"`, timeout: 5 }] }] } }, null, 2));
+  const capture = injected(root);
+  await main(["--json"], capture.deps);
+  const failed = checks(capture.output).find((item) => item.name === ".codex/hooks.json" && item.status === "fail" && item.detail.includes("retired token collector"));
+  assert.ok(failed, "a leftover collector hook fails");
+  assert.match(failed!.detail, /bundle-sync --apply/);
+});
+
+test("doctor also fails a hook that still runs the retired token-report or transcript-usage script", async (t) => {
+  const root = fixture(t);
+  write(root, ".claude/settings.json", JSON.stringify({ hooks: { Stop: [{ hooks: [{ type: "command", command: "node ai-framework/hooks/scripts/token-report.mts" }] }] } }));
+  const capture = injected(root);
+  await main(["--json"], capture.deps);
+  assert.ok(checks(capture.output).some((item) => item.name === ".claude/settings.json" && item.status === "fail" && item.detail.includes("retired token collector")));
 });
 
 test("doctor fails a missing Codex startup registration", async (t) => {
@@ -1408,7 +1414,7 @@ test("doctor fails a missing Codex startup registration", async (t) => {
 test("doctor fails a Codex startup hook registered under the wrong event", async (t) => {
   const root = fixture(t);
   const payload = {
-    description: "Records bounded token-consumption snapshots after Codex subagents and gates Codex workflow phases on Orca readiness.",
+    description: "Gates Codex workflow phases on Orca coordinator readiness.",
     hooks: {
       SubagentStop: [
         {
@@ -1428,7 +1434,7 @@ test("doctor fails a Codex startup hook registered under the wrong event", async
           hooks: [
             {
               type: "command",
-              command: `node --experimental-strip-types --disable-warning=ExperimentalWarning "$(git rev-parse --show-toplevel)/ai-framework/hooks/scripts/token-consumption.mts" --vendor codex --event subagent-complete --root "$(git rev-parse --show-toplevel)"`,
+              command: `node "$(git rev-parse --show-toplevel)/ai-framework/hooks/scripts/session-ledger.mts"`,
               timeout: 5
             }
           ]

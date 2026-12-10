@@ -415,24 +415,6 @@ test("doctor and setup-validator report the live caveman state truthfully across
   assert.equal(targetCheck.status, "warn", "in a target project this is a warning, not a failure");
 });
 
-test("the token report shows the caveman mode column, and labels it Unavailable rather than inventing one", async () => {
-  const { recordEvent } = require("../hooks/scripts/token-consumption.mts") as { recordEvent(event: unknown, root: string): Promise<void> };
-  const withMode = fs.mkdtempSync(path.join(os.tmpdir(), "token-mode-"));
-  const without = fs.mkdtempSync(path.join(os.tmpdir(), "token-nomode-"));
-  try {
-    fs.mkdirSync(path.join(withMode, ".project/skills"), { recursive: true });
-    fs.writeFileSync(path.join(withMode, ".project/skills/modes.json"), JSON.stringify({ schemaVersion: 1, caveman: { default: "ultra" } }));
-    fs.mkdirSync(path.join(without, ".project"), { recursive: true });
-    const event = { vendor: "opencode", event: "message.completed", raw: { session_id: "s", message_id: "m", tokens: { input: 1, output: 1 } } };
-    await recordEvent(event, withMode); await recordEvent(event, without);
-    const read = (root: string, file: string) => fs.readFileSync(path.join(root, ".project/metrics", file), "utf8");
-    assert.match(read(withMode, "token-consumption.md"), /\| Availability \| Caveman mode \|/);
-    assert.match(read(withMode, "token-consumption.md"), /\| ultra \|\n/);
-    assert.match(read(withMode, "token-consumption.html"), /<th>Caveman mode<\/th>[\s\S]*<td>ultra<\/td>/);
-    assert.match(read(without, "token-consumption.md"), /\| Unavailable \|\n/, "no configured mode is reported as Unavailable, never guessed");
-  } finally { fs.rmSync(withMode, { recursive: true, force: true }); fs.rmSync(without, { recursive: true, force: true }); }
-});
-
 test("report() exposes installed phases and the gap against the catalog's recommendation", (t: TestContext) => {
   const root = fixture(t);
   for (const dir of [".claude", ".opencode", ".codex", ".cursor", ".project"]) fs.mkdirSync(path.join(root, dir), { recursive: true });

@@ -1,11 +1,54 @@
+import { phaseOfCommand } from "../../scripts/phase-commands.mts";
 import { runDirect } from "../../scripts/runtime/cli.mts";
 import { createNodeDeps } from "../../scripts/runtime/node.mts";
 import { recordWorkflowEvent } from "../../scripts/workflow-metrics-state.mts";
 import { recordSessionActivity } from "./session-ledger.mts";
-import { resolvePhaseContext } from "./token-consumption.mts";
 
 import type { RuntimeDeps } from "../../scripts/runtime/types.mts";
-import type { PhaseContext } from "./token-consumption.mts";
+
+export interface PhaseContext { pitch: string; phase: string; scope: string }
+
+const MAX_NAME_LENGTH = 80;
+const MAX_ARGS_LENGTH = 1000;
+const MAX_ARG_TOKENS = 12;
+const PITCH_SLUG = /^[a-z0-9][a-z0-9-]{0,79}$/;
+const SCOPE_TOKEN = /^S\d{1,3}$/;
+const UNATTRIBUTED = "(unattributed)";
+const NO_SCOPE = "(none)";
+
+function staysUnderRoot(root: string, target: string, deps: RuntimeDeps): boolean {
+  const { fs, path } = deps;
+  try {
+    const relative = path.relative(fs.realpathSync(root), fs.realpathSync(target));
+    return relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
+  } catch {
+    return false;
+  }
+}
+
+function isRealPitchDirectory(root: string, slug: string, deps: RuntimeDeps): boolean {
+  const target = deps.path.join(root, ".project", "pitches", slug);
+  try {
+    const stat = deps.fs.lstatSync(target);
+    return !stat.isSymbolicLink() && stat.isDirectory() && staysUnderRoot(root, target, deps);
+  } catch { return false; }
+}
+
+/**
+ * Pure of side effects: maps a command or skill name and its argument text to the pitch, phase and scope it starts.
+ * Returns null unless the name is one of the workflow command names. Only validated tokens are returned; the rest of the
+ * argument text is dropped. The pitch is the first argument when it names a real pitch directory, else (unattributed).
+ */
+export function resolvePhaseContext(name: unknown, args: unknown, root: string, deps: RuntimeDeps = createNodeDeps()): PhaseContext | null {
+  if (typeof name !== "string" || name.length > MAX_NAME_LENGTH) return null;
+  const phase = phaseOfCommand(name.replace(/^[/$]/, "").toLowerCase());
+  if (!phase) return null;
+  const tokens = typeof args === "string" ? args.slice(0, MAX_ARGS_LENGTH).split(/\s+/).filter(Boolean).slice(0, MAX_ARG_TOKENS) : [];
+  const first = tokens[0];
+  const pitch = first !== undefined && PITCH_SLUG.test(first) && isRealPitchDirectory(root, first, deps) ? first : UNATTRIBUTED;
+  const scope = tokens.find((token) => SCOPE_TOKEN.test(token)) ?? NO_SCOPE;
+  return { pitch, phase, scope };
+}
 
 type Vendor = "claude" | "opencode";
 type Outcome = "completed" | "failed" | "cancelled";

@@ -160,7 +160,11 @@ test("old install upgrades with its own bundle-sync (apply + prune) and every co
     const second = sync(project, ["--apply", "--prune"], true);
     assert.equal(second.skillSync, "clean", JSON.stringify(second));
     assert.equal(existsSync(join(project, ".opencode/plugins/token-consumption.js")), false);
-    assert.equal(existsSync(join(project, ".opencode/plugins/token-consumption.ts")), true);
+    assert.equal(existsSync(join(project, ".opencode/plugins/token-consumption.ts")), false, "the retired collector plugin is not shipped");
+    assert.equal(existsSync(join(project, ".opencode/plugins/workflow-capture.ts")), true);
+    for (const file of [".claude/settings.json", ".codex/hooks.json", ".opencode/opencode.json"]) {
+      if (existsSync(join(project, file))) assert.doesNotMatch(readFileSync(join(project, file), "utf8"), /token-consumption\.(?:mts|ts|js)/, `${file} no longer wires the retired collector`);
+    }
     assert.equal(second.conflict, 0, JSON.stringify(second));
     const codexHooks = JSON.parse(readFileSync(join(project, ".codex/hooks.json"), "utf8"));
     assert.ok(Array.isArray(codexHooks.hooks.UserPromptSubmit), "the sync registers the Codex startup hook an old install lacks");

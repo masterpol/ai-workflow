@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "slug": "12-ccusage-token-tracking",
+  "sourceRoot": ".project/pitches/12-ccusage-token-tracking",
+  "archivedAt": "2026-12-10T15:06:25.404Z",
+  "files": {
+    "SHIPPED-A.md": {
+      "hash": "e2e8d50dd4cf3f97e619498b0e93f5572b66ba1a28937dfe12239667d48cca6f",
+      "mode": 420
+    },
+    "SHIPPED.md": {
+      "hash": "208b3b0f5cf0e90ee196abd5a183559daf931b5eb56c2f56284ab29803c0b93d",
+      "mode": 420
+    },
+    "audit-B.md": {
+      "hash": "8896623e8aa602483793381447b1b91e161a9002e48fd55bb7c09aaa3394787d",
+      "mode": 420
+    },
+    "audit.md": {
+      "hash": "edc575b8c025ee2ce28205bc0bbc614bc5b7af5f1422e34873ff02d453bb94ff",
+      "mode": 420
+    },
+    "hill.md": {
+      "hash": "a486e1426ad99b167d95cb2898d38278baf45e2771bf103412a2e7ca59de8cad",
+      "mode": 420
+    },
+    "log.md": {
+      "hash": "ca03dcbd04452f27a04e690320a2f1e59c5ab2e78c15d3e87bdfd4f588cfcc05",
+      "mode": 420
+    },
+    "pitch.md": {
+      "hash": "ec3bbdd04954ebaad4644fcf8691ea24b5a6d32532da6770e8f35a9e64528352",
+      "mode": 420
+    },
+    "plan.md": {
+      "hash": "896a7fae9bb2e2376ad3fe48382a3380bee85a3233e2fc634e3ac6330619bde2",
+      "mode": 420
+    }
+  }
+}

@@ -57,7 +57,7 @@ The first pass may report that skill reconciliation is unavailable after the old
 removed; the second pass uses the new tool and reconciles those adapters.
 
 Commands and hooks must now target `.mts` entries; the OpenCode plugin is
-`.opencode/plugins/token-consumption.ts`. During `--apply`, the new sync updates recognized
+`.opencode/plugins/workflow-capture.ts`. During `--apply`, the new sync updates recognized
 workflow script references in regular `AGENTS.md`/`CLAUDE.md` files and recognized hook commands
 in `.claude/settings.json` and `.codex/hooks.json`. It preserves unrelated instructions and
 settings, adds the shipped Node flags to those commands, and reports unsupported or customized

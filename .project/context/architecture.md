@@ -11,7 +11,7 @@ The bundle is a set of Markdown playbooks and role prompts, JSON configuration, 
 - `.agents/`, `.opencode/`, `.cursor/` and `.codex/` hold the per-vendor adapters, plugins, commands and hook wiring.
 - `ai-framework/workflow/` documents the phases and gate matrix.
 - `ai-framework/rules/` holds the stack-agnostic rules.
-- `ai-framework/hooks/` holds the hook wiring template and hook scripts, including the token-consumption collector and report renderer.
+- `ai-framework/hooks/` holds the hook wiring template and hook scripts, including the workflow-capture hook.
 - `ai-framework/scripts/` holds the direct Node/Bun tools (setup validator, workflow doctor, graph builder, skill installer, bundle-sync, state report, and others), each with tests.
 - `ai-framework/integrations/` documents harness routing, model profiles and skill handling.
 - `ai-framework/docs/` holds the human-facing topic docs; `README.md` is a short index linking to them (`ai-framework/scripts/docs-links.mts` checks the links).

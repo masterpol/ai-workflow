@@ -35,11 +35,13 @@ const text = (v: Cellish): string => (v === null || v === undefined ? "unavailab
 const TIME = ["activeMs", "waitMs", "turnsStarted", "turnsFinished", "gapsMeasured", "gapsUnmeasured", "gapsOverCap"] as const;
 const TIME_HEAD = ["Active ms", "Wait ms (lower bound)", "Turns started", "Turns finished", "Gaps measured", "Gaps unmeasured", "Gaps over cap"];
 
+const TOKEN_HEAD = ["Totals", "Vendor", "Sessions", "Tokens", "Unreported sessions", "USD", "Unpriced", "Window", "Status"];
 function tokenRows(scope: string, cells: TokenCell[] | null): string[][] {
-  if (cells === null) return [[scope, "unavailable", "unavailable", "unavailable", "unavailable", "unavailable", "unavailable", "no vendor token rows"]];
-  return cells.map(c => [scope, c.vendor, c.completionUnit, text(c.completions), text(c.reportedUsage), text(c.unavailable), text(c.tokens), c.status].map(text));
+  if (cells === null) return [[scope, "unavailable", "unavailable", "unavailable", "unavailable", "unavailable", "unavailable", "unavailable", "no vendor token rows"]];
+  return cells.map(c => [scope, c.vendor, c.sessions, c.tokens, c.unreportedTokens, c.usd, c.unpriced, c.window, c.status].map(text));
 }
-const tokenSummary = (cells: TokenCell[] | null): string => (cells === null ? "unavailable" : cells.map(c => `${c.vendor}: ${text(c.tokens)} tokens (${text(c.reportedUsage)} of ${text(c.completions)} reported, ${c.status})`).join("; "));
+const tokenSummary = (node: FlowNode): string => (node.tokensNote !== null ? node.tokensNote : node.tokens === null ? "unavailable"
+  : node.tokens.map(c => `${c.vendor}: ${text(c.tokens)} tokens (${text(c.sessions)} sessions, ${c.status})`).join("; "));
 const timeCells = (row: FlowNode["time"]): string[] => TIME.map(k => text(row ? row[k] : null));
 
 function flatten(nodes: FlowNode[], path: FlowNode[], into: FlowNode[][]): void {
@@ -54,20 +56,18 @@ function tables(report: FlowReport): Table[] {
   const pitches = report.pitches;
   return [
     { title: "Sources", header: ["Source", "Status", "Since", "Updated", "Reason", "Details"],
-      rows: (["tokens", "usage", "history"] as const).map(name => { const s = report.sources[name]; return [name, s.status, s.since, s.updatedAt, s.reason ?? "none", Object.entries(s.details).map(([k, v]) => `${k}=${text(v)}`).join(", ") || "none"].map(text); }) },
+      rows: (["tokens", "usage"] as const).map(name => { const s = report.sources[name]; return [name, s.status, s.since, s.updatedAt, s.reason ?? "none", Object.entries(s.details).map(([k, v]) => `${k}=${text(v)}`).join(", ") || "none"].map(text); }) },
     { title: "Observation windows and timing", header: ["Item", "Value"], note: timingNote,
-      rows: [["Token window start", w.tokensSince], ["Usage window start", w.usageSince], ["History snapshot generated", w.historyGeneratedAt], ["Windows aligned", w.aligned], ["Timing provisional", t.provisional],
+      rows: [["Token window start", w.tokensSince], ["Usage window start", w.usageSince], ["Windows aligned", w.aligned], ["Timing provisional", t.provisional],
         ["Pending activities", t.pendingActivities], ["Buffered intervals", t.bufferedIntervals], ["Settled through", t.settledThrough], ["Omitted leaf rows", report.omitted.leafRows], ["Omitted pitches", report.omitted.pitches]].map(r => r.map(text)) },
-    { title: "Token coverage", header: ["Totals", "Vendor", "Completion unit", "Completions", "Reported usage", "Unavailable usage", "Tokens", "Status"],
+    { title: "Token coverage", header: TOKEN_HEAD,
       rows: [...tokenRows("All validated rows", report.totals.tokens), ...tokenRows(`Displayed rows (${report.totals.displayed.leafRows})`, report.totals.displayed.tokens)] },
     { title: "Time totals (stored, not summed from children)", header: TIME_HEAD, note: timingNote, rows: [timeCells(report.totals.time)] },
     { title: "Pitch, phase and scope rows", header: ["Level", "Path", "Identity", "Sources", ...TIME_HEAD, "Tokens", "Omitted children"],
       note: ["Nested time is a stored rollup of overlapping work and is never the sum of its children.", timingNote].filter(Boolean).join(" "),
-      rows: paths.map(p => { const n = p[p.length - 1]; return [n.level, p.map(x => x.label).join(" / "), n.identity, n.sources.join(", "), ...timeCells(n.time), tokenSummary(n.tokens), n.omittedChildren].map(text); }) },
+      rows: paths.map(p => { const n = p[p.length - 1]; return [n.level, p.map(x => x.label).join(" / "), n.identity, n.sources.join(", "), ...timeCells(n.time), tokenSummary(n), n.omittedChildren].map(text); }) },
     { title: "Pitch transitions and trace", header: ["Pitch", "Repeat", "Forward", "Back", "Other", "Trace (bounded)"],
       rows: pitches.filter(p => p.transitions !== undefined).map(p => [p.label, ...(["repeat", "forward", "back", "other"] as const).map(k => text(p.transitions?.[k])), (p.trace ?? []).map(e => `${e.at} ${e.class} ${e.phase}/${e.scope}`).join("; ") || "none"].map(text)) },
-    { title: "History availability", header: ["Pitch", "Availability", "Reason", "Phase", "Shipped", "Audit", "Audit cycles", "Must-fix", "Revisions"],
-      rows: pitches.map(p => { const h = p.history; return h ? [p.label, h.availability, h.reason ?? "none", h.phase, h.shipped, h.audit.availability, h.audit.cycles, h.audit.mustFix, `${h.revisions.availability}: ${text(h.revisions.value)}`].map(text) : [p.label, "unavailable", "source-specific label is not joined to history", "", "", "", "", "", ""].map(text); }) },
     { title: "Unavailable metrics", header: ["Metric", "Reason"], rows: report.unavailableMetrics.map(m => [m.metric, m.reason].map(text)) },
   ];
 }

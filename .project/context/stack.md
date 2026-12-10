@@ -4,7 +4,7 @@
 
 - TypeScript ES modules (`.mts`) run directly on Node.js or Bun without compilation. The core scripts have no package dependencies. OpenCode has its own plugin dependency manifest.
 - Run `node ai-framework/scripts/<name>.mts` on Node 22.18 or later. Node 22.12–22.17 requires `--experimental-strip-types --disable-warning=ExperimentalWarning` before the entry path; the shipped hooks include these flags. `AI_WORKFLOW_RUNNER` (process environment or project-root `ai_workflow_env.json`, environment wins) selects Node by default or Bun with `bun`; a Node launch configured for Bun starts that runner. `.env` is never read. See `ai-framework/scripts/runtime/README.md`.
-- OpenCode discovers the direct `.opencode/plugins/token-consumption.ts` ES module; its package declares `type: module`.
+- OpenCode discovers the direct `.opencode/plugins/workflow-capture.ts` ES module; its package declares `type: module`.
 - Python is only needed when an installed skill's own guard reports it.
 
 ## Commands

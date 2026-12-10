@@ -15,6 +15,15 @@
 
 **Audit cycle 1 (2026-12-09):** 0 must-fix after verification (3 canaries caught); 6 should-fix fixed with red-then-green tests, 5 deferred to `_followups.md`. Record: `audit.md` (record-check ok). Awaiting the audit gate.
 
+## Track B positions (initialized 2026-12-10)
+
+| Scope | Position | Last moved | Notes |
+|-------|----------|------------|-------|
+| B1 | done | 2026-12-10 | 0e49016; capture, plugin, orca-start, skill-defaults, doctor tests 349/350 (the 1 failure is the readme-pro worktree boundary, see log) |
+| B2 | done | 2026-12-10 | fff5f55; 4,152 lines removed; metrics suites 128/128, flow-report 22/22 |
+| B3 | done | 2026-12-10 | f6e410c; flow, migrate, bundle-sync, doctor, metrics suites 402/402; live flow-report exit 0 |
+| B4 | done | 2026-12-10 | 1688281; docs-links 29 files 0 broken; old metrics files moved to .project/metrics/_retired-2026-12-10/ |
+
 ## Hill positions reference
 
 - `uphill 0%` — not started

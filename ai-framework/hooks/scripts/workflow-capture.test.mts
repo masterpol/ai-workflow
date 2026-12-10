@@ -4,8 +4,7 @@ import { test } from "node:test";
 import { createTestDeps, tempFixture, spawnSync, urlPath } from "../../scripts/runtime/test-helpers.mts";
 import { applyEvent, blankState, normalizeEvent, validState, readWorkflowState, STATE_FILE } from "../../scripts/workflow-metrics-state.mts";
 import { LEDGER_FILE, readSessionLedger } from "./session-ledger.mts";
-import { resolvePhaseContext } from "./token-consumption.mts";
-import { CAPTURE_MESSAGES, captureWorkflowEvent, main, mapClaudeEvent, mapOpenCodeEvent } from "./workflow-capture.mts";
+import { CAPTURE_MESSAGES, captureWorkflowEvent, main, mapClaudeEvent, mapOpenCodeEvent, resolvePhaseContext } from "./workflow-capture.mts";
 
 import type { TestContext } from "node:test";
 import type { RuntimeDeps } from "../../scripts/runtime/types.mts";
@@ -437,7 +436,7 @@ test("wires exactly eight matching capture-only groups with identical commands, 
   for (const hooks of [live, template]) {
     const all = Object.entries(hooks).flatMap(([event, groups]) => groups.filter(captureGroup).map(() => event));
     assert.deepEqual(all.sort(), Object.keys(CAPTURE_REGISTRATIONS).sort());
-    assert.ok(hooks.Stop.some(group => group.hooks.some(hook => hook.command.includes("token-consumption.mts") && hook.command.includes("--event session-turn"))));
+    assert.equal(JSON.stringify(hooks).includes("token-consumption"), false, "the retired token collector is not wired");
   }
   assert.ok(live.PreToolUse[0].hooks[0].command.includes("orca-start-hook.mts"));
   assert.ok(live.UserPromptExpansion[0].hooks[0].command.includes("orca-start-hook.mts"));
@@ -511,4 +510,43 @@ test("a failing or symlinked ledger never blocks or prints and does not stop the
   await captureWorkflowEvent("claude", phase, h.root, broken);
   assert.equal(errors, ""); assert.equal(outputs, "");
   assert.equal(h.deps.fs.existsSync(ledger), false);
+});
+
+// Moved from the retired token collector's tests with the resolver (pitch 12 B1).
+async function withRoot<T>(action: (root: string) => Promise<T>): Promise<T> {
+  const fs = createTestDeps().fs, path = createTestDeps().path, os = createTestDeps().os;
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "phase-context-"));
+  fs.mkdirSync(path.join(root, ".project"));
+  try { return await action(root); } finally { fs.rmSync(root, { recursive: true, force: true }); }
+}
+const pitchDir = (root: string, slug: string): void => { const { fs, path } = createTestDeps(); fs.mkdirSync(path.join(root, ".project", "pitches", slug), { recursive: true }); };
+
+test("resolvePhaseContext: a slug, a closed phase and an S<n> scope; everything else is dropped", async () => {
+  await withRoot(async (root) => {
+    pitchDir(root, "token-attribution");
+    const deps = createTestDeps();
+    assert.deepEqual(resolvePhaseContext("build", "token-attribution S5 anything else", root, deps), { pitch: "token-attribution", phase: "build", scope: "S5" });
+    assert.deepEqual(resolvePhaseContext("/Build", "token-attribution", root, deps), { pitch: "token-attribution", phase: "build", scope: "(none)" });
+    assert.deepEqual(resolvePhaseContext("plan", undefined, root, deps), { pitch: "(unattributed)", phase: "plan", scope: "(none)" });
+    assert.equal(resolvePhaseContext("deploy", "token-attribution", root, deps), null, "not a phase");
+    assert.equal(resolvePhaseContext("build:other", "", root, deps), null);
+    assert.equal(resolvePhaseContext({}, "", root, deps), null);
+  });
+});
+
+test("pitch argument validation: missing or linked directories and odd names never become keys", async () => {
+  await withRoot(async (root) => {
+    pitchDir(root, "real-one");
+    pitchDir(root, "_parked");
+    const outside = createTestDeps().fs.mkdtempSync(createTestDeps().path.join(createTestDeps().os.tmpdir(), "pitch-outside-"));
+    try {
+      createTestDeps().fs.symlinkSync(outside, createTestDeps().path.join(root, ".project", "pitches", "linked"));
+      const deps = createTestDeps();
+      const pitchOf = (args: string): string => resolvePhaseContext("build", args, root, deps)!.pitch;
+      assert.equal(pitchOf("real-one"), "real-one");
+      for (const bad of ["missing", "linked", "_parked", "Real-One", "../real-one", "real-one/x", "__proto__", "a".repeat(81), "S5 real-one"]) assert.equal(pitchOf(bad), "(unattributed)", bad);
+      assert.equal(resolvePhaseContext("build", "real-one S1000 S12", root, deps)!.scope, "S12", "a scope needs one to three digits");
+      assert.equal(resolvePhaseContext("build", "real-one S5x s5 S", root, deps)!.scope, "(none)");
+    } finally { createTestDeps().fs.rmSync(outside, { recursive: true, force: true }); }
+  });
 });

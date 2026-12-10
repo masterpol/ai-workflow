@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 2,
+  "slug": "12-ccusage-token-tracking",
+  "sections": [
+    {
+      "source": "SHIPPED.md#scopes-track-b",
+      "class": "behavior",
+      "disposition": "extracted",
+      "destination": ".project/knowledge/decisions/ccusage-is-the-only-token-source-and-reports-by-pitch-and-vendor.md",
+      "helps": "What Track B removed and rewired: hooks, collector files, flow-report, sync migration, docs.",
+      "bodyHash": "sha256:237908470aa9396e859d255a6c013f60232adafb85422bfe173fd7bb740f6933"
+    },
+    {
+      "source": "SHIPPED.md#no-gos-honored",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/ccusage-is-the-only-token-source-and-reports-by-pitch-and-vendor.md",
+      "helps": "Offline, no credentials, no pins to latest, no migrated totals, no .project/tools sync.",
+      "bodyHash": "sha256:0e60d9f9ffdbb4f5e335b964f7c7044f232eb99c22f7f59ed0fe65f7280379b4"
+    },
+    {
+      "source": "SHIPPED.md#rabbit-holes",
+      "class": "decision",
+      "disposition": "merged",
+      "destination": ".project/knowledge/patterns/a-migration-removes-only-a-command-it-can-prove-is-entirely-its-own.md",
+      "helps": "How old hook lines are pruned, why phase tokens are not split, and the restored ancestor recheck.",
+      "bodyHash": "sha256:d8be0f9b89236cd499eb408aea4403751a3ac7d8627d896cda7c670d3c78a155"
+    },
+    {
+      "source": "SHIPPED.md#audit",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/patterns/a-migration-removes-only-a-command-it-can-prove-is-entirely-its-own.md",
+      "helps": "Audit findings that shaped the provable-ownership prune rule.",
+      "bodyHash": "sha256:7650243bb7337400691da7cfa7ec025b2312ca88cc9beaf36a0480854c361423"
+    },
+    {
+      "source": "SHIPPED.md#verification",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:e4eb9c1cfa01095cf103c1e04e06e1218119aeba2cfe324dc93b4705b655dc1d"
+    },
+    {
+      "source": "SHIPPED.md#followups-generated",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "duplicate",
+      "bodyHash": "sha256:040a10acfcb3d127244bc1f1e9e0790fedff6eb8dd41004234365e6a1c1bdeca"
+    },
+    {
+      "source": "SHIPPED.md#doc-updates",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:af1667ed98c5a5f0e33088fc6f8cb88fc3971efb59f96380117a2a81965525ba"
+    },
+    {
+      "source": "pitch.md#no-gos",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/ccusage-is-the-only-token-source-and-reports-by-pitch-and-vendor.md",
+      "helps": "The six standing no-gos for the token report and collector retirement.",
+      "bodyHash": "sha256:00af8d5c948efb02f21972e4753780edfb6258fa0f45e0e7333f6f7043b928b1"
+    },
+    {
+      "source": "pitch.md#rabbit-holes",
+      "class": "decision",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/ccusage-is-the-only-token-source-and-reports-by-pitch-and-vendor.md",
+      "helps": "Telemetry, install shape, Cursor and lease answers; what was pushed to plan or no-go.",
+      "bodyHash": "sha256:a877ffbfc0d47bba8ec01c31f669f9f97b5d1c2cfa84c524282e78ae0dac32a6"
+    },
+    {
+      "source": "log.md#gates-track-b",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:885d02de8c6a5abe00fea881fb1afba695b278d669b450affbc0f0c90bc63f7c"
+    }
+  ],
+  "otherFiles": [
+    {
+      "path": "SHIPPED.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/ccusage-is-the-only-token-source-and-reports-by-pitch-and-vendor.md",
+      "helps": "Track B release summary and the single-source decision.",
+      "hash": "sha256:dc26a320d638dd10c402d83dcba1d27f8d74056a196525f14bf7758c8105c800"
+    },
+    {
+      "path": "SHIPPED-A.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/ccusage-is-the-only-token-source-and-reports-by-pitch-and-vendor.md",
+      "helps": "Track A scopes, deviations and the pinned-install and ledger design.",
+      "hash": "sha256:b5d7b650eb3ac4a7c68d2ba1ef7a94005426923965f56776566a69fabf3e94b4"
+    },
+    {
+      "path": "log.md",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:cca13a63fd649d562683ddf2c031b0c5d864116b1e570163e6d988d39bc0fc5b"
+    },
+    {
+      "path": "pitch.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/ccusage-is-the-only-token-source-and-reports-by-pitch-and-vendor.md",
+      "helps": "Problem, breadboard, critique table and bet decision.",
+      "hash": "sha256:c50f096f64e15876cc6fcef1e93b35c5c98164a79e708df56aa9469058b9b6d6"
+    },
+    {
+      "path": "plan.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/decisions/ccusage-is-the-only-token-source-and-reports-by-pitch-and-vendor.md",
+      "helps": "Scope exits, risks and deviations for both tracks.",
+      "hash": "sha256:5e8337cef5549f18238cab0cfbcb1fe25fd8be7e7f1dfe63909641c7db489f61"
+    },
+    {
+      "path": "hill.md",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "hash": "sha256:1e564b8d5f0200615fff4feff79f221e1d9e06eb1d9bc73c04765a5c5926bcf9"
+    },
+    {
+      "path": "audit.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/patterns/join-metrics-by-exact-identity-and-disclose-evidence-windows.md",
+      "helps": "Track A findings: ledger race, per-model totals, disclosed gaps.",
+      "hash": "sha256:cd5f9b014d9c8ed9002842eb407e983b47d6c700578d1c6fcc40507a297c3397"
+    },
+    {
+      "path": "audit-B.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/patterns/a-migration-removes-only-a-command-it-can-prove-is-entirely-its-own.md",
+      "helps": "Track B findings: compound-command prune, ancestor recheck canary.",
+      "hash": "sha256:040a195421076861289a16cb0ea689ab063389a914e69da41952b8e69b5b8034"
+    }
+  ],
+  "coverage": 0.6,
+  "gaps": [],
+  "acceptedGaps": [],
+  "committedAt": "2026-12-10T15:06:25.288Z"
+}
