@@ -1027,3 +1027,14 @@ recovered under another.
 ## From fix-orca-ledger-update-busy (2026-12-10)
 
 - `resumeExisting` (orca-dispatch) and orca-reconcile's two ledger updates fail at once on a busy mutation lock; they are re-runnable, but a bounded retry like `dispatchScope`'s would avoid needless failures.
+
+## From closing 11-state-multi-page (2026-12-10; Track C, API request chain, parked after five security cycles)
+
+- Candidate pitch, re-shape of the request chain: a page that shows only `file:line` citations and fixed labels from a closed list, never
+  source text (no symbols, no model-written labels, no route path). Start from `_parked/11c-state-request-chain/pitch.md`; needs its own
+  shape, critique, completed golden eval and audit. Lessons: `a-page-that-publishes-words-lifted-from-source-cannot-promise-no-secret-reaches-it`.
+- Candidate rule for /cooldown: when two audit cycles in a row find a new route for the same class of leak, stop patching and re-shape
+  (`ai-framework/workflow/phases/3-audit.md`, "Loop discipline"). Track C ran to a fifth cycle before stopping.
+- `pitch-compress.mts inventory` reads a second table's header row in `hill.md` as an open scope ("1 scope row(s) not done"), so a
+  multi-track pitch must keep one table. Skip repeated header rows instead.
+- A run on an installed project of the multi-page `/state` was never done (Track A).
