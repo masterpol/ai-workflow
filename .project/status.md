@@ -8,7 +8,7 @@
 | 06-workflow-v3-rollout | shaped; amended 2026-10-21 | shape | small-batch | 2026-10-21 |
 | 11-state-multi-page | Track A shipped (2.74.0); Tracks B, C need plans | ship → plan | big-batch (epic, tracks A/B/C) | 2026-12-09 |
 | 12-ccusage-token-tracking | Track A shipped (2.75.0); Track B not planned | shape (B1–B4) | epic (A, then B1–B4) | 2026-12-09 |
-| 13-archify-local-reports | shaped, critique done; awaiting bet | shape | epic (Track A, then B after 12 B3) | 2026-12-09 |
+| 13-archify-local-reports | Track A planned, all scopes uphill 0% | plan | epic (Track A, then B after 12 B3) | 2026-12-09 |
 
 Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 by impact and dependencies):
 - **00** package-less-ship-verification: shipped 2026-11-25 (v2.57.0); other numbers unchanged.

@@ -105,6 +105,6 @@ deliver → `.project/reports/<name>.html`.
 
 ## Bet decision
 
-☐ **Bet** (→ /plan)  
+☑ **Bet** (→ /plan Track A), 2026-12-09 (bet card, 04:12 UTC). Critique C9 and C3 go to /plan; C10 and C14 acknowledged.  
 ☐ Re-shape — named gap: {…}  
 ☐ Pass — moved to `.project/pitches/_parked/13-archify-local-reports/`; reason: {…}
