@@ -116,3 +116,7 @@ script), `ai-framework/rules/machine-data-format.md` (no new machine data file; 
   `inert` maps `_` to `-` (inherited from the token report), so a label like `do_it` reads `do-it` on the page; the Markdown keeps
   the original. Added `inertProse` to the shared module for long fixed prose (notes, reasons), which `inert` would cut at 200.
 - S4: the old `.project/metrics/workflow-usage.html` is left in place (no longer written); the doc says so.
+- S5 (2026-12-10): only `ai-framework/integrations/workflow-metrics.md` named the hand-styled page; `token-consumption.md` (a
+  link only), `SETUP.md` and `README.md` had no workflow-usage text, so they are unchanged (README's metrics bullet is being
+  rewritten by the open README PR). The ship verifier ran in a clean clone of this branch (with the local `ai-workflow.toon`)
+  because this shared checkout also holds another thread's worktree that the runtime invariants test scans.
