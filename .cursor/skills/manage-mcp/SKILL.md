@@ -36,15 +36,16 @@ node ai-framework/scripts/mcp.mts check --json [--vendor <id>]
 
 **Before the first `check` or `connect` in a session, ask.** Claude Code's probe (`claude mcp list`) starts every server Claude has
 approved, contacts remote ones and may rewrite the user's `~/.claude.json` (it keeps a backup). Say so and get approval, or offer
-`--vendor <id>` for the other vendors to leave Claude out. The `access.json` write is a derived snapshot of the probe results: it is
-the one write that needs no separate preview.
+`--vendor <id>` for the other vendors to leave Claude out. The `access.json` write is a derived snapshot of the probe results: it needs
+no separate preview.
 
 Report `connected`, `needs-auth`,
 `needs-approval`, `failed`, `unknown` and `not-declared` per server and vendor; give each fix line as printed (text output), or
 the matching row of the fix table in `ai-framework/integrations/mcp.md` for a `--json` fix id: never paraphrase a fix.
 
-If `.project/mcp/registry.json` exists and the toon has no `integrations.mcp`, run `migrate` (preview, then `--apply` on approval)
-before anything else.
+If `.project/mcp/registry.json` exists and the toon has no `integrations.mcp`, preview with
+`node ai-framework/scripts/mcp.mts migrate --json` and use `migrate --apply --json` only after approval, before anything else.
+`migrate` has no digest and no `--plan` flag.
 
 ## Adopt and remove (sync)
 
@@ -61,7 +62,7 @@ before anything else.
    per target.
 4. **Verify.** Run `check` (the output names it as the next step).
 
-If `sync --apply` reports an `unknown` removal or the doctor reports a pending journal, run
+If `sync --apply` reports an `unknown` removal or the doctor reports a pending journal, ask for approval to reconcile the journal and ledger against live configs. Once approved, run
 `node ai-framework/scripts/mcp.mts recover --json` and report what it settled (`removed`, `kept`, `changed`).
 
 ## Install from the official registry
@@ -93,8 +94,9 @@ value, never write one, and never run a login or OAuth flow on the human's behal
 
 ## Guardrails
 
-- Every write previews first; pass `--apply` only after the human approves that preview, with its digest. The one exception is
-  the derived `access.json` that `check` and `connect` refresh, and those probes need the human's go-ahead first (See).
+- Writes preview first, except the two named below; pass `--apply` only after the human approves that preview, with its digest (`--plan <digest>` for
+  `sync` and `install`; `migrate` has none). Two writes have no preview and need the human's go-ahead first: the derived
+  `access.json` that `check` and `connect` refresh (See), and `recover`, which updates the ledger and journal.
 - Never choose vendors, scope, form, id, `--confirm-user-scope` or `--confirm-count` for the human.
 - Never hand-edit `.project/mcp/managed.json`, `.project/mcp/journal.json` or `.project/mcp/access.json`; never edit vendor MCP
   configs to work around a refusal. A refusal code is the answer: show it.

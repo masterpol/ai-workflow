@@ -14,7 +14,7 @@ ShapeUp + agentic-coding pipeline. Five phases plus a periodic learning surface.
 | # | Phase | Purpose | Key mechanic |
 |---|-------|---------|--------------|
 | 0 | **/shape** | Frame problem, set appetite, name rabbit holes, write no-gos | Knowledge gate (mandatory first) + breadboard + bet/re-shape/pass |
-| — | **/critique** | Pre-bet red-team (auto for big-batch + AI) | 5 perspective subagents fan out: knowledge-historian, skeptic, appetite-auditor, cross-pitch-projector, eval-regression-projector |
+| — | **/critique** | Pre-bet review (automatic for big-batch or AI-prompt scopes) | Applicable perspective roles from the five listed: knowledge-historian, skeptic, appetite-auditor, cross-pitch-projector, eval-regression-projector |
 | 1 | **/plan** | Decompose into independent scopes with machine-checkable exits | Parallel-dispatch plan + hill chart initialized |
 | 2 | **/build** | Execute scopes, hill-tracked, parallel where flagged | Verification-before-completion enforced; marking a scope done in `hill.md` requires evidence |
 | 3 | **/audit** | Parallel fan-out of review/security/test/ux/i18n/eval/cross-pitch | Cycle ≤3; must-fix tier blocks /ship-pitch |

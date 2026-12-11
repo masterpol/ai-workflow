@@ -1,6 +1,6 @@
 # Harness Integration Guide
 
-The workflow has one portable core and three native adapters. `AGENTS.md` is the shared project contract; `ai-framework/workflow/` is the canonical phase specification; `.claude/agents/` contains the canonical role prompts.
+The workflow has one portable core for four vendors: Claude Code reads the canonical files, OpenCode and Codex use pointer adapters, and Cursor uses byte copies. `AGENTS.md` is the shared project contract; `ai-framework/workflow/` is the canonical phase specification; `.claude/agents/` contains the canonical role prompts.
 
 ## Mandatory: project-root `ai-workflow.toon`
 
@@ -14,9 +14,13 @@ Select a model available in the active harness that meets the profile. Never sub
 
 | Profile | Work | Claude Code | OpenCode | Codex |
 |---|---|---|---|---|
-| `fast` | Checklist review, repository search, templated reconciliation | Haiku | `opencode-go/minimax-m3.1-flash` for non-sensitive, bounded work | `gpt-6-luna` |
-| `standard` | Implementation, security, UX, test reasoning | Sonnet | `opencode-go/minimax-m3` | `gpt-6.2-sol` at medium or high effort |
-| `deep` | Shaping, architecture, ambiguous trade-offs | Opus | `opencode-go/kimi-k2.7-code` | `gpt-6.2-astra` at high or xhigh effort |
+| `fast` | Checklist review, repository search, templated reconciliation | Haiku | `opencode-go/minimax-m3.1-flash` for non-sensitive, bounded work | `gpt-6-luna` at high effort |
+| `standard` | Implementation, security, UX, test reasoning | Sonnet at medium effort | `opencode-go/minimax-m3` | `gpt-6.2-sol` at medium effort |
+| `deep` | Shaping, architecture, ambiguous trade-offs | Opus at high effort | `opencode-go/kimi-k2.7-code` at xhigh effort | `gpt-6.2-astra` at high effort |
+
+These are the `ai-workflow.toon` defaults. Under bundle routing the doctor checks each OpenCode and Codex adapter's model id, and the
+reasoning effort only for deep Codex adapters; other adapters set their own effort or none. Cursor copies carry only
+`profile:`, so Cursor uses whatever model its session or agent settings select.
 
 Escalate one profile only when the returned work is demonstrably incomplete or unreliable. A harness that cannot select per-agent models should use its current model and preserve the same role separation.
 
@@ -51,19 +55,22 @@ Escalate one profile only when the returned work is incomplete or unreliable (se
 The included OpenCode routes are explicit and all run on OpenCode Go, so a single provider
 connection covers them (a route through an unconnected provider errors instead of falling back):
 fast roles use `opencode-go/minimax-m3.1-flash`, standard roles use `opencode-go/minimax-m3`, and deep
-roles (shape, architecture, planning, and the default `build` agent) use
-`opencode-go/kimi-k2.7-code`. `workflow-doctor` and `setup-validator` run on the standard route
-because diagnostics can expose broad project context. Before assuming a model id from this doc
+roles (the `shape` command, the `architect` and `planner` agents, and the default model in
+`.opencode/opencode.json`) use `opencode-go/kimi-k2.7-code`; the `plan` command runs on the standard route.
+Three commands are pinned outside the profile mapping (`skillModelOverrides` in `workflow-doctor.mts`):
+`workflow-doctor` and `setup-validator` run on `opencode-go/minimax-m3` because diagnostics can expose broad
+project context, and `changelog` runs on `opencode-go/muse-spark-1.3-contributor`. Before assuming a model id from this doc
 still resolves, check `opencode models | grep opencode-go` against your own installation — the
 catalog changes over time. Connect OpenCode Go before running the workflow. The fast route is for
 short, mechanical work; change the affected fast adapters to the standard route when source or
 task context is confidential. If another provider is available in your OpenCode installation and
 you would rather route work there, that is a local choice to make deliberately — it isn't the
-bundle's default. Do not commit credentials or provider setup to this bundle.
+bundle's default. Change `models.opencode` and the adapters together, or set `doctor.modelRouting: project`
+in `ai-workflow.toon`, or the doctor fails them. Do not commit credentials or provider setup to this bundle.
 
 ## Codex
 
-Codex reads `AGENTS.md`, discovers native skills in `.agents/skills/`, and loads native subagents from `.codex/agents/*.toml`. The included adapters use Codex model profiles. If a workspace restricts model availability, remove the `model` and `model_reasoning_effort` keys from the affected adapter; Codex then inherits the parent session's allowed model.
+Codex reads `AGENTS.md`, discovers native skills in `.agents/skills/`, and loads native subagents from `.codex/agents/*.toml`. The included adapters use Codex model profiles. If a workspace restricts model availability, remove the `model` and `model_reasoning_effort` keys from the affected adapter; Codex then inherits the parent session's allowed model. Also set `doctor.modelRouting: project` in `ai-workflow.toon`, because under bundle routing the doctor fails an adapter without its profile's model.
 
 `.codex/config.toml` only enables a practical concurrency cap. It does not set a provider or a global model, so it does not override a user's Codex configuration.
 
@@ -74,7 +81,7 @@ Always pass `--vendor codex` to `orca-run start`, then verify or create the corr
 Orca Run before dispatch. Use `coordinator: "codex"` in dispatch input. A successful start
 is readiness evidence; it does not create the Run or authenticate a worker vendor.
 
-`.codex/hooks.json` retains its `SubagentStop` metrics hook and registers `UserPromptSubmit`
+`.codex/hooks.json` registers one hook, `UserPromptSubmit`,
 through `ai-framework/hooks/scripts/orca-start-codex-hook.mts`. The adapter recognizes a
 leading `/phase` or `$phase`, passes raw arguments to the existing decision library with
 the Codex vendor, adds ready/bypass context, and blocks a refused startup. Ordinary prose
@@ -137,7 +144,7 @@ Workflow capture per vendor:
 
 - **OpenCode:** `.opencode/plugins/workflow-capture.ts` forwards workflow events to `workflow-capture.mts`.
 - **Claude Code:** `.claude/settings.json` hooks call `workflow-capture.mts`.
-- **Codex:** `.codex/hooks.json` hooks call `workflow-capture.mts`; Codex has no session capture yet.
+- **Codex:** not wired. Codex token rows stay `(unattributed)` by pitch.
 - **Cursor:** not wired.
 
 Automatic workflow activity capture uses `ai-framework/hooks/scripts/workflow-capture.mts`. Claude captures session starts, prompt/Stop turns, session ends, subagent starts/stops,
@@ -167,7 +174,7 @@ the harness allows it.
 
 | Harness | Sub-agent can itself spawn further sub-agents | Notes |
 |---|---|---|
-| Claude Code | Yes | Costs context proportional to depth; don't nest beyond one level without a clear reason. |
+| Claude Code | Not for the bundled roles | Every `.claude/agents` file declares `tools:` without the Agent tool. The main session and phase skills dispatch; a role does its subtasks sequentially. |
 | OpenCode | Yes, where the installed version's subagent config supports it | Confirm with `opencode debug config`; treat as unsupported if unclear. |
 | Codex | Yes | Codex does not spawn nested agents implicitly — the parent must explicitly ask it to. |
 | Cursor | Case-by-case | Depends on the installed Cursor version's agent-nesting support; verify before relying on it. |

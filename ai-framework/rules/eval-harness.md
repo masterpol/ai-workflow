@@ -84,10 +84,12 @@ Any change to the pinned judge model requires an updated baseline. The harness e
 
 ## Cost control
 
-- Budget: **$5** per full run (enforced by `cost-accountant.ts`).
+Set a per-run budget cap in your own harness (for example **$5** per full run). The cap, skip and
+abort mechanism is project-local code, not part of this bundle; build it to behave like this:
+
 - At 80% of budget, remaining judge cases skip cleanly.
 - At 100%, the run aborts.
-- Judge concurrency: 4 parallel calls (via `concurrency.ts`) — avoids provider rate limits.
+- Judge concurrency is capped (for example 4 parallel calls) to stay under provider rate limits.
 
 ## Interpreting the report
 
@@ -97,7 +99,10 @@ Each run emits `{YYYY-MM-DD}-{artifact}.json` and `.md` under `.project/evals/ru
 - **Judge section** — 0-3 scores per dimension + per-case reasoning.
 - **Aggregate means** — across all judge entries. Compare to `baseline.json` trend.
 
-Thresholds per track (documented in the design plan):
+The `/audit` eval gate applies regression limits to every AI-prompt scope: a criterion regressing more
+than 0.3 against baseline is a must-fix, 0.2–0.3 a should-fix.
+
+Thresholds per track (example values — replace them with the ones in your project's design plan):
 
 | Track | Dimension | Gate |
 |---|---|---|

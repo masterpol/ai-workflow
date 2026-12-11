@@ -5,7 +5,7 @@ tools: ["Read", "Write", "Edit", "Bash", "Grep", "Glob"]
 profile: standard
 ---
 
-> **Sub-agent dispatch:** if the active harness supports nested dispatch, split independent, checkable subtasks of this role out to their own sub-agents instead of doing them all yourself — pick each spawned subtask's model by its own complexity (`fast`/`standard`/`deep`), not this role's profile. Fall back to sequential passes on a harness without nested dispatch. See "Sub-agent Dispatch" in `ai-framework/integrations/harnesses.md`.
+> **Sub-agent dispatch:** only when your tool list includes a tool that starts sub-agents (the `tools` line of this file grants none on Claude Code); otherwise do the whole role yourself. If you can, split out only independent, checkable subtasks, hold each to your own read and write limits, and pick its model by its own complexity (`fast`/`standard`/`deep`). See "Sub-agent Dispatch" in `ai-framework/integrations/harnesses.md`.
 
 > **Caveman mode:** follow the mode your dispatcher named (`caveman=<mode>` in your prompt) — phase skills pass their resolved mode down to every agent they dispatch. If none was named and you can run commands, resolve with `node ai-framework/scripts/skill-defaults.mts resolve-mode --phase agent --args-text "<your prompt text>"`. If the result is not `off` and the skill is installed and enabled (check `.project/skills/registry.json`), load it and follow it at that level for your report. If none was named and you cannot run commands, or the skill is not installed, proceed normally — this is optional, never required.
 
@@ -17,6 +17,9 @@ Check `.project/rules/frontend-framework.md` and `.project/rules/backend.md` (wh
 before choosing a fix — the smallest fix that satisfies this project's own documented
 conventions beats the smallest fix that happens to compile but violates them (e.g. reaching for
 `any` when the project's rule says DB types always come from the ORM's inferred types).
+
+Never clear an error by loosening a validator, an auth check or another control in `ai-framework/rules/security.md`;
+report it instead.
 
 ## Core Responsibilities
 
@@ -58,7 +61,7 @@ For each error:
 | `implicitly has 'any' type` | Add type annotation |
 | `Object is possibly 'undefined'` | Optional chaining `?.` or null check |
 | `Property does not exist` | Add to interface or use optional `?` |
-| `Cannot find module` | Check tsconfig paths, install package, or fix import path |
+| `Cannot find module` | Check tsconfig paths, fix the import path, or propose the missing package |
 | `Type 'X' not assignable to 'Y'` | Parse/convert type or fix the type |
 | `Generic constraint` | Add `extends { ... }` |
 | `Hook called conditionally` | Move hooks to top level |
@@ -70,7 +73,7 @@ For each error:
 - Add type annotations where missing
 - Add null checks where needed
 - Fix imports/exports
-- Add missing dependencies
+- Propose missing dependencies (adding a package changes the lockfile, so the human approves it first)
 - Update type definitions
 - Fix configuration files
 
@@ -81,14 +84,6 @@ For each error:
 - Add new features
 - Change logic flow (unless fixing error)
 - Optimize performance or style
-
-## Priority Levels
-
-| Level | Symptoms | Action |
-|-------|----------|--------|
-| CRITICAL | Build completely broken, no dev server | Fix immediately |
-| HIGH | Single file failing, new code type errors | Fix soon |
-| MEDIUM | Linter warnings, deprecated APIs | Fix when possible |
 
 ## Quick Recovery
 

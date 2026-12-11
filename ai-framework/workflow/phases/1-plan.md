@@ -73,7 +73,11 @@ this project's concrete convention for it.
 
 ASCII layout + state diagram (Mermaid). Component-flow Mermaid is **not** required — the scope table covers component hierarchy. Pixel-perfect wireframes are explicitly out of scope here.
 
-### 6. Initialize hill chart
+### 6. Blast-radius analysis
+
+Run `/impact` for big-batch plans, plans touching at least five existing files, or plans touching shared code. Use the downstream callers and required test updates to finalize the affected scopes and their exit criteria.
+
+### 7. Initialize hill chart
 
 Create `hill.md` with all scopes at `uphill 0%`. Hill positions: `uphill 0%/25%/75%` → `over-the-hill` → `downhill 25%/75%` → `done`.
 
@@ -100,7 +104,7 @@ Before betting to `/build`:
 
 ## Confirmation gate
 
-Plan is build-ready when verification passes and user approves. Options: Approve / Revise / Back to /shape.
+Plan is build-ready when verification passes and user approves. Options: Approve / Revise / Back to /shape / Stop.
 
 ## Transition
 

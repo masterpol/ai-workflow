@@ -59,7 +59,7 @@ never owns them, and these commands never write them except `sync --apply`, whic
 
 Elsewhere in this contract, "registry" means this server list (the `--json` field keeps the name `registry`).
 
-Since 09b track A1 the expected servers live in the project's `ai-workflow.toon` (Git-ignored, so the list is per machine):
+The expected servers live in the project's `ai-workflow.toon` (Git-ignored, so the list is per machine):
 
 ```
 integrations:
@@ -85,13 +85,13 @@ No other field exists, so no command, URL, argument, environment value or header
 `runtime/config.mts` itself, so every reader of the toon (doctor, Orca, `skill-defaults`, `config-migrate`) accepts it.
 
 `registry.status` in `list --json` and `check --json`: `ok` (read from the toon); `absent` (no toon, or no `integrations.mcp`;
-`legacy: true` when a 09a `.project/mcp/registry.json` is still on disk); `registry-unreadable` (the toon was refused or has
+`legacy: true` when a legacy `.project/mcp/registry.json` is still on disk); `registry-unreadable` (the toon was refused or has
 problems; `code` is the config's fixed problem or refusal code, never its text). An absent or unreadable list is never "every
 server deleted".
 
-### `migrate` from the 09a registry
+### `migrate` from the legacy registry
 
-`.project/mcp/registry.json` (09a's tracked list) is no longer read as the list; the doctor warns while it is the only list.
+`.project/mcp/registry.json` (an earlier tracked list) is no longer read as the list; the doctor warns while it is the only list.
 `migrate` previews by default; `--apply` adds its servers to `integrations.mcp`:
 
 - only adds; a server already in the toon with the same fields is `present`, one with different fields is a `conflict` and
@@ -227,7 +227,7 @@ failure or unparseable output gives `unknown` with the matching reason code — 
 
 ## Access data: `.project/mcp/access.json`
 
-Machine-local, Git-ignored result of the last `check`. Written only by `check`, through a temp file
+Machine-local, Git-ignored probe results. Written only by `check` and `connect`, through a temp file
 opened `wx` in the same directory, then published by one rename (a first write by an exclusive hard
 link, where the filesystem has them): a failed write leaves the previous file byte-identical. The
 ancestors and the destination are inspected again just before publishing, and only a temp file that
@@ -292,7 +292,7 @@ servers a vendor reports outside the registry and readable configs, as a count p
 never kept) and `access` (`written`, `refused` with a code, or `skipped` when the registry was
 unreadable).
 
-## `sync`: preview of adopt and remove (09b track A2a)
+## `sync`: preview of adopt and remove
 
 `sync` without `--apply` is read-only: it writes nothing (no toon, ledger, vendor config or temp file) and starts no child
 process. It compares three inputs and prints one row per target (`server`, `vendor`, `scope`, `config` label):
@@ -351,7 +351,7 @@ committed to a repository cannot claim the user's own entries (the check is skip
 toon's lock, refuses to replace a file that is not a valid ledger (`foreign`), publishes through a same-directory temp file and
 keeps the file at mode 0600. `access.json` and `managed.json` share that writer (`writeMcpDataFile`); `access.json` stays 0644.
 
-## `sync --apply --plan <digest>` (09b track A2b)
+## `sync --apply --plan <digest>`
 
 `--plan` must equal the digest the preview printed; the plan is recomputed and any difference refuses with no write. Under one
 toon lock, `--apply` then:
@@ -393,7 +393,7 @@ fingerprint → kept owned, journal entry dropped (`kept`); anything else (a dif
 home or Claude project key) → `changed`, left journaled for the owner. No journal or an empty one is nothing to do. An unreadable
 journal or ledger, or a busy lock, blocks with nothing written. The ledger is written before the journal.
 
-## Official MCP registry: `find`, `inspect`, `install` (09b track B1)
+## Official MCP registry: `find`, `inspect`, `install`
 
 These are the only commands that use the network. Each request is an HTTPS `GET` to the fixed origin
 `https://registry.modelcontextprotocol.io/v0.1` through the runtime's `net.httpsGet`: no redirects (a 3xx is an error), 10 s and
@@ -465,9 +465,9 @@ The JSON adder adds a key only when absent, refuses `.jsonc` files, symlinks and
 mode, and creates a missing config (mode 0644) only in the vendor's own directory under an existing project or home directory,
 never replacing a file created meanwhile.
 
-## `connect` (09b track B2)
+## `connect`
 
-`connect <id>` probes one listed server, for its vendors or the one `--vendor`, with 09a's probes, and merges the rows into
+`connect <id>` probes one listed server, for its vendors or the one `--vendor`, with `check`'s probes, and merges the rows into
 `access.json` (other servers' rows, and with `--vendor` this server's other vendors, are kept). For each vendor not `connected` it
 prints the constant fix text and the names of environment variables that vendor's entry references and that are unset or empty in
 this process, read from the entry's structure only: Claude Code and Cursor `${NAME}`, `${NAME:-...}`, `${env:NAME}` in `command`,
@@ -480,8 +480,8 @@ wrong shape, inside a multi-line string or over 64 lines drops every Codex name 
 flag, or a `--root` value starting with `--`, is a usage error.
 
 Like `check`, `connect` runs Claude Code's own status command when Claude is a vendor, which starts approved servers and may rewrite
-`~/.claude.json`; `/manage-mcp` asks the human before the first probe in a session. The merged `access.json` is a derived snapshot
-and is the only write made without a preview.
+`~/.claude.json`; `/manage-mcp` asks the human before the first probe in a session. The merged `access.json` is a derived snapshot,
+written without a preview.
 
 No login or OAuth is run: the human sets the variables and runs the vendor's own login, then runs `connect` again (that is the
 recheck). `--json` prints `{ schemaVersion: 1, server, rows: [{ vendor, status, fix, unsetVariables }] }`.
@@ -499,5 +499,5 @@ recheck). `--json` prints `{ schemaVersion: 1, server, rows: [{ vendor, status, 
 | `approve-in-claude` | run `claude` in the project and approve the pending server | claude-code `needs-approval` |
 | `vendor-cli-missing` | install the vendor CLI, or put it on an absolute PATH entry | `cli-missing`, `vendor-cli-missing` |
 
-Adding a server to a vendor is `09b-manage-mcp` work, not a fix template: `not-declared` and
-`unknown` rows carry no fix.
+No fix template adds a server to a vendor: `not-declared` and `unknown` rows carry no fix. `install` (through `/manage-mcp`)
+adds a registry server whose id is not yet listed; `sync` adopts or removes entries and never adds one to a vendor.

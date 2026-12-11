@@ -20,7 +20,7 @@ ai-workflow-portable/
 ├── README.md                    ← human-facing orientation (index into ai-framework/docs/)
 ├── AGENTS.md                    ← cross-tool workflow index (copied to project root)
 ├── ai-framework/                ← PORTABLE core (stack-agnostic)
-│   ├── rules/                   ← 15 stack-agnostic coding/security/architecture rules
+│   ├── rules/                   ← stack-agnostic coding/security/architecture rules
 │   ├── workflow/                ← pipeline overview + 6 phase specs
 │   ├── hooks/                   ← lifecycle hooks + verification and consumption scripts
 │   ├── templates/project/       ← scaffold for the per-project .project/ dir
@@ -143,7 +143,8 @@ supported harness; the person using the project only needs to open it with their
 Nothing extra to convert — Claude Code auto-discovers `.claude/agents/` and `.claude/skills/`.
 - Verify skills appear as `/shape`, `/plan`, `/build`, `/audit`, `/ship-pitch`, `/cooldown`.
 - (Optional) Wire the post-edit hook — see **Step 6**.
-- `AGENTS.md` is the shared project entry point; Step 4 can generate a `CLAUDE.md` mirror.
+- `AGENTS.md` is the shared project entry point. Claude Code reads `CLAUDE.md`, so Step 4 generates that
+  required mirror (or keeps a valid `@AGENTS.md` import).
 
 ### 2b — OpenCode
 
@@ -151,8 +152,8 @@ OpenCode reads `AGENTS.md`, `.opencode/commands/`, and `.opencode/agents/` nativ
 
 - Keep `.opencode/opencode.json`; OpenCode discovers the native phase wrappers in `.agents/skills/`.
 - `.opencode/plugins/workflow-capture.ts` forwards OpenCode workflow events to the capture hook.
-- The included adapters intentionally do not pin a provider/model. Select available models by the
-  `fast` / `standard` / `deep` profiles in `ai-framework/integrations/harnesses.md`.
+- The included commands and agents pin OpenCode Go models by `fast` / `standard` / `deep` profile; connect
+  OpenCode Go first. To route elsewhere, see the OpenCode section of `ai-framework/integrations/harnesses.md`.
 - Quit and restart OpenCode after changing its config, commands, agents, or skills.
 
 ### 2c — Codex
@@ -163,10 +164,11 @@ Codex reads `AGENTS.md`, native skills in `.agents/skills/`, and native subagent
 - Keep `.codex/config.toml`; it sets only a practical concurrency cap and does not override the
   user's provider or global model.
 - The included role adapters use Codex models by profile. If a workspace restricts a model, remove
-  `model` and `model_reasoning_effort` from that adapter so it inherits the allowed parent model.
+  `model` and `model_reasoning_effort` from that adapter so it inherits the allowed parent model, and set
+  `doctor.modelRouting: project` in `ai-workflow.toon`; the doctor otherwise fails the adapter.
 - Ask Codex to spawn the named independent role agents, wait for results, then synthesize them.
-- Review and trust `.codex/hooks.json` through `/hooks`; its `SubagentStop` hook records every
-  completion, although Codex does not expose per-agent token or cost fields to that hook.
+- Review and trust `.codex/hooks.json` through `/hooks`. Its one hook is the Orca startup check on
+  `UserPromptSubmit`; no Codex hook records activity or tokens.
 
 ### 2d — Cursor
 Cursor reads `AGENTS.md` at the project root as its primary instruction file, and (since
@@ -198,6 +200,7 @@ Create `.project/` from `ai-framework/templates/project/`. Structure to create:
 
 ```
 .project/
+├── analysis/           ← investigations and spike evidence
 ├── context/            ← product.md, architecture.md, stack.md   (filled in Step 4)
 ├── rules/              ← stack-specific rule companions, generated in Step 4/5 (only the ones your stack needs)
 ├── knowledge/          ← decisions/ patterns/ entities/ issues/ meta/ + templates/
@@ -207,12 +210,14 @@ Create `.project/` from `ai-framework/templates/project/`. Structure to create:
 ├── evals/              ← datasets/ (tracked golden cases) + runs/ + .cache/ (ignored local eval data)
 ├── records/            ← shipped/ (one links-only outcome record per compacted pitch, from _template.md)
 ├── runs/               ← session + phase history
+├── reports/            ← generated report pages (ignored, except README.md)
+├── done-work.md        ← compact index of shipped work
 └── status.md           ← ≤100-line index (from template)
 ```
 
 Steps:
 1. Copy missing scaffold files from `ai-framework/templates/project/` into `.project/`. Preserve existing files.
-2. **Merge the bundle's root `.gitignore` rules into the project root `.gitignore`.** At minimum, local workflow instance data must stay untracked: `.project/metrics/`, `.project/evals/runs/`, `.project/evals/.cache/`, `.project/mcp/access.json`, `.project/mcp/managed.json`, `.project/mcp/journal.json`, `.project/tools/` (pinned third-party tools such as ccusage), `ai-workflow.toon`, and the Graphify cache. `bundle-sync` never edits `.gitignore`, so an existing install adds new rules by hand; the doctor's `.gitignore` checks name the missing ones. The dataset specs under `.project/evals/datasets/` are project records and should remain tracked.
+2. **Merge the bundle's root `.gitignore` rules into the project root `.gitignore`.** At minimum, local workflow instance data must stay untracked: `.project/metrics/`, `.project/evals/runs/`, `.project/evals/.cache/`, `.project/mcp/access.json`, `.project/mcp/managed.json`, `.project/mcp/journal.json`, `.project/tools/` (pinned third-party tools such as ccusage), `.project/reports/*` (with `!.project/reports/README.md`), `ai-workflow.toon`, and the Graphify cache. `bundle-sync` never edits `.gitignore`, so an existing install adds new rules by hand; the doctor's `.gitignore` checks name the missing ones. The dataset specs under `.project/evals/datasets/` are project records and should remain tracked.
 3. Seed an empty backlog if absent: create `.project/pitches/_followups.md` with a single `# Followups` heading.
 4. Create empty `.project/pitches/_parked/` and `.project/pitches/_archive/` dirs (add `.gitkeep` if your VCS needs it).
 5. **Initialize the knowledge graph:** install [`uv`](https://docs.astral.sh/uv/) if missing, then run
@@ -220,19 +225,20 @@ Steps:
    (`uv tool run --from graphifyy`, pinned), creates `.graphifyignore` and the `.gitignore` block, installs
    the pre-commit graph rebuild (the commit includes the graph), migrates a legacy `.project/knowledge/graph.json` if present, scans `.project/knowledge/{decisions,patterns,entities,issues}/`, and writes
    `graphify-out/graph.json` (machine-readable — nodes, edges, tag index) and
-   `.project/knowledge/index.md` (human-readable catalog). At this point the scaffold is empty, so
-   this just produces the initial empty graph — the point is that it exists and every later phase
-   that writes a knowledge entry can rebuild it the same way, so the graph never drifts from the
+   `.project/knowledge/index.md` (human-readable catalog). The scaffold has no knowledge entries
+   yet, so the catalog is empty, but the graph already holds the project's code, documents and workflow relations. Every later phase
+   that writes a knowledge entry rebuilds it the same way, so the graph never drifts from the
    entries on disk. See `ai-framework/scripts/graphify.mts`'s header comment for how it works.
 6. **Workflow settings:** copy `ai-framework/templates/ai-workflow.example.toon` to `ai-workflow.toon` in the project
-   root. It holds the runner (`node` or `bun`) and the Orca opt-in (`integrations.orca.multiAgent` in a `schemaVersion: 3` file, `true` only to opt in)
+   root. It holds the runner (`node` or `bun`), the `models` block the doctor requires, and the Orca opt-in
+   (`integrations.orca.enabled` and `integrations.orca.multiAgent`, both `true` only to opt in)
    and no secrets, so agents may read and edit it; the workflow never reads `.env` for these. Process environment
    variables override it. `workflow-doctor` reports what it sets. A project with the older `ai_workflow_env.json`
    or `.project/orchestration.json` runs `node ai-framework/scripts/config-migrate.mts` to convert it.
 
-**Gate:** show the tree you'll create, then wait for approval. Step 4 (graphify) only writes
-derived/generated files inside the just-approved `.project/knowledge/`, so it runs immediately
-after approval, not behind a second gate.
+**Gate:** show the tree you'll create, and say that item 5 also writes `.graphifyignore`, a `.gitignore`
+block and `graphify-out/`, and installs `pre-commit` and `post-checkout` git hooks; then wait for approval.
+Item 5 runs under that approval, not behind a second gate.
 
 ---
 
@@ -287,7 +293,7 @@ equally valid), and
 
 ## Step 5 — Generate stack-specific rules (and agents, if needed)
 
-`ai-framework/rules/` ships with 15 rules, all stack-agnostic on purpose — universal principles
+The rules in `ai-framework/rules/` are stack-agnostic on purpose — universal principles
 with placeholders (`<backend-workspace>`, `<ext>`, `<build-command>`, etc.) instead of a named
 framework or vendor. Nothing here needs replacing; instead, `/setup` **generates the concrete
 companion** for each placeholder-bearing rule that your detected stack actually uses, and writes
@@ -313,9 +319,9 @@ Based on what Step 4's scan detected, draft into `.project/rules/` only the file
 - A frontend-framework companion (fills in `component-architecture.md`'s placeholders with your
   actual framework's conventions) — skip if there's no frontend.
 - A styling companion, if a styling system was detected (Tailwind, CSS modules, styled-components, etc.).
-- A backend companion (fills in `boundaries.md` / `ci-deployment.md`'s backend placeholders with
-  your actual backend/ORM's auth-guard, validator, and schema-migration conventions) — skip if
-  there's no backend.
+- A backend companion (fills in the backend placeholders of `boundaries.md` / `ci-deployment.md` with
+  the real layer paths and codegen and deployment commands, and records your actual backend/ORM's auth-guard, validator,
+  and schema-migration conventions) — skip if there's no backend.
 - A mobile companion, only if a mobile target (Expo/React Native or similar) was detected. If the
   project also needs a mobile-focused coding *agent*, draft one into `.claude/agents/` (mirrored
   into `.opencode/agents/` and `.codex/agents/*.toml` per the existing thin-shim pattern) — this
@@ -340,8 +346,8 @@ with a one-line rationale each, before writing.
 
 First rebuild the graph so it includes the files Step 4 or 5 wrote: `node ai-framework/scripts/graphify.mts`.
 
-Claude Code's `.claude/settings.json` ships with the workflow-capture hooks enabled. Merge it
-with an existing settings file; never overwrite `settings.local.json`.
+Claude Code's `.claude/settings.json` ships with the workflow-capture hooks and the Orca startup check
+(silent while Orca is off) enabled. Merge it with an existing settings file; never overwrite `settings.local.json`.
 
 The token report is optional and needs no hook. To use it, run
 `node ai-framework/scripts/token-tool.mts install` once, then `node ai-framework/scripts/token-usage-report.mts`, which writes
@@ -379,8 +385,8 @@ Minimal merge for the post-edit and hill-chart hooks:
 
 The hooks have zero external dependencies (post-edit-check optionally uses the project's local
 `typescript` if present) and never block an agent on collector parse or write errors. OpenCode's
-plugin enables automatically after restart. Codex requires hook trust through `/hooks`. Cursor has
-no verified completion-hook payload, so it is intentionally not wired.
+plugin enables automatically after restart. Codex has only the Orca startup hook (trust it through
+`/hooks`) and no activity capture. Cursor has no verified completion-hook payload, so it is intentionally not wired.
 
 ---
 
@@ -388,7 +394,7 @@ no verified completion-hook payload, so it is intentionally not wired.
 
 Confirm the install works end-to-end:
 
-1. **Files present:** `ai-framework/`, `.claude/agents/` (18), `.claude/skills/` (pipeline
+1. **Files present:** `ai-framework/`, `.claude/agents/`, `.claude/skills/` (pipeline
    skills), `.opencode/{opencode.json,commands/,agents/,plugins/,package.json}`, `.codex/` + `.agents/`,
    `.cursor/{agents/,skills/}`, `.project/` scaffold, `AGENTS.md`, and a `CLAUDE.md` that is either the full
    mirror or a valid one-line `@AGENTS.md` import kept from before (not the Step-1 bootstrap stub — confirm it was

@@ -147,19 +147,21 @@ previous one as `repeat`, `forward`, `back` or `other` by the pipeline order (sh
 plan, build, audit, ship), with the newest 32 starts kept as a short trace. No gate decision is
 inferred from it.
 
-### Hook-to-event mapping (planned)
+### Hook-to-event mapping
 
-Written by `workflow-usage-capture`; not wired by this core. The state accepts these events from
-any caller today.
+`ai-framework/hooks/scripts/workflow-capture.mts` records these from the Claude Code hooks in
+`.claude/settings.json`. The OpenCode plugin records phase skill calls and, on OpenCode 2.x, step starts, ends and
+failures (`agentKind: unknown`). Codex and Cursor are not wired. The state accepts the same events from any caller.
 
-| Hook | Event | Notes |
+| Claude Code hook | Event | Notes |
 |------|-------|-------|
 | `SessionStart` | `session.started` | Opens a session |
 | `UserPromptSubmit` | `agent.started`, `agentKind: primary` | One turn; never a completion |
 | `Stop` | `agent.finished`, `outcome: completed` | Closes the turn and opens a wait gap |
+| `SubagentStart` | `agent.started`, `agentKind: subagent` | Opens a subagent interval |
 | `SubagentStop` | `agent.finished`, `agentKind: subagent` | Matches an earlier subagent start |
-| `SessionEnd` | `agent.finished`, `outcome: cancelled` | Closes an open turn without a gap |
-| Phase start | `phase.started` | Carries the pitch, phase and scope labels |
+| `SessionEnd` | `agent.finished` and `phase.finished`, `outcome: cancelled` | Closes an open turn (no gap) and phase segment |
+| `UserPromptExpansion`, `PostToolUse` (`Skill`) | `phase.started` | Carries the pitch, phase and scope labels |
 
 Native capture uses `segment:<sessionId>` as the phase activity identity. A new native phase start on that identity
 closes the previous segment as completed and opens its replacement in the same leased write. The derived phase
@@ -178,8 +180,7 @@ Collection is `observed`, `stale` (more than seven days since the last recorded 
 `unavailable`. Staleness does not prove collection failure. Automatic capture is computed from the
 last event whose source was declared `native`: `unconfigured` when there is none, `observed` within
 seven days, `stale` after that. Source labels are caller declarations; even a `native` event does
-not verify an adapter, and this core wires no capture. Native hook migration, `/state` adoption and rollout into other projects are separate
-work. Installed workflow version uses guarded `.project/.bundle-sync.json` source-version
+not verify an adapter. The collector itself wires no hooks (see **Hook-to-event mapping**). Installed workflow version uses guarded `.project/.bundle-sync.json` source-version
 evidence; root `VERSION` is only an explicitly unverified fallback. A first event creates a
 local project UUID and safe display label; copying metrics into another project retains that
 identity and is not a supported way to begin independent collection.

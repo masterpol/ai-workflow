@@ -1,6 +1,6 @@
 ---
 name: critique
-description: Pre-bet red-team via parallel perspective subagents. Auto-fires for big-batch and AI-prompt pitches before bet decision. Surfaces missed knowledge, additional rabbit holes, appetite mismatches, cross-pitch conflicts, and eval blind spots. Findings advisory, not gating.
+description: Pre-bet red-team via parallel perspective subagents. Runs automatically before bet for big-batch pitches or pitches with an AI-prompt scope. Surfaces missed knowledge, additional rabbit holes, appetite mismatches, cross-pitch conflicts, and eval blind spots. Findings advisory, not gating.
 ---
 
 # Critique

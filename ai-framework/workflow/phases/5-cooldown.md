@@ -7,7 +7,7 @@ The framework's only standalone learning surface. Every other phase weaves learn
 
 ## Trigger
 
-- **Automatic**: every 5 ships (counted via `runs/` entries)
+- **Automatic**: after 5 completed ships since the last cooldown
 - **Manual**: `/cooldown` command at any time
 
 ## Activities (in order)
@@ -22,7 +22,7 @@ Runs `/knowledge-health` (existing skill), which leads with `node ai-framework/s
 
 ### 2. Issue → pattern → rule promotion
 
-Walk the knowledge graph — traverse `graphify-out/graph.json` (`edges`/`related`, `tagIndex`) rather than re-reading every entry:
+Walk the knowledge graph — traverse `graphify-out/graph.json` (`links` whose `relation` is `related`, `graph.workflow.tagIndex`) rather than re-reading every entry:
 
 | Source state | Action proposed |
 |---|---|
@@ -92,7 +92,7 @@ or promotion changed what's in `.project/knowledge/`, rebuild the graph:
 
 ## Adaptive frequency
 
-Default: every 5 ships. The framework counts ships in `runs/` since last `cooldown-*.md`.
+Default: every 5 ships. Count completed ships since the last `cooldown-*.md` using their ship records. A hill snapshot, intermediate run artifact, or additional track record for the same ship does not add to the count.
 
 User can override: `/cooldown --force` to run early; `/cooldown --skip` to defer one cycle (logged with reason).
 

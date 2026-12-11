@@ -4,7 +4,7 @@
 
 - ✅ **Always do** — mandatory, enforced. Failing this is a must-fix at /audit.
 - ⚠️ **Ask first** — judgment call. Deviation is allowed but must be reasoned and logged in `deviations.md`.
-- 🚫 **Never do** — hard prohibition. Auto-flagged by hooks; rejection at /audit.
+- 🚫 **Never do** — hard prohibition; must-fix at /audit, where the reviewer enforces all of them. The optional post-edit hook (Claude Code only, when wired) checks just a few: hardcoded secrets and TypeScript syntax errors block; `console.log`/`debug`, `: any`, TODO/FIXME and files over 150 lines only warn.
 
 ## Import Order
 
@@ -60,6 +60,8 @@ File extensions and exact casing depend on your language and framework — `/set
 concrete conventions your stack actually uses.
 
 ## TypeScript Rules
+
+Applies to JavaScript/TypeScript projects. On another stack, follow the `coding-standards.md` companion `/setup` writes to `.project/rules/` instead.
 
 ### Strict Mode (enforced)
 - **Never** use `any` — use `unknown` with type guards, or a specific type alias or interface
@@ -172,16 +174,6 @@ try {
 - Add comments for: complex business logic, workarounds, performance decisions, security considerations
 - Don't add comments for self-explanatory code
 
-```typescript
-// ✅ Good: explains why
-// Debounce to prevent excessive API calls during typing
-const debouncedSearch = useDebouncedValue(searchTerm, 300)
-
-// ❌ Bad: explains what (already obvious)
-// Set debounced value with 300ms delay
-const debouncedSearch = useDebouncedValue(searchTerm, 300)
-```
-
 ## Code Quality Principles
 
 1. **DRY** — Extract repeated logic into utilities or hooks
@@ -207,82 +199,6 @@ fragments the unit's proof surface. To exceed a per-file size convention you nee
   the trade was not worth it.
 
 Splitting a guarded transaction to satisfy a size number is a regression, not progress.
-
-### Function Design for Maintainability
-
-```typescript
-// ✅ Good: Small, focused, testable
-function calculateDiscount(price: number, discountPercent: number): number {
-  return price * (1 - discountPercent / 100)
-}
-
-function applyTax(price: number, taxRate: number): number {
-  return price * (1 + taxRate / 100)
-}
-
-function calculateFinalPrice(price: number, discount: number, tax: number): number {
-  return applyTax(calculateDiscount(price, discount), tax)
-}
-
-// ❌ Bad: Does too much, hard to test individual parts
-function calculateFinalPrice(price: number, discount: number, tax: number, 
-  couponCode?: string, membershipLevel?: string, quantity?: number): number {
-  // 50 lines of nested logic...
-}
-```
-
-### Data Flow Patterns
-
-The framework-specific hooks below (`useData`, `useAction`) are illustrative placeholders — swap
-in whatever data-fetching/mutation primitives your actual stack provides.
-
-```typescript
-// ✅ Good: Unidirectional data flow
-// Container fetches → passes to presentation → receives callbacks
-function SessionListContainer() {
-  const sessions = useData(fetchSessions)
-  const deleteSession = useAction(removeSession)
-
-  const handleDelete = async (id: string) => {
-    await deleteSession(id)
-  }
-
-  return <SessionList sessions={sessions ?? []} onDelete={handleDelete} />
-}
-
-// ❌ Bad: Bidirectional/tangled data flow
-function SessionList() {
-  const sessions = useData(fetchSessions) // fetches its own data
-  const [localFilter, setLocalFilter] = useState("") // local state mixed with remote
-  const parentCallback = useContext(ParentContext) // implicit dependency
-}
-```
-
-### Type Safety for Extensibility
-
-```typescript
-// ✅ Good: Discriminated union — easy to add new types
-type StepType = 
-  | { type: "activity"; instructions: string; hints: string[] }
-  | { type: "feedback"; rubric: string; autoGrade: boolean }
-  | { type: "branching"; condition: string; nextStepId: string }
-
-function renderStep(step: StepType) {
-  switch (step.type) {
-    case "activity": return <ActivityStep {...step} />
-    case "feedback": return <FeedbackStep {...step} />
-    case "branching": return <BranchingStep {...step} />
-    // Adding new type = add case here, TypeScript catches missing cases
-    default: return assertNever(step)
-  }
-}
-
-// ❌ Bad: String checks — easy to miss cases
-function renderStep(step: { type: string; data: any }) {
-  if (step.type === "activity") return <ActivityStep data={step.data} />
-  // Easy to forget a type, no compile-time safety
-}
-```
 
 ### Avoiding Future Refactors
 
@@ -375,7 +291,7 @@ When abandoning or reverting an approach (e.g., switching from library A to libr
 - Framework/build **plugins** — these can silently interfere even with no visible code references
 - **File-based routing** directories (if your framework uses file-based routing) — leftover route files can shadow or block expected routes
 
-A partial revert is worse than no revert — leftover config can cause silent failures with no error output. Check your project's issue log for past occurrences of this class of bug.
+A partial revert is worse than no revert — leftover config can cause silent failures with no error output.
 
 ## CSS Scoping for Shared Component Classes
 
@@ -402,8 +318,6 @@ Before importing an API from a third-party library, **verify the API exists in t
 2. Match patterns already used by the project
 3. If the import doesn't exist, check `node_modules/<pkg>/` or the changelog for your version
 
-Check your project's issue log for past occurrences of this class of bug.
-
 ## Data Model Migration End-to-End
 
 After changing a data model (adding fields, renaming, migrating to a new structure), **verify all code paths read from the new source**. Updating only the write path while leaving readers on the old field creates silent bugs.
@@ -413,8 +327,7 @@ After changing a data model (adding fields, renaming, migrating to a new structu
 2. Update each reader to use the new field/structure
 3. Verify UI actions that write data go through the new path
 4. If the old field is deprecated, remove it or add a migration
-
-Check your project's issue log for past occurrences of this class of bug.
+5. If a client echoes a server projection back through a replace-style upsert (omitted fields are overwritten), the projection must be lossless — see `data-modeling.md`
 
 ## Producer and Reader Share One Bound
 

@@ -93,7 +93,7 @@ Show:
 
 ## Output Format
 
-```markdown
+````markdown
 ## UI Design: [Feature Name]
 
 ### Component Hierarchy
@@ -128,7 +128,7 @@ client component).
 
 ### Next Steps
 Attach these skeletons to the UI scope in `plan.md` and proceed, or adjust the hierarchy first.
-```
+````
 
 ## Confirmation Gate
 

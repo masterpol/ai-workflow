@@ -37,7 +37,7 @@ until the user explicitly approves a remediation plan.
    | Yarn Berry | `yarn npm audit --all --json` | `yarn outdated --json` |
    | Yarn Classic | `yarn audit --json` | `yarn outdated --json` |
    | Bun | `bun audit` when available | `bun outdated` when available |
-   | Python | `pip-audit -r <requirements-file>` or `pip-audit --locked` when already installed | `pip list --outdated` only in a confirmed project virtual environment |
+   | Python | `pip-audit -r <requirements-file>` or `pip-audit --locked <project-dir>` for a project with a `pylock.*.toml`, when already installed | `pip list --outdated` only in a confirmed project virtual environment |
    | Ruby | `bundle-audit check` when already installed | `bundle outdated` |
    | Rust | `cargo audit` when already installed | `cargo outdated` when already installed |
    | Go | `govulncheck ./...` when already installed | `go list -m -u all` |

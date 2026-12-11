@@ -87,7 +87,7 @@ alert, an inline banner, etc.
 | Success | Short, positive: "Session created", "Changes saved" |
 | User error | Specific: "Title is required", "Session already active" |
 | System error | Generic + retry hint: "Failed to save — please try again" |
-| Loading | Only for operations > 1s: show a loading indicator, then dismiss it |
+| Loading | No indicator for operations under ~200ms; show a pending/skeleton state once an operation is visibly waiting (over ~1s), then dismiss it |
 
 ---
 
@@ -114,6 +114,8 @@ your data-fetching layer provides (React Query, SWR, framework-native hooks, etc
 - Match the shape of the real content (same height/width proportions)
 - Use a pulse/shimmer animation for skeleton placeholders
 - Never show a spinner for operations completing in < 200ms
+- Never leave a blank screen or crash while data is in flight, and render an explicit empty state when
+  the result has no items
 
 ---
 

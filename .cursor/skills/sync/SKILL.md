@@ -14,7 +14,7 @@ description: Bidirectional sync between local workflow tasks and a Notion databa
 You are running the **SYNC** skill. This connects the local AI development workflow to a Notion task board.
 
 ## Prerequisites
-- Notion MCP server must be configured in `.mcp.json`
+- The active harness must provide a Notion connection with the tools for the requested direction
 - The Notion integration must have access to the target page
 
 ## First-Time Setup
@@ -24,9 +24,9 @@ If `.project/notion-config.json` does not exist or has no `databaseId`:
 1. **Ask the user for the Notion page name or URL** to use as the parent page for the task
    database (e.g. "`<Project Name>` Tasks"). Do not guess a page name — search only once you
    have one to look for.
-2. **Find the parent page** using `notion-search` with the name/URL the user gave you.
+2. **Find the parent page** with the connected Notion search tool and the name or URL the user gave you.
 
-3. **Create the database** using `notion-create-database` with this schema:
+3. **Create the database** with the connected Notion tool. Translate this field map to the tool's actual input schema and keep these property names, types, and options:
 
 ```json
 {
@@ -90,7 +90,7 @@ If `.project/notion-config.json` does not exist or has no `databaseId`:
 }
 ```
 
-3. **Save the database ID** to `.project/notion-config.json`:
+4. **Save the database ID** to `.project/notion-config.json`:
 ```json
 {
   "databaseId": "<id>",
@@ -105,15 +105,15 @@ If `.project/notion-config.json` does not exist or has no `databaseId`:
 
 1. **Read local tasks** from:
    - `.project/status.md` — active/completed tasks
-   - TaskList tool — pending deferred tasks
+   - The active harness's task list, if available — pending deferred tasks
    - `.project/runs/` — recently completed work
 
-2. **Query Notion database** using `notion-query-data-sources` to get existing entries
+2. **Query the configured Notion data source** with the connected tool. Resolve the data-source ID from the stored database ID when the tool requires it.
 
 3. **For each local task**:
    - Search Notion by "Local ID" property
-   - If found: compare status/priority — update if changed locally (use `notion-update-page`)
-   - If not found: create new page (use `notion-create-pages`)
+   - If found: compare status/priority — update if changed locally (with the connected page-update tool)
+   - If not found: create new page (with the connected page-creation tool)
 
 4. **Map statuses**:
    | Local Status | Notion Status |
@@ -136,12 +136,12 @@ If `.project/notion-config.json` does not exist or has no `databaseId`:
 2. **For each Notion task**:
    - Match by "Local ID" to find the corresponding local task
    - If status changed in Notion (e.g., user moved it to "In Progress" or "Completed"):
-     - Update the local task via TaskUpdate
+     - Update the matched task through its authoritative local task interface. If the harness only supports reading it, report the change as pending.
      - Report the change to the user
    - If a NEW task was created in Notion (no Local ID):
      - Report it to the user and ask if they want to create a local task
 
-3. **Update `lastSyncAt`** in `.project/notion-config.json`
+3. **Update `lastSyncAt`** in `.project/notion-config.json`. Keep the old value while any change is reported as pending, so the next pull returns it.
 
 ### Full Sync (Default)
 
@@ -185,10 +185,10 @@ The resume skill will:
 
 ## Error Handling
 
-- If Notion MCP server is not available: inform user to restart Claude Code
+- If the Notion connection is unavailable, report the missing capability for the active harness and keep the local sync state unchanged.
 - If API rate limited: wait and retry (max 3 attempts)
 - If database not found: re-run setup
-- If page update fails (known issue with notion-update-page): log warning, skip update, report to user
+- If a page update fails, report the error and the affected task, and leave that task pending for retry.
 
 ## Config File
 
@@ -196,8 +196,8 @@ The resume skill will:
 ```json
 {
   "databaseId": "xxx-xxx-xxx",
-  "createdAt": "2026-03-09",
-  "lastSyncAt": "2026-03-09T14:30:00Z",
+  "createdAt": "YYYY-MM-DD",
+  "lastSyncAt": "YYYY-MM-DDTHH:MM:SSZ",
   "taskMap": {
     "local-task-1": "notion-page-id-1",
     "local-task-2": "notion-page-id-2"
@@ -210,4 +210,4 @@ The `taskMap` tracks which local tasks map to which Notion pages for efficient u
 ## Output
 - Sync summary with counts
 - Any conflicts or issues found
-- Updated config with new lastSyncAt
+- Updated config (`lastSyncAt` as in Pull step 3)

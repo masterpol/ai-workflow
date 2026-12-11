@@ -80,7 +80,7 @@
             "command": "node --experimental-strip-types --disable-warning=ExperimentalWarning \".claude/hooks/post-edit-check.mts\""
           }
         ],
-        "description": "Deterministic post-edit quality gate: secrets, console.log, oversized components, missing auth guards, boundary + client-hook violations, TS syntax"
+        "description": "Deterministic post-edit quality gate: blocks on hardcoded-secret formats and TS syntax errors; warns on console.log, any, TODO comments and files over 150 lines"
       },
       {
         "matcher": "Bash",

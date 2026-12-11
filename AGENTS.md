@@ -44,10 +44,10 @@ a persistent knowledge graph, and cost-aware model routing.
 |-------|----------|---------|
 | shape | `.claude/skills/shape/SKILL.md` | Frame problem, set appetite, name rabbit holes, no-gos |
 | shape-lite | `.claude/skills/shape-lite/SKILL.md` | Compressed framing for small tasks or user rejections; standalone or patches an active pitch |
-| critique | `.claude/skills/critique/SKILL.md` | Pre-bet red-team (big-batch + AI scopes) |
+| critique | `.claude/skills/critique/SKILL.md` | Pre-bet red-team (big-batch or AI-prompt scopes) |
 | plan | `.claude/skills/plan/SKILL.md` | Decompose into independent scopes with checkable exits |
 | build | `.claude/skills/build/SKILL.md` | Execute scopes, hill-tracked, verify before done |
-| audit | `.claude/skills/audit/SKILL.md` | Parallel review/security/test/ux/i18n/eval fan-out |
+| audit | `.claude/skills/audit/SKILL.md` | Parallel review/security/test/ux/i18n/eval/cross-pitch fan-out |
 | ship | `.claude/skills/ship-pitch/SKILL.md` | Reconcile pitch↔impl, extract knowledge, compact status |
 | cooldown | `.claude/skills/cooldown/SKILL.md` | Promote issue→pattern→rule, prune, triage backlog |
 
@@ -56,6 +56,7 @@ a persistent knowledge graph, and cost-aware model routing.
 | Claude Code | `.claude/skills/` | `.claude/agents/` |
 | OpenCode | `.opencode/commands/` and `.claude/skills/` | `.opencode/agents/` |
 | Codex | `.agents/skills/` | `.codex/agents/` |
+| Cursor | `.cursor/skills/` | `.cursor/agents/` |
 
 When a harness lacks native commands or dispatch, open the matching phase `SKILL.md` and run
 constrained role passes sequentially. Never skip gates or evidence requirements because an
@@ -70,7 +71,7 @@ Key roles: `security-reviewer`, `code-reviewer`, `test-coverage-checker`,
 `ux-reviewer`, `i18n-checker`, `eval-runner`, `skeptic`, `architect`, `planner`,
 `build-error-resolver`, `refactor-cleaner`.
 
-**Nested dispatch:** any phase or agent may spawn further sub-agents for independent subtasks —
+**Nested dispatch:** any phase, or an agent whose tool list allows it, may spawn further sub-agents for independent subtasks —
 not just the fan-outs already named in `/critique` and `/audit` — when the active harness
 supports it, and pick each spawned subtask's model by its own complexity, not the parent's
 profile. Falls back to a sequential pass on a harness without nested dispatch. See "Sub-agent
@@ -155,7 +156,7 @@ Norandino, live in their own repositories (`../lasallenorandi`) and are not trac
 - `ai-framework/` holds `workflow/` (phase docs), `rules/` (stack-agnostic rules), `hooks/` (wiring
   template and hook scripts), `scripts/` (Node tools with tests), `integrations/` (harness and skill
   docs) and `templates/project/` (the scaffold copied into projects).
-- `.project/` holds this checkout's own records: pitches, knowledge graph, runs and status.
+- `.project/` holds this checkout's own records: pitches, knowledge entries, runs and status.
   `.project/metrics/` is Git-ignored local data.
 
 ### Technology

@@ -24,8 +24,8 @@ ARCHIFY_UPDATE_CHECK_DISABLED=1 node .project/skills/packages/tt-a1i/archify/arc
 ARCHIFY_UPDATE_CHECK_DISABLED=1 node .project/skills/packages/tt-a1i/archify/archify/bin/archify.mjs deliver <type> .project/reports/<draft> .project/reports/<page>.html --json
 ```
 
-`--depth simple|project` (default `auto`): `project` depth is used when `.project/.bundle-sync.json` exists, so a
-project with the workflow installed gets it and this bundle's own checkout stays `simple`. `--root <dir>` targets another project; `--now <ISO time>` fixes the stamp. Generated files in
+`--depth simple|project` (default `auto`): `project` depth is used when `.project/.bundle-sync.json` is readable.
+`bundle-sync` writes that file, so a checkout it never synced gets `simple`. `--root <dir>` targets another project; `--now <ISO time>` fixes the stamp. Generated files in
 `.project/reports/` are git-ignored. `--explainer` takes a draft name from the page list below and
 writes only inside `.project/reports/`, creating `.project` and `reports` only after checking that any existing one is a plain directory (never a link).
 
@@ -169,26 +169,21 @@ still loads one whole directory listing before its budget applies. The page uses
 Diagram IDs are generated (`e1`, `d3`, …), never derived from names. Relationships are resolved on the raw names first.
 Every label goes through the same redaction and inert-markup step as other text.
 
-### What was dropped from the old report
-
-The old snapshot (`state-snapshot`, `state-render`, fragment checking) is replaced, not ported. Gone, by decision:
-the `project`, `doneWork`, `runs`, `metrics` and `tokens` sections; the bespoke folder-structure diagram and
-project-type guess (the database and folder-structure sections are back at project depth, rendered by Archify from collector
-facts); theme extraction from the project's CSS; the AI-analysis fragments and their
-evidence/number-binding checks. Token and time figures come from the token report, not `/state`. What stays:
-status labels, evidence paths, bounded reads, secret redaction and symlink refusal.
+There is no metrics or token section: token and time figures come from the token report, not `/state`.
 
 ## What it reads, and what it never does
 
-Reads a fixed allowlist: `.project/status.md` (the "Active pitches" and "Recent ships" tables),
+The facts sections read a fixed allowlist: `.project/status.md` (the "Active pitches" and "Recent ships" tables),
 `.project/.bundle-sync.json`, `VERSION`, `graphify-out/graph.json` and `.project/skills/registry.json`.
+Project depth and the other pages also read the sources named in their tables above, with their own limits.
 Every path segment is checked with `lstat`, so a symlink at any level (not only the file) is refused, as is any path that
 resolves outside the project. Reads are size-bounded (1 MiB, 64 MiB for the graph, 64 KB of markdown scanned). Lists are
 capped at 100 rows and 20 knowledge types (the rest count under `other`); a capped or truncated fact is `stale` with a note,
 its true count is still reported, and the page says "at least". An unavailable fact never prints a number.
 
 Never reads `.env*`, `credentials.json`, `settings.local.json` or session transcripts, never opens or queries a database (it reads
-SQL files as text) or a network connection, never runs a script the analyzed project supplies, and starts no child process. Every
+SQL files as text) or a network connection, and never runs a script the analyzed project supplies. `facts-gather.mts` starts no
+child process; the opt-in star map is the one step that does (see "Dependency star map"). Every
 captured string is cut to 200 characters, normalised, scrubbed of credential-shaped text (replaced with
 `(redacted)`) and stripped of characters Archify would parse (`< > ` * [ ] | { } \ ~ _ # !` become inert
 look-alikes), so a pitch named `<script>` or `[x](javascript:…)` arrives as plain text.

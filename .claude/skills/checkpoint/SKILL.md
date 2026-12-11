@@ -29,6 +29,6 @@ Phase: {phase} • Current scope: {S#} at {hill position}
 - {specific action}
 ```
 
-3. Make sure `hill.md` reflects the scope positions reached this session, and that any drift or incident is already in `deviations.md` / `log.md` — the checkpoint points at those, it does not copy them.
+3. Save progress in the owning record: `hill.md` for planned work, `log.md` for a direct bug fix, or the approved `pitch.md` card for standalone `/shape-lite`. The checkpoint points to the existing progress, deviation and incident records, instead of copying them or creating missing planning files.
 4. In `.project/status.md`, update only that pitch's row (Hill, Phase, Last touched). Never write checkpoint detail into `status.md`; it is a ≤100-line index.
 5. Confirm: `✓ Checkpoint saved — resume with /resume {slug} → {next step}`.
