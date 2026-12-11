@@ -149,7 +149,7 @@ node ai-framework/scripts/bundle-sync.mts [--source <path> | --repo <url>] [--ba
 ```
 
 Use the same source, base ref and `--prune` in the preview and the apply; preview again and get approval if any of them changes.
-Add `--overwrite-unverified` only when the approved summary said that the `unverified` files would be overwritten.
+The dry run always lists `unverified` files as kept. Add `--overwrite-unverified` only when the human approved overwriting them in Step 2, after you named each one.
 Apply writes `new` and `changed` files. It preserves `local` and `conflict` contents, with case-only path normalization where applicable. Flagged content needs
 manual merging, apart from the recognized workflow path migration described above.
 `--prune` deletes `removed` files only when they are `unmodified` versus base. One exception: `--apply` alone also removes the retired `ship` command adapters (the command is now `ship-pitch`) only when a file's content is exactly one this bundle shipped and the source has the renamed skill (the sync receipt is not consulted); any other copy is kept and named in a next step. Records the

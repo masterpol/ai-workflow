@@ -1,7 +1,7 @@
 # Graph Report - prompt-audit-2-81-0  (2026-12-11)
 
 ## Corpus Check
-- 842 files · ~954,461 words
+- 842 files · ~954,499 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 32 file(s) not represented in the graph (top: .toml 18, (none) 10, .toon 4)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `a16d8c5f`
+- Built from commit: `2ca3a4d3`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -702,7 +702,7 @@ Nodes (101): blocked(), blockedText(), deps, fixture(), run(), PHASES, repo, scr
 
 ### Community 52 - "/impact — Impact Analysis"
 Cohesion: 0.06
-Nodes (29): impact, 1. Load the design plan, 2. Trace downstream consumers, 3. Check boundary violations, 4. Identify affected tests, 5. Check knowledge graph for relevant warnings, 6. Risk summary, Confirmation Gate (+21 more)
+Nodes (29): impact, 1. Load the draft plan, 2. Trace downstream consumers, 3. Check boundary violations, 4. Identify affected tests, 5. Check knowledge graph for relevant warnings, 6. Risk summary, Confirmation Gate (+21 more)
 
 ### Community 53 - "instruction-loading.test.mts"
 Cohesion: 0.08
@@ -1749,7 +1749,7 @@ Nodes (4): Hill chart: {slug}, Hill positions reference, Positions, Stuck-uphill
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `RuntimeDeps` connect `RuntimeDeps` to `mcp.mts`, `skill-vendors.test.mts`, `orca-dispatch.mts`, `pitch-archive.mts`, `workflow-metrics-report.mts`, `config-migrate.mts`, `runDirect`, `token-tool.mts`, `review-bench.mts`, `token-usage-report.mts`, `graphify.mts`, `FsDeps`, `index.md`, `spawnSync`, `workspace-report.mts`, `workflow-metrics-state.test.mts`, `workflow-metrics-state.mts`, `orca-diff-admit.mts`, `orca-contract.mts`, `orca-diff-admit.test.mts`, `session-ledger.mts`, `mcp-remove.mts`, `mcp-install.mts`, `mcp-sync.mts`, `state-star-map.mts`, `test-helpers.mts`, `orca-evidence.mts`, `flow-join.mts`, `orca-eval-grader.mts`, `mcp-json-entry.mts`, `skill-source.mts`, `MCP servers: server list and access contract`, `flow-report.test.mts`, `graphify-relations.mts`, `createNodeDeps`, `facts-gather.mts`, `token-tool.test.mts`, `mcp-json-entry.test.mts`, `orcaMultiAgentEnabled`, `orca-dispatch.test.mts`, `runtime.test.mts`, `skill-registry.mts`, `setup-validator.mts`, `archify-draft.mts`, `workflow-doctor.test.mts`, `skill-defaults.mts`, `config.mts`, `project-state.mts`, `orca-run.mts`, `mcp-vendors.mts`, `outcome-record.mts`, `orca-run.test.mts`, `orca-launch-gate.mts`, `config.test.mts`, `mcp-registry.mts`, `orca-ledger.mts`, `entry.mts`, `skill-defaults.test.mts`, `pre-ship-verify.mts`, `Source-review supplement: state-ai-authoring`, `consolidation-migrate.mts`, `node.mts`, `toon-data.mts`, `data-file.mts`, `stuck-uphill-detector.mts`, `orca-policy.mts`, `browser-runtime.mts`, `facts-project.test.mts`, `migrate.mts`, `facts-project.mts`, `skill-vendors.mts`, `orca-apply.mts`, `orca-launch-gate.test.mts`, `config-migrate.test.mts`, `skill-sync.mts`, `workflow-doctor.mts`, `orca-reconcile.mts`, `legacy-upgrade.mts`, `validate.test.mts`, `orca-apply.test.mts`, `add-skill.test.mts`, `bundle-sync.mts`, `env.mts`, `Event contract`, `project-state.test.mts`, `workflow-capture.mts`, `pitch-compress.mts`, `orca-preflight.mts`, `orca-evidence.test.mts`, `post-edit-check.mts`, `flow-report.mts`, `bun.mts`, `types.mts`, `skill-sync.test.mts`, `orca-start.test.mts`, `Pattern: a source scanner fails closed on whatever it cannot read`, `orca-start.mts`, `Compaction record: ts-runtime-injection`?**
-  _High betweenness centrality (0.137) - this node is a cross-community bridge._
+  _High betweenness centrality (0.138) - this node is a cross-community bridge._
 - **Are the 9 inferred relationships involving `RuntimeDeps` (e.g. with `Event contract` and `Boundary validator`) actually correct?**
   _`RuntimeDeps` has 9 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `TsDiagnostic`, `Plain`, `testDeps` to the rest of the system?**

@@ -4,7 +4,7 @@
 
 - ✅ **Always do** — mandatory, enforced. Failing this is a must-fix at /audit.
 - ⚠️ **Ask first** — judgment call. Deviation is allowed but must be reasoned and logged in `deviations.md`.
-- 🚫 **Never do** — hard prohibition; must-fix at /audit, where the reviewer enforces all of them. The optional post-edit hook (Claude Code only, when wired) checks just a few: hardcoded secrets block; `console.log`/`debug`, `: any`, TODO/FIXME and files over 150 lines only warn.
+- 🚫 **Never do** — hard prohibition; must-fix at /audit, where the reviewer enforces all of them. The optional post-edit hook (Claude Code only, when wired) checks just a few: hardcoded secrets and TypeScript syntax errors block; `console.log`/`debug`, `: any`, TODO/FIXME and files over 150 lines only warn.
 
 ## Import Order
 

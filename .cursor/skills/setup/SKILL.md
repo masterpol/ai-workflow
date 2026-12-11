@@ -80,7 +80,7 @@ Refresh all, Merge and Selective never rewrite, delete or regenerate `.project/c
 
 **Wait for user choice before proceeding.**
 
-- **Refresh all**: Re-scan and overwrite (same as first-time setup)
+- **Refresh all**: Re-scan and replace the approved setup outputs (same as first-time setup)
 - **Merge**: Re-scan, then for each file show what changed since last generation. Present side-by-side: current content vs new scan results. Let the user pick per-section what to keep.
 - **Selective**: Let the user pick which files to regenerate. Skip the rest.
 - **Cancel**: Do nothing.

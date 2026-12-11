@@ -225,9 +225,9 @@ Steps:
    (`uv tool run --from graphifyy`, pinned), creates `.graphifyignore` and the `.gitignore` block, installs
    the pre-commit graph rebuild (the commit includes the graph), migrates a legacy `.project/knowledge/graph.json` if present, scans `.project/knowledge/{decisions,patterns,entities,issues}/`, and writes
    `graphify-out/graph.json` (machine-readable — nodes, edges, tag index) and
-   `.project/knowledge/index.md` (human-readable catalog). At this point the scaffold is empty, so
-   this just produces the initial empty graph — the point is that it exists and every later phase
-   that writes a knowledge entry can rebuild it the same way, so the graph never drifts from the
+   `.project/knowledge/index.md` (human-readable catalog). The scaffold has no knowledge entries
+   yet, so the catalog is empty, but the graph already holds the project's code, documents and workflow relations. Every later phase
+   that writes a knowledge entry rebuilds it the same way, so the graph never drifts from the
    entries on disk. See `ai-framework/scripts/graphify.mts`'s header comment for how it works.
 6. **Workflow settings:** copy `ai-framework/templates/ai-workflow.example.toon` to `ai-workflow.toon` in the project
    root. It holds the runner (`node` or `bun`), the `models` block the doctor requires, and the Orca opt-in

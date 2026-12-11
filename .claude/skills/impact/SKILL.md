@@ -29,7 +29,7 @@ Before writing code, systematically identify every file, test, consumer, and pat
 
 ## Steps
 
-### 1. Load the design plan
+### 1. Load the draft plan
 Read the draft pitch plan and extract:
 - Files to create (new)
 - Files to modify (existing)
