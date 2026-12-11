@@ -60,6 +60,7 @@ their own tables.
 
 An audit is clean only when all required reviews are complete and there are zero must-fix findings. An incomplete
 review keeps the audit open even when it reports no findings; follow "Incomplete reviews" in `phases/3-audit.md`.
+The one exception is a hotfix: at its `/audit end` gate the owner may accept a named incomplete review as residual risk.
 
 | Phase | small-batch | big-batch | bug-fix | hotfix |
 |-------|-------------|-----------|---------|--------|
@@ -124,7 +125,7 @@ Detail lives per-pitch in `pitches/{slug}/`; history lives in `.project/runs/`.
 
 ## Multi-pitch parallel work (first-class)
 
-Each shaped pitch lives in its own folder. `/resume {slug}` loads only that pitch's context (~2K tokens). `/switch {slug}` checkpoints current and loads target. Worktrees-per-pitch are the default for big-batch (isolates parallel subagent file changes; orchestrator merges on completion); small-batch can share the main worktree if file sets are disjoint.
+Each shaped pitch lives in its own folder. `/resume {slug}` loads only that pitch's context (~2K tokens). `/switch {slug}` checkpoints current and loads target. Worktrees-per-pitch are the default for big-batch (isolates parallel subagent file changes; orchestrator merges on completion); small-batch can share the main worktree when its scopes run one at a time, or in parallel only through Orca dispatch (see **Parallel subagents** in `phases/2-build.md`).
 
 Cross-pitch contention is checked twice:
 - **Pre-bet** at `/critique` by `cross-pitch-projector` (against breadboard's projected file set)

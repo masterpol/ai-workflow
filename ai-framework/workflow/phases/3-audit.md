@@ -120,6 +120,10 @@ If required checks remain unfinished, record `independent: not-completed`, repor
 audit open. Do not auto-advance to `/ship-pitch` or claim a clean audit while a required review remains incomplete.
 Author-run checks remain labelled `author-run`; they do not replace the required reviewer.
 
+Hotfix is the only exception. At the hotfix audit-end gate the owner may accept a named incomplete review as residual
+risk. Record in `audit.md` the review's name, the checks it did not finish and the owner's acceptance; without that
+record the audit stays open. Every other appetite keeps the audit open until each required review is complete.
+
 ## Synthesis (single-threaded, main thread)
 
 After dispatch, main thread combines findings into a single report:
@@ -175,7 +179,7 @@ For every AI-prompt scope, as defined in `0-shape.md` (including model, paramete
 1. Load the project’s pinned baseline. See **The baseline** in `ai-framework/rules/eval-harness.md` for the standard layout (`.project/evals/baseline.json`).
 2. Run new code against golden cases (mandated at `/shape`)
 3. Compute per-criterion delta
-4. **Any criterion regressing by > 0.3 = must-fix**
+4. **Any criterion regressing by > 0.3, or scoring below the project's minimum (2.0 when none is set), = must-fix**
 5. Should-fix tier: regression between 0.2 and 0.3 (catches subtler drifts)
 
 ## Cross-pitch conflict check
@@ -192,7 +196,7 @@ Triggers when ≥ 2 active pitches in `.project/pitches/`. Output:
 | small-batch | 2 | no — auto-flow to /ship-pitch if zero must-fix and all required reviews are complete |
 | big-batch | 3 | yes — present synthesis, ask |
 | bug-fix | 2 | no — auto-flow to /ship-pitch if zero must-fix and all required reviews are complete |
-| hotfix | 1 (single pass) | yes — must explicitly accept residual risk |
+| hotfix | 1 (single pass) | yes — must explicitly accept residual risk, including any named incomplete review |
 
 ## Output
 
@@ -209,7 +213,8 @@ When the invocation is Orca-enabled and a worker’s changes await integration, 
 ## Confirmation gate
 
 Big-batch and hotfix only. Options: Approve → /ship-pitch / Revise (cycle 2) / Back to /build / Stop.
-An incomplete required review keeps the audit open for every appetite; see "Incomplete reviews".
+An incomplete required review keeps the audit open for every appetite except a hotfix whose owner recorded accepting
+that named review as residual risk; see "Incomplete reviews".
 
 ## Transition
 

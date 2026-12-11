@@ -90,7 +90,9 @@ When `/plan` flagged 2+ scopes as parallelizable and their dependencies are met:
 - Each returns: completion summary + evidenced exit criteria + deviations + log entries
 - Main thread validates evidence, applies fixes if needed, updates `hill.md`
 - Subagent failure → main thread either retries with more context or downgrades scope to "needs main-thread attention"
-- Parallel writers require isolated worktrees. In a shared worktree, only dispatch read-only work in parallel.
+- Parallel writers need either isolated worktrees or Orca dispatch. Orca dispatch is the only way for writers to share
+  one worktree, because it refuses tasks whose allowed paths overlap (the check is case-sensitive, so keep path case
+  consistent). Without either, run write scopes one at a time; only read-only work runs in parallel.
 
 ## Optional Orca coordination
 

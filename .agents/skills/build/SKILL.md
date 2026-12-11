@@ -5,4 +5,4 @@ description: Execute a planned pitch scope by scope. Hill-tracked progress, para
 
 # Build
 
-Follow `.claude/skills/build/SKILL.md` and `ai-framework/workflow/phases/2-build.md`. Use standard reasoning. Spawn only independent read-heavy work in parallel unless write scopes have isolated worktrees. Never mark a scope done without evidence.
+Follow `.claude/skills/build/SKILL.md` and `ai-framework/workflow/phases/2-build.md`. Use standard reasoning. Run parallel writers only in isolated worktrees or through Orca dispatch, as **Parallel subagents** in `2-build.md` says; otherwise run write scopes one at a time. Never mark a scope done without evidence.
