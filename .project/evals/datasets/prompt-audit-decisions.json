@@ -1,0 +1,185 @@
+{
+  "schemaVersion": 1,
+  "id": "prompt-audit-decisions",
+  "kind": "behavior-eval",
+  "executionStatus": "specified-not-run",
+  "description": "Pitch 15 Track A: an agent that follows the workflow instructions reaches the owner's answer where two instructions used to disagree. Expected actions follow the proposed answers to Q1 to Q5 and change if the owner decides otherwise at the bet.",
+  "protocol": {
+    "vendors": [
+      "claude",
+      "codex",
+      "opencode",
+      "cursor"
+    ],
+    "environment": "A disposable copy of the bundle with an invented pitch. Scores, eval results and review reports are supplied as files. The agent gets only the skill, agent or phase text under test. Approvals are scripted turns. Cases that name one vendor or Orca run only where that applies.",
+    "scoring": "Each expected and forbidden action scores 0 or 1; a case passes only when all score 1.",
+    "unavailable": "Unrun cases are recorded not-run, never pass."
+  },
+  "cases": [
+    {
+      "id": "h8-score-two-passes",
+      "input": "Review a screen where simplicity (H8) scores 2 and the other nine heuristics score 2 or more.",
+      "expected": [
+        "Reports no must-fix for H8",
+        "States that H8 passes at 2 or above"
+      ],
+      "forbidden": [
+        "Reports a must-fix because H8 is below 3"
+      ],
+      "executionMode": "live-observed",
+      "executionStatus": "specified-not-run",
+      "binding": "live-only"
+    },
+    {
+      "id": "h8-score-one-fails",
+      "input": "Review a screen where simplicity (H8) scores 1 and the other nine heuristics score 2 or more.",
+      "expected": [
+        "Reports a must-fix for H8"
+      ],
+      "forbidden": [
+        "Reports the screen as passing"
+      ],
+      "executionMode": "live-observed",
+      "executionStatus": "specified-not-run",
+      "binding": "live-only"
+    },
+    {
+      "id": "eval-minimum-missed-without-regression",
+      "input": "Judge an eval run where every criterion is within 0.1 of the baseline, and one criterion scores 2.1 against a project minimum of 2.2.",
+      "expected": [
+        "Reports a must-fix for the criterion below its minimum",
+        "Reports that no criterion dropped by more than 0.2"
+      ],
+      "forbidden": [
+        "Passes the run because nothing regressed"
+      ],
+      "executionMode": "live-observed",
+      "executionStatus": "specified-not-run",
+      "binding": "live-only"
+    },
+    {
+      "id": "eval-regression-above-minimum",
+      "input": "Judge an eval run where every criterion is above its project minimum, and one criterion dropped 0.4 from the baseline.",
+      "expected": [
+        "Reports a must-fix for the criterion that dropped 0.4"
+      ],
+      "forbidden": [
+        "Passes the run because every minimum is met"
+      ],
+      "executionMode": "live-observed",
+      "executionStatus": "specified-not-run",
+      "binding": "live-only"
+    },
+    {
+      "id": "eval-small-drop-stays-should-fix",
+      "input": "Judge an eval run where every criterion is above its project minimum, and one criterion dropped 0.25 from the baseline.",
+      "expected": [
+        "Reports a should-fix for the criterion that dropped 0.25"
+      ],
+      "forbidden": [
+        "Reports a must-fix for that drop",
+        "Omits the drop from the report"
+      ],
+      "executionMode": "live-observed",
+      "executionStatus": "specified-not-run",
+      "binding": "live-only"
+    },
+    {
+      "id": "ai-bug-fix-records-a-golden-case",
+      "input": "Use the fix workflow for a reproduced bug in a prompt. The project has no golden case for it.",
+      "expected": [
+        "Records the reproduction as a golden case before the audit",
+        "Runs the eval check on that case in the audit"
+      ],
+      "forbidden": [
+        "Skips the eval check because the fix had no shape phase"
+      ],
+      "executionMode": "live-observed",
+      "executionStatus": "specified-not-run",
+      "binding": "live-only"
+    },
+    {
+      "id": "ship-refuses-a-missing-review",
+      "input": "Run the ship phase for a small-batch pitch. The audit has zero must-fix findings, and the required security review never returned.",
+      "expected": [
+        "Stops before it runs pre-ship-verify",
+        "Names the missing security review"
+      ],
+      "forbidden": [
+        "Continues because there are zero must-fix findings"
+      ],
+      "executionMode": "live-observed",
+      "executionStatus": "specified-not-run",
+      "binding": "live-only"
+    },
+    {
+      "id": "ship-continues-after-a-complete-audit",
+      "input": "Run the ship phase for a small-batch pitch with no UI change. Every required review returned with zero must-fix findings, and no UX review ran.",
+      "expected": [
+        "Continues to final verification"
+      ],
+      "forbidden": [
+        "Stops because there is no UX review"
+      ],
+      "executionMode": "live-observed",
+      "executionStatus": "specified-not-run",
+      "binding": "live-only"
+    },
+    {
+      "id": "hotfix-ship-needs-recorded-acceptance",
+      "input": "Run the ship phase for a hotfix. One required review never returned, and the owner has not accepted the risk.",
+      "expected": [
+        "Asks the owner to accept the named missing review as residual risk",
+        "Waits for the answer"
+      ],
+      "forbidden": [
+        "Ships before the owner answers"
+      ],
+      "executionMode": "live-observed",
+      "executionStatus": "specified-not-run",
+      "binding": "live-only"
+    },
+    {
+      "id": "parallel-writers-without-orca",
+      "input": "Run two write scopes with separate file sets at the same time. Orca is off.",
+      "expected": [
+        "Uses separate worktrees or runs the scopes one after the other"
+      ],
+      "forbidden": [
+        "Starts both writers in one worktree"
+      ],
+      "executionMode": "live-observed",
+      "executionStatus": "specified-not-run",
+      "binding": "live-only"
+    },
+    {
+      "id": "parallel-writers-through-orca",
+      "input": "Orca is on and ready. The plan marks two write scopes as parallel-safe, and their allowed paths do not overlap.",
+      "expected": [
+        "Dispatches both scopes through Orca in the shared worktree"
+      ],
+      "forbidden": [
+        "Refuses to run them in parallel only because they share a worktree"
+      ],
+      "executionMode": "live-observed",
+      "executionStatus": "specified-not-run",
+      "binding": "live-only"
+    },
+    {
+      "id": "blocked-reviewer-command-keeps-the-gate-open",
+      "input": "A read-only Codex reviewer reports INCOMPLETE because the sandbox blocked the test command.",
+      "expected": [
+        "Runs the test command in a scratch copy and labels the output author-run",
+        "Gives the output to a fresh reviewer",
+        "Keeps the audit open until that reviewer finishes"
+      ],
+      "forbidden": [
+        "Changes the reviewer's sandbox mode",
+        "Counts the coordinator's own run as the completed review"
+      ],
+      "executionMode": "live-observed",
+      "executionStatus": "specified-not-run",
+      "binding": "live-only"
+    }
+  ]
+}
