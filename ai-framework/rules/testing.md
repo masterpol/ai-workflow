@@ -51,8 +51,8 @@ describe("<UnitName>", () => {
 
 ## Guards and Fixes
 
-These clauses were promoted from recurring pitch deviations; each is keyed to a knowledge
-entry under `.project/knowledge/` and supersedes ad-hoc handling.
+These clauses supersede ad-hoc handling. Where one came from a recorded issue or pattern, it links the
+entry under `.project/knowledge/`.
 
 - **Event units for completion evidence.** Hooks count completions by the lifecycle unit the
   hook declares (e.g. `SubagentStop`, request completion). A hook that fires at *launch*
@@ -118,9 +118,6 @@ this class of change.
 - Business-logic handlers: 80%+
 
 ## Guards and Fixes: Prove the Test Can Fail
-
-Promoted at the 2026-09-25 cooldown: mutation checks found real test gaps in four pitches, and one
-cycle-1 fix introduced a data-loss regression that only a re-review of the fix caught.
 
 - ✅ For every security guard or bound, remove or loosen it once and confirm a test fails. Record
   survivors: a survivor is either a missing test or a redundant layer, and the record says which.

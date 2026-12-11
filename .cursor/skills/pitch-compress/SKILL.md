@@ -29,10 +29,10 @@ node ai-framework/scripts/pitch-compress.mts inventory [--json]
 ```
 
 Lists every pitch under `.project/pitches/` (excluding `_templates/`, `_archive/`, `_parked/`).
-Only a pitch with a `SHIPPED.md` is **eligible**. Everything else — active, parked, no
-`SHIPPED.md`, or a hill chart still showing open scopes — is **preserved**, with the specific
-reason. Present the full list to the human; do not silently narrow it. A pitch whose directory
-is already gone (compacted in a prior run) reports `already compacted` from `done-work.md`.
+Only a pitch with a `SHIPPED.md` is **eligible**; everything else is **preserved**, with the specific reason. The script does not
+check the hill chart of a pitch that has a `SHIPPED.md`, so read its `hill.md`: if it shows open scopes, or anything else shows
+active work, preserve the pitch and surface the conflict. Present the full list to the human; do not silently narrow it. A pitch
+already compacted in a prior run reports `already compacted` (from `done-work.md` or an outcome record).
 
 ## Step 2 — Build the coverage ledger (real extraction work, not a script)
 
@@ -54,11 +54,9 @@ extraction already works:
 - Decisions, negative constraints, and requirements worth remembering but not "patterns" →
   `.project/knowledge/decisions/*.md` or the appropriate requirements/records location.
 - A short, honest summary of what shipped → goes into `done-work.md` in Step 3.
-- Anything genuinely not worth preserving (e.g. a resolved false-positive audit finding) → mark
-  it a `gap` in the ledger with a one-line reason, not silently dropped from the ledger.
+- Record every omission using the v2 disposition and reason below. A v2 `other` reason is a gap requiring human acceptance.
 
-Write the mapping as JSON (`{"sections":[{"source":"...","status":"extracted"|"gap","destination":"path"|null,"reason":"..."}]}`)
-and commit it:
+Write the version 2 JSON mapping below and commit it:
 
 ```sh
 node ai-framework/scripts/pitch-compress.mts commit-ledger <slug> --file <ledger.json> --apply
@@ -78,8 +76,7 @@ claiming "everything extracted" is never sufficient by itself; the ledger is the
 
 ### Ledger version 2 (the authoring format)
 
-A mapping with `"schemaVersion": 2` is the format to write; a mapping without one still commits the original version 1 byte for byte, so
-existing ledgers and tooling keep working. Version 2 asks for what version 1 let an author skip:
+Use `"schemaVersion": 2` for new mappings. `commit-ledger` and `remove` still accept version 1. The following partial example illustrates the shape. The submitted ledger must cover all required sections and files.
 
 ```json
 {"schemaVersion": 2,
@@ -97,10 +94,10 @@ existing ledgers and tooling keep working. Version 2 asks for what version 1 let
 - `otherFiles` accounts for every file in the pitch that no section covers (`pitch.md`, plans, notes, data, a `deviations.md` or `log.md` with no sections). `bodyHash` and file `hash`
   are computed by the tool and stored; one you supply must match the live content, so a judgment made against older text is refused.
 - `pitch-archive.mts remove` reads both versions and refuses on any doubt (stale hash, unlisted file, unknown version) before deleting anything.
-- A folder of many files (staging, reviewer prompts, snapshots) is accounted for by one **group** entry in `otherFiles`: a `path` ending in `/` (relative to the pitch folder) with a `disposition` and a `reason`, or a `destination` and `helps`. The tool computes the file `count` and a tree `hash` over every member's path and hash, and a `count` or `hash` you supply must match. A file added, dropped, renamed or edited inside the folder invalidates the entry, and `remove` re-checks it. A file belongs to one entry, so a group cannot overlap a single entry or another group. Limits: 200 ledger entries, 2000 files outside the covered sections.
+- A folder of many files (staging, reviewer prompts, snapshots) is accounted for by one **group** entry in `otherFiles`: a `path` ending in `/` (relative to the pitch folder) with a `disposition` and a `reason`, or a `destination` and `helps`. The tool computes the file `count` and a tree `hash` over every member's path and hash, and a `count` or `hash` you supply must match. A file added, dropped, renamed or edited inside the folder invalidates the entry, and `remove` re-checks it. A file belongs to one entry, so a group cannot overlap a single entry or another group. Limits: 200 section rows, 200 `otherFiles` rows (a group counts as one row), and 2,000 files outside the covered sections.
 - A destination is judged by what it is, not how it is spelled: a path that resolves (through a symlink, another letter case or a character the disk folds) into a pitch folder, `.project/pitches` or the compaction folder is refused, for version 1 as well as version 2. `SHIPPED.md`, `deviations.md` and `log.md` also appear in `otherFiles` with a whole-file hash, because text outside their sections belongs to no section.
 
-`/ship-pitch` is unchanged by this: it does not yet write version 2 or an outcome record. That arrives with the `ship-consolidate-step` pitch.
+`/ship-pitch` does not write a version 2 ledger or an outcome record.
 
 ## Step 3 — Write done-work.md
 
@@ -125,14 +122,13 @@ node ai-framework/scripts/pitch-archive.mts verify <slug>
 ```
 
 Writes `.project/compaction/archives/<slug>-<date>/` — a byte-for-byte copy of the pitch
-directory plus a checksummed manifest, **outside** `.project/pitches/` entirely. `verify`
-re-hashes everything. Do not proceed to Step 5 unless `verify` passes clean.
+files and their modes under `files/` plus `manifest.json` and `ARCHIVE-CHECKSUM`, outside `.project/pitches/`. `verify` rechecks the contents and modes. Do not proceed to Step 5 unless the JSON reports `valid: true` for the archive just created. A zero exit code alone does not establish validity.
 
 ## Step 5 — Gate
 
 Present to the human, per this project's confirmation-gate rule — **Approve / Revise / Back /
 Stop**: the ledger's coverage and any accepted gaps, the archive location and verification
-result, and the exact list of files `remove` would delete. This is the one point where a human
+result, and the exact list of files `remove` would delete, taken from the verified archive's `manifest.json` `files` keys under `sourceRoot`. The remove preview reports a count. This is the one point where a human
 must explicitly say yes to a deletion — never proceed past it without that approval.
 
 ## Step 6 — Remove (only after approval)
@@ -142,18 +138,17 @@ node ai-framework/scripts/pitch-archive.mts remove <slug> --apply
 ```
 
 Refuses unless the source content still matches what was archived (a concurrent edit since
-Step 4 is a conflict, not a silent overwrite), the committed ledger has coverage `1.0`
-(including accepted gaps), and `--apply` is passed. Uses the same transaction/recovery machinery
+Step 4 is a conflict, not a silent overwrite), the committed ledger still covers all required entries
+(and contains the required gap approvals), and `--apply` is passed. Uses the same transaction/recovery machinery
 `add-skill` already relies on, so an interrupted removal is recoverable, not corrupting.
 
 ## Restore
 
 ```sh
-node ai-framework/scripts/pitch-archive.mts restore <slug> [--to /absolute/path] --apply
+node ai-framework/scripts/pitch-archive.mts restore <slug> [--to /absolute/path] [--force] [--apply]
 ```
 
-Reproduces the original pitch directory byte-for-byte from its verified archive. Refuses to
-overwrite an existing directory without `--force`.
+Preview without `--apply`. A missing or empty destination can receive the restored files. A nonempty directory is refused, in the preview too, unless `--force` is passed; `--force` without `--apply` previews that case, writes nothing and lists the extra files. Forced restore replaces matching files and leaves extra files in place. Obtain approval for any overwrite before passing `--force --apply`.
 
 ## Keep a pitch small while it is built
 

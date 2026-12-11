@@ -151,47 +151,15 @@ query with incomplete or default arguments and discarding the result.
 
 ### Import only what you need (tree-shaking)
 
-```
-// ✅ Named import — tree-shakeable
-import { format } from "date-fns"
-
-// ❌ Default import of a large library — pulls in everything
-import _ from "lodash"
-```
-
-### Prefer native platform APIs over libraries for simple tasks
-
-```
-// ✅ Native
-formatted = new Intl.DateTimeFormat("en-US").format(date)
-
-// ❌ Overkill for a simple format
-import { format } from "date-fns" // adds real weight for one format call
-```
+Prefer named imports from tree-shakeable modules, and native platform APIs over a library for
+one simple call (for example formatting a date).
 
 ---
 
 ## 4. Loading States
 
-Every async operation must have a loading state — never a blank screen or a crash while data is
-in flight.
-
-```
-// ✅ Handle the loading and empty states explicitly
-function SessionList() {
-  sessions = useQuery(listSessions)
-
-  if (sessions === undefined) return renderSkeleton()
-  if (sessions.length === 0) return renderEmptyState()
-  return sessions.map(s => renderSessionCard(s))
-}
-
-// ❌ Forbidden: assumes data is already there
-function SessionList() {
-  sessions = useQuery(listSessions)
-  return sessions.map(s => renderSessionCard(s)) // crashes if still loading
-}
-```
+Owned by `observability.md` §3 (loading states for every async operation, with the skeleton
+and empty-state rules). Do not restate them here; a change to the loading rule lands in observability.md.
 
 ---
 

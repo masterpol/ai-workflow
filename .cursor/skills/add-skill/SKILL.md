@@ -77,9 +77,8 @@ node ai-framework/scripts/add-skill.mts remove <identity> --scope project
 node ai-framework/scripts/add-skill.mts recover --scope project
 ```
 
-Every mutation previews first; add `--apply` only after the human approves the preview. For an
-update, review the upstream diff between the recorded and new revision before applying. Run
-`update` without source changes to activate the skill for a newly added vendor.
+Every mutation previews first. Add `--apply` only after the human approves the preview. For project updates, enables, and disables, also pass `--expect-gitignore <gitignoreHash>` if the preview reports that hash. For an
+update, review the upstream diff between the recorded and new revision before applying. To activate the skill for a newly added vendor without changing upstream content, preview `update` with `--ref` set to the installed revision. Retain the existing scope and phases.
 
 ## Guardrails
 

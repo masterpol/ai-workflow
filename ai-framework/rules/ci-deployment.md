@@ -61,7 +61,7 @@ Follow safe schema-evolution practice strictly:
 
 ### Backend environment variables
 - Add secrets in your backend provider's dashboard or secret manager (not in code)
-- Document required env vars in `commands/setup.md`
+- Document required env vars in `stack.md` under `.project/context/` (`/setup` writes it), or in the README if there is none
 - Test with all required env vars set — never assume defaults
 
 ---
@@ -85,7 +85,7 @@ Every deployment must verify these are set in the target environment:
 ```
 
 ### Env var rules
-- Document every required env var in `commands/setup.md` and the relevant app README
+- Document every required env var in that `stack.md` and the relevant app README
 - Never commit local or production env files (e.g. `.env.local`, `.env.production`)
 - Use an `.env.example` file with placeholder values (no real secrets) for new devs
 - Fail fast: verify required env vars at startup, not at runtime when they're first needed
@@ -191,5 +191,5 @@ will break at runtime.
 <backend-deploy-command>
 
 # Deploy frontend/app (depends on your host)
-# See commands/setup.md for project-specific deploy commands
+# See the README or the backend rule `/setup` generates for project-specific deploy commands
 ```

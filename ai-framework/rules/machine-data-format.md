@@ -23,8 +23,10 @@ the same values without them. The grammar, limits and refusal codes are owned by
 3. **Not host-native.** `.claude/settings*.json`, `.codex/hooks.json`, `.opencode/*.json`, `package*.json` and the hook
    wiring template `ai-framework/hooks/hooks.json` stay in the host's format.
 
-Today the only family that meets all three is **eval datasets that `eval-runner` loads** (`.project/evals/datasets/`).
-The skill registry meets them too but is deferred to its own pitch because six readers and their tests change with it.
+Apply the test per file, not by family name: eval datasets that `eval-runner` loads
+(`.project/evals/datasets/`) meet all three today; a file that meets them tomorrow converts the same way.
+One exception: the skill registry meets them too but stays JSON until its own pitch, because its readers and their tests
+must change with it.
 
 ## What to do
 

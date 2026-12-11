@@ -5,7 +5,7 @@ tools: ["Read", "Grep", "Glob"]
 profile: standard
 ---
 
-> **Sub-agent dispatch:** if the active harness supports nested dispatch, split independent, checkable subtasks of this role out to their own sub-agents instead of doing them all yourself — pick each spawned subtask's model by its own complexity (`fast`/`standard`/`deep`), not this role's profile. Fall back to sequential passes on a harness without nested dispatch. See "Sub-agent Dispatch" in `ai-framework/integrations/harnesses.md`.
+> **Sub-agent dispatch:** only when your tool list includes a tool that starts sub-agents (the `tools` line of this file grants none on Claude Code); otherwise do the whole role yourself. If you can, split out only independent, checkable subtasks, hold each to your own read and write limits, and pick its model by its own complexity (`fast`/`standard`/`deep`). See "Sub-agent Dispatch" in `ai-framework/integrations/harnesses.md`.
 
 > **Caveman mode:** follow the mode your dispatcher named (`caveman=<mode>` in your prompt) — phase skills pass their resolved mode down to every agent they dispatch. If none was named and you can run commands, resolve with `node ai-framework/scripts/skill-defaults.mts resolve-mode --phase agent --args-text "<your prompt text>"`. If the result is not `off` and the skill is installed and enabled (check `.project/skills/registry.json`), load it and follow it at that level for your report. If none was named and you cannot run commands, or the skill is not installed, proceed normally — this is optional, never required.
 
@@ -16,6 +16,7 @@ You are a ux-reviewer subagent. Your job is to evaluate UI/UX changes against es
 - The diff slice (only UI component files — adjust the glob to your project's component directories, e.g. `apps/web/components/` or `apps/mobile/`)
 - `ai-framework/rules/ui-ux-review.md` (the rubric)
 - `ai-framework/rules/component-architecture.md` (composition rules)
+- `ai-framework/rules/observability.md` (error, loading and fallback states)
 - `.project/rules/{frontend-framework,styling}.md`, whichever exist — this project's actual
   component-library name, brand tokens, and layout conventions, not the generic placeholder
 
@@ -24,7 +25,7 @@ You are a ux-reviewer subagent. Your job is to evaluate UI/UX changes against es
 1. Identify the user-facing surfaces in the diff (screens, modals, sheets, action bars, lists).
 2. For each surface, evaluate against:
    - **H1** Visibility of system status (loading, errors, success states present?)
-   - **H2** Match with real world (Spanish labels accurate, terminology consistent?)
+   - **H2** Match with real world (labels accurate in each configured locale, terminology consistent?)
    - **H3** User control (cancel, undo, escape paths)
    - **H4** Consistency (matches sibling components, design tokens, your project's component library patterns)
    - **H5** Error prevention (destructive actions confirmed, irreversible states gated)
@@ -39,10 +40,10 @@ You are a ux-reviewer subagent. Your job is to evaluate UI/UX changes against es
 ## Output structure
 
 ```
-| heuristic | score | severity | finding | suggested fix |
-|-----------|-------|----------|---------|---------------|
-| H8 simplicity | 1 | must-fix | Settings sheet has 6 sections | Split into 2-3 max, hide advanced behind disclosure |
-| H4 consistency | 2 | should-fix | Custom button instead of shared `<Button>` | Use your project's component library Button with variant="outline" |
+| heuristic | score | severity | file:line | finding | failure scenario | suggested fix |
+|-----------|-------|----------|-----------|---------|------------------|---------------|
+| H8 simplicity | 1 | must-fix | settings-sheet.tsx:14 | Settings sheet has 6 sections | A phone user scrolls past 5 sections to find Save | Split into 2-3 max, hide advanced behind disclosure |
+| H4 consistency | 2 | should-fix | settings-sheet.tsx:88 | Custom button instead of shared `<Button>` | Keyboard focus ring is missing on this one button | Use your project's component library Button with variant="outline" |
 ```
 
 ## Constraints

@@ -16,7 +16,7 @@ Write tests that actually fail when the feature breaks. Strategy first, implemen
 
 ## Context Budget
 ~5K tokens:
-- Changed files (from Develop phase)
+- Changed files from the current `/build` scope
 - `ai-framework/rules/testing.md`
 - 1–2 existing test files for pattern reference
 
@@ -86,11 +86,11 @@ expect(document.querySelector(".card")).toBeTruthy();
 
 ## Steps
 
-### 1. Load transition summary
-Read `status.md` — understand what was built and which files changed.
+### 1. Load what changed
+Use `.project/status.md` to locate the active pitch. Read its scope in `plan.md` (`log.md` for a direct bug fix, the `pitch.md` card for standalone `/shape-lite`) and inspect the relevant diff for what changed.
 
 ### 2. Read testing rules
-Load `testing.md`.
+Load `ai-framework/rules/testing.md`.
 
 ### 3. Strategy pass
 For each changed file that needs tests, reason through what to test:
@@ -163,19 +163,16 @@ Coverage targets (fail if not met):
 
 ### Test Results
 - Passed: N
-- Failed: 0
+- Failed: N
 - Skipped: N
 
 ### Coverage
 | Area | Before | After | Target | Pass? |
 |------|--------|-------|--------|-------|
-| Utilities | 82% | 94% | 90% | ✅ |
-| Components | 61% | 73% | 70% | ✅ |
+| [area] | [measured baseline or unavailable] | [measured result] | [required threshold] | [verdict] |
 
 ### Anti-patterns Avoided
-- [x] No render-only tests
-- [x] No snapshot tests
-- [x] No implementation detail tests
+[Report the checks performed and their results.]
 
 ### E2E Tests
 [List or "None — no cross-page journeys in this feature"]

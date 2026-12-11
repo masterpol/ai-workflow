@@ -28,7 +28,7 @@ Not for: AI-prompt scopes, security-path changes, or anything the escalation tes
    - exactly 1 active pitch, or a slug was named → **inline** on that pitch.
    - ≥2 active pitches and no slug named → **stop and ask which one**. Never guess.
    - Inline: read that pitch's `pitch.md` appetite and `## Bet decision`. Its appetite and gate row (`ai-framework/workflow/overview.md` → Adaptive confirmation gate) stay in force. Lite never replaces them with the small-batch auto path.
-2. **Knowledge gate, graph-only.** Look up `graphify-out/graph.json` (`tagIndex`, `related` edges; rebuild with `node ai-framework/scripts/graphify.mts` if missing or stale). Read at most 3 matched entries plus any matching `ai-framework/rules/` or `.project/rules/*.md` file. Surface 1-3 hits inline. No bulk reads.
+2. **Knowledge gate, graph-only.** Look up `graphify-out/graph.json` (`graph.workflow.tagIndex` and `links` whose `relation` is `related`; rebuild with `node ai-framework/scripts/graphify.mts` if missing or stale). Read at most 3 matched entries plus any matching `ai-framework/rules/` or `.project/rules/*.md` file. Surface 1-3 hits inline. No bulk reads.
 3. **Escalation test (mechanical, before framing or any pitch or knowledge write; re-run after every Revise or Back).** Stop lite, say which trigger fired, and hand to full `/shape` if ANY holds:
    - projected >2 files or >100 LOC;
    - is an AI-prompt scope: changes model behavior (prompt files, model/parameters, tools or context given to a model, model output handling, or any LLM call site), however the project lays them out, e.g. `lib/ai/prompts/` (definition in `ai-framework/workflow/phases/0-shape.md`; the golden-eval hard gate lives in `/shape`);

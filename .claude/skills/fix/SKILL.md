@@ -22,7 +22,7 @@ It skips `/shape` and `/plan`; the bug report *is* the plan.
 1. Get the bug description and reproduction steps — ask if missing.
 2. **Search knowledge first**: traverse `graphify-out/graph.json` (tag index, then `issues/` entries) for similar symptoms or root causes. If one matches, show its root cause and solution and ask whether it looks related.
 3. Locate the affected code and state the root cause (or the leading hypothesis, labelled as such).
-4. Create `.project/pitches/fix-{slug}/log.md` with the 3-line entry: symptom, root cause, planned fix. Add a row to `.project/status.md` → Active pitches (appetite `bug-fix`, phase `build`).
+4. Create `.project/pitches/fix-{slug}/log.md` with the 3-line incident entry (symptom, root cause, planned fix) and the implicit scope required by **Bug-fix variant** in `ai-framework/workflow/phases/2-build.md` (expected behavior, boundaries, verification commands). Add a row to `.project/status.md` → Active pitches (appetite `bug-fix`, phase `build`).
 
 **Gate:** confirm the bug understanding and root cause — Approve / Revise / Back / Stop.
 

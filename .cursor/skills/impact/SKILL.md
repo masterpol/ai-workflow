@@ -30,14 +30,14 @@ Before writing code, systematically identify every file, test, consumer, and pat
 ## Steps
 
 ### 1. Load the design plan
-Read the approved design plan and extract:
+Read the draft pitch plan and extract:
 - Files to create (new)
 - Files to modify (existing)
 - Schema changes (if any)
 
 ### 2. Trace downstream consumers
 For each **modified** file, search for:
-- **Direct imports**: `grep -r "from.*[file]"` across the codebase
+- **Direct imports**: search for the module path, its aliases, and its exported identifiers. Verify references using the project's resolver conventions.
 - **Re-exports**: Check if the file is re-exported via `index.ts` barrel files
 - **Type consumers**: If types/interfaces change, find all consumers of those types
 - **Test files**: Find existing tests for each modified file
@@ -49,9 +49,7 @@ Present as a dependency table:
 
 | Modified File | Consumers | Tests | Risk |
 |---|---|---|---|
-| `<backend-workspace>/schema.<ext>` | N query/mutation files | `schema.test.<ext>` | HIGH — schema change affects all backend handlers |
-| `lib/sessions/desempeno.ts` | 3 components, 1 hook | `desempeno.test.ts` | LOW — utility, no interface change |
-| `components/features/sessions/index.ts` | 2 page files | none | MED — barrel re-export, verify named exports |
+| [modified path] | [observed consumers] | [related tests] | [risk and reason] |
 ```
 
 ### 3. Check boundary violations
@@ -65,8 +63,7 @@ For each **new** file, validate:
 
 | New File | Layer | Imports From | Valid? |
 |---|---|---|---|
-| `components/features/sessions/insight-card.tsx` | feature | `@/lib/sessions`, `@/hooks` | YES |
-| `lib/ai/agents/feedback-agent.ts` | lib | `<backend-workspace>/client` | YES |
+| [planned path] | [layer] | [imports] | [verdict and reason] |
 ```
 
 ### 4. Identify affected tests
@@ -77,13 +74,11 @@ Search for test files that cover the modified code:
 
 | Test File | Covers | Action Needed |
 |---|---|---|
-| `lib/sessions/__tests__/desempeno.test.ts` | desempeno.ts | Verify — interface unchanged |
-| `<backend-workspace>/__tests__/sessions.test.<ext>` | sessions.<ext> | UPDATE — new mutation added |
-| (none) | insight-card.tsx | CREATE — new component needs tests |
+| [test path or none] | [behavior] | [action and reason] |
 ```
 
 ### 5. Check knowledge graph for relevant warnings
-Search `knowledge/issues/` for entries tagged with the same areas:
+Query the knowledge graph for related issues and patterns, then inspect the referenced entries for evidence:
 - Any known gotchas for the files being modified?
 - Any patterns that should be applied?
 
@@ -92,8 +87,7 @@ Search `knowledge/issues/` for entries tagged with the same areas:
 
 | Entry | Relevance |
 |---|---|
-| `issues/missing-use-client-directive` | New client components — ensure `"use client"` is explicit |
-| `patterns/ai-then-heuristic-fallback` | AI agent changes — preserve fallback chain |
+| [knowledge entry] | [relevance to the planned scope] |
 ```
 
 ### 6. Risk summary
@@ -104,7 +98,7 @@ Search `knowledge/issues/` for entries tagged with the same areas:
 - **Files affected (direct)**: N modified + M new
 - **Files affected (downstream)**: K consumers found
 - **Tests to update**: X existing + Y to create
-- **Boundary violations**: 0 found / N checked
+- **Boundary violations**: [findings] / [files checked]
 - **Knowledge alerts**: Z relevant entries
 - **Risk level**: LOW / MEDIUM / HIGH
 

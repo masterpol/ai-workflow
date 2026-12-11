@@ -30,7 +30,7 @@ ai-framework/{rules,workflow,templates,integrations,docs,scripts,hooks}
 .cursor/{agents,skills}
 ```
 
-`AGENTS.md`, `CLAUDE.md`, `.opencode/opencode.json`, and `.codex/config.toml` are **flagged
+`AGENTS.md`, `CLAUDE.md`, `.opencode/opencode.json`, `.codex/config.toml`, `SETUP.md`, and `README.md` are **flagged
 for manual merging**, because they mix canonical content with project specifics or connected
 providers. The narrowly scoped direct-TypeScript migration can update recognized workflow
 script references in regular entry files during `--apply`; it does not replace their content.
@@ -43,7 +43,7 @@ instance data; `.claude/settings.local.json` and credential files are never read
 ## Step 1 — Dry run
 
 ```
-node ai-framework/scripts/bundle-sync.mts [--base-ref <git-ref>]
+node ai-framework/scripts/bundle-sync.mts [--source <path> | --repo <url>] [--base-ref <git-ref>] [--prune]
 ```
 
 Read-only. Every differing file is compared three ways — local copy, source, and **base** (the
@@ -66,13 +66,13 @@ Statuses:
   (`skill.md` → `SKILL.md`) are handled here.
 - **local** — the project edited it and upstream did not; **kept**.
 - **conflict** — both edited; **kept**. Merge by hand: take the upstream file and re-apply the
-  project's edit, then keep its Cursor mirror identical to the canonical file.
+  project's edit, then refresh its Cursor byte copy using `ai-framework/rules/canonical-mirror-sync.md`.
 - **unverified** — no base known; kept unless `--overwrite-unverified`.
 - **removed** — gone upstream, tagged `unmodified` / `modified` / `unverified` versus base.
   Files owned by this project's skill registry (installed with `/add-skill`, tracked in
   `.project/skills/registry.json`) never appear here — they were never part of the canonical
   bundle, so they are excluded from the comparison entirely rather than misread as removed.
-- **flagged** — `AGENTS.md`, `CLAUDE.md`, `opencode.json`, `.codex/config.toml`: manual merging,
+- **flagged** — the six paths listed above: manual merging,
   apart from recognized workflow paths handled by the direct-TypeScript migration above.
 
 Every dry run and apply also reports a **skill registry** section (from
@@ -92,9 +92,9 @@ If the source bundle has a `CHANGELOG.md`, read the entries newer than the manif
 
 ### Next steps (what a sync cannot do for the project)
 
-Every dry run and apply ends with a **NEXT STEPS** list, computed from the source being synced.
-These are instance-owned files or choices bundle-sync deliberately never writes, so they are
-named instead of left for the next doctor run to fail on:
+A dry run or apply prints a **NEXT STEPS** list when something is left to do, computed from the source being synced.
+Apart from the report reset (item 5), these are instance-owned files or choices bundle-sync deliberately never writes, so
+they are named instead of left for the next doctor run to fail on:
 
 1. **Missing scaffold files** (a template added in this bundle version, e.g. `.project/done-work.md`):
    `node ai-framework/scripts/workflow-doctor.mts --fix` — restores missing files only.
@@ -145,13 +145,15 @@ those need a human decision, not silent application.
 ## Step 3 — Apply (only after approval)
 
 ```
-node ai-framework/scripts/bundle-sync.mts [--base-ref <ref>] --apply [--prune]
+node ai-framework/scripts/bundle-sync.mts [--source <path> | --repo <url>] [--base-ref <ref>] [--prune] --apply
 ```
 
-Writes `new` and `changed` files; preserves `local` and `conflict` files. Flagged content needs
+Use the same source, base ref and `--prune` in the preview and the apply; preview again and get approval if any of them changes.
+Add `--overwrite-unverified` only when the approved summary said that the `unverified` files would be overwritten.
+Apply writes `new` and `changed` files. It preserves `local` and `conflict` contents, with case-only path normalization where applicable. Flagged content needs
 manual merging, apart from the recognized workflow path migration described above.
 `--prune` deletes `removed` files only when they are `unmodified` versus base. One exception: `--apply` alone also removes the retired `ship` command adapters (the command is now `ship-pitch`) only when a file's content is exactly one this bundle shipped and the source has the renamed skill (the sync receipt is not consulted); any other copy is kept and named in a next step. Records the
-source hashes as the next sync's base in `.project/.bundle-sync.json`. Do this on a branch so the
+per-file merge base in `.project/.bundle-sync.json`. Applied or equal files advance to the source hash. Kept, differing files retain their previous base hash when one exists. Do this on a branch so the
 whole sync is one reviewable diff. On macOS, `git mv -f` any case-only renames afterwards — git
 there ignores filename case by default and would otherwise keep the old lowercase name.
 

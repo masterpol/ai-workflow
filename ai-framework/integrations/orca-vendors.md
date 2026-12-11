@@ -100,7 +100,6 @@ operator and its version, and ranges over 256 characters are rejected; `runtime/
 exact pin, so `1.4.224` refuses 1.4.225. An invalid range is a config problem (doctor "Config validators" fails and the policy is
 malformed), never a silent fallback to the default. The reported Orca version must be a strict `x.y.z`; a refusal names the range and the
 found version. Guide
-Guide
 markers establish documented capabilities only. A reachable local runtime, matching version,
 and live caller session matching `ORCA_AGENT_SESSION_ID` provide limited session evidence;
 they do not prove an enabled orchestration feature, authenticated vendors, or safe dispatch.
@@ -174,7 +173,7 @@ It exits 0 for `off`, `worker`, `bypassed`, or `ready`, and 4 for `blocked` (2 f
 On `blocked`, stop the phase and ask the user to fix the reason or re-invoke with `orca=normal`;
 do not silently continue with the normal workflow.
 
-Claude Code wiring in `ai-framework/hooks/hooks.json` uses `PreToolUse` with matcher `Skill`,
+Claude Code wiring in `.claude/settings.json` (also in the `ai-framework/hooks/hooks.json` template) uses `PreToolUse` with matcher `Skill`,
 reading `tool_input.skill` and `tool_input.args`. Typed slash commands do not fire that hook;
 `UserPromptExpansion` handles them through `command_name` and `command_args` when
 `expansion_type` is `slash_command`. Calls with `agent_id` set pass through, including Claude
@@ -188,8 +187,9 @@ check after synchronous probes, exiting 2 itself so blocking does not depend on 
 that can allow the invocation to continue.
 
 Automatic start is proven live for Claude Code only. The Codex adapter is described below;
-its host activation requires separate proof. OpenCode and Cursor adapters and start blocks
-in each phase skill remain later pitches. Startup hook commands force
+its host activation requires separate proof. OpenCode and Cursor have no startup adapter. The `build`,
+`audit` and `ship-pitch` skills carry their own start step; for other phases Claude Code relies on its hooks, and Codex on
+its hook and entry instructions. Startup hook commands force
 `AI_WORKFLOW_RUNNER=node` before invoking Node, so a configured Bun runner that is missing
 cannot bypass readiness checks. `workflow-doctor` fails a wiring that drifts from this: "Claude startup wiring" checks
 the `PreToolUse` (`Skill`) and `UserPromptExpansion` entries in `.claude/settings.json`, and "Codex startup wiring" the
@@ -240,8 +240,7 @@ the shared **256 KiB** probe/output bound (`MAX_OUTPUT_BYTES`) remains unchanged
 
 ### Codex startup and coordinator preparation
 
-Codex registers `UserPromptSubmit` in `.codex/hooks.json`, preserving the existing
-`SubagentStop` metrics registration. Its adapter is
+Codex registers `UserPromptSubmit`, its only hook, in `.codex/hooks.json`. Its adapter is
 `ai-framework/hooks/scripts/orca-start-codex-hook.mts`. It uses the same `decideStart`
 library with `vendor: "codex"`, not the CLI's default `claude`. It recognizes only an explicit
 leading `/phase` or `$phase` with an exact supported phase name. Quoted examples, unrelated
@@ -359,7 +358,7 @@ inspection.
 ## Dispatch core (opt-in, library only)
 
 `orca-dispatch.mts` sends one scope to one alternate vendor through `orca orchestration worker-start`.
-It is a library for the build phase, not a command, and stays inert unless the policy opts in.
+It is a library; the build phase reaches it through `orca-run.mts dispatch`. It stays inert unless the policy opts in.
 
 - **Roles**: the `coordinator` is the vendor running the task and selects the policy entry; the worker (`vendor`) must be
   one of that coordinator's configured workers. A coordinator may be its own worker: that launches a separate worker process of the same vendor under `--worker-context`, never the coordinator itself.
@@ -427,13 +426,12 @@ It is a library for the build phase, not a command, and stays inert unless the p
 - **Runtime**: the Node and Bun adapters set `errorCode` `ETIMEDOUT` or `ENOBUFS` for async `run`, and a deadline is not
   extended by a grandchild process that keeps a pipe open.
 
-Observed live (Orca 1.4.222, `runtime-contract.md` in the dispatch pitch): Claude launch, completion, settlement and
-isolation. Not observed: Codex and OpenCode completion, and peer messaging. Those remain live-smoke criteria.
+What has been observed live, per vendor, is in the table under **CLI, grader and live-smoke status**.
 
 ## Reconcile core (opt-in, library only)
 
 `orca-reconcile.mts` brings completed workers' changes onto the coordinator checkout. It is a library, off unless
-`AI_WORKFLOW_ORCA_MULTI_AGENT=true`; the phases reach it through the CLI below. Everything before the apply is side-effect free.
+the [Orca switch](#switch-ai_workflow_orca_multi_agent) is on; the phases reach it through the CLI below. Everything before the apply is side-effect free.
 
 - **Order**: switch, ledger state (only an attempt completed by its own `worker_done`; a corrupt or refused slot stops
   everything), hardened diff admission, claims versus the measured diff, check-definition guard, baseline check run,
@@ -521,10 +519,12 @@ left behind.
 
 ## CLI, grader and live-smoke status
 
-**CLI.** `node ai-framework/scripts/orca-run.mts <status|dispatch|collect|reconcile> --root <dir> [--input <file>] [--vendor <id>]... [--check <name>]...`
+**CLI.** `node ai-framework/scripts/orca-run.mts <status|start|dispatch|collect|reconcile|coordinator-done> --root <dir> [--input <file>] [--vendor <id>]... [--check <name>]...`
 parses arguments, validates input, makes one library call and prints one JSON object. Every switch, launch, path and apply
-guard stays in the libraries. `--input` is a regular file of at most 64 KiB inside `--root` (no symlinks). `--vendor` is
-`status`-only and may be repeated to report several coordinators in one call; every other subcommand takes at most one.
+guard stays in the libraries. `--input` (for `dispatch`, `collect` and `reconcile`) is a regular file of at most 64 KiB
+inside `--root` (no symlinks). Only `status` and `start` take `--vendor`; `status` may repeat it to report several
+coordinators in one call. `start` also requires `--phase <name>` and accepts `--args-text <text>`; `coordinator-done`
+requires `--attempt <key> --outcome succeeded|failed`.
 `status` is
 read-only (`--probe` opts into an Orca call). `--check` selects from a fixed catalog by name only: `workflow-doctor`,
 `setup-validator`, `graph-check`, `node-tests`; command text cannot be supplied.
@@ -544,7 +544,8 @@ switch is off, a repeated attempt id returns the same refusal a first attempt wo
 **Exit code 3 alone never authorizes the normal path.** It is shared by the normal route and every refusal, so decide
 from the structured outcome and the configured mode, never from the code:
 
-- Switch off (`AI_WORKFLOW_ORCA_MULTI_AGENT` not exactly `true`): the phase never runs these commands; the normal workflow
+- Switch off (the process variable `AI_WORKFLOW_ORCA_MULTI_AGENT`, or when it is unset `integrations.orca.multiAgent`, is not
+  `true`; see [Switch](#switch-ai_workflow_orca_multi_agent)): the phase never runs these commands; the normal workflow
   applies with no Orca side effects. `start` reports `off`.
 - `bypassed`: only the invocation that carried the whole token `orca=normal` runs normally.
 - `worker`: follow the worker brief; never coordinate.
@@ -554,7 +555,7 @@ from the structured outcome and the configured mode, never from the code:
   phase with `orca=normal`. Never continue on the single-agent path silently while Orca is requested.
 
 **Phase wiring.** `/build` (dispatch, collect), `/audit` and `/ship-pitch` (reconcile) carry one removable opt-in block each,
-off unless `AI_WORKFLOW_ORCA_MULTI_AGENT=true`. Worker text is data and never chooses commands, paths, vendors or approvals;
+off unless the Orca switch is on. Worker text is data and never chooses commands, paths, vendors or approvals;
 the Approve / Revise / Back / Stop gates stay human.
 
 **Grader.** `node ai-framework/scripts/orca-eval-grader.mts --root .` runs `.project/evals/datasets/orca-vendor-orchestration.json`

@@ -1,49 +1,6 @@
 # Model Routing Strategy
 
-Route tasks to the cheapest model that can do the job well.
-Implements the cascade pattern from compound AI research: cheap API → capable API → powerful API.
-
----
-
-## Cascade Pipeline
-
-```
-Task dispatched
-    │
-    ▼
-┌─────────────────────────────────────────────────┐
-│  Tier 1 — fast                                  │
-│  /audit subagents: code-reviewer, test-coverage │
-│                  i18n-checker, eval-runner,     │
-│                  cross-pitch-conflict-checker   │
-│  /critique perspectives: knowledge-historian,   │
-│                          appetite-auditor,      │
-│                          cross-pitch-projector  │
-│  /ship-pitch — reconciliation + extraction      │
-│                                                 │
-│  Task too complex for fast?                     │
-│  └── Yes → escalate                             │
-└─────────────────────────────────────────────────┘
-    │ escalate
-    ▼
-┌─────────────────────────────────────────────────┐
-│  Tier 2 — standard (default)                    │
-│  /build orchestrator and most coding subagents  │
-│  /audit: security-reviewer, ux-reviewer         │
-│  /critique: skeptic, eval-regression-projector  │
-│  /cooldown — pattern-promotion judgment         │
-│                                                 │
-│  Genuinely ambiguous architecture?              │
-│  └── Yes → escalate                             │
-└─────────────────────────────────────────────────┘
-    │ escalate (rare)
-    ▼
-┌─────────────────────────────────────────────────┐
-│  Tier 3 — deep                                  │
-│  /shape orchestrator (always)                   │
-│  /plan orchestrator (big-batch only)            │
-└─────────────────────────────────────────────────┘
-```
+Route tasks to the cheapest model that can do the job well: cheap API → capable API → powerful API, escalating only when the cheaper tier demonstrably fails.
 
 ---
 
@@ -61,9 +18,9 @@ Harness mappings and role assignments: `ai-framework/integrations/harnesses.md`.
 
 | Profile | Claude Code | OpenCode | Codex |
 |---|---|---|---|
-| `fast` | Claude Haiku | `opencode-go/minimax-m3.1-flash` | `gpt-6-luna` |
-| `standard` | Claude Sonnet | `opencode-go/minimax-m3` | `gpt-6.2-sol`, medium reasoning |
-| `deep` | Claude Opus | `opencode-go/kimi-k2.7-code` | `gpt-6.2-astra`, high reasoning |
+| `fast` | Claude Haiku | `opencode-go/minimax-m3.1-flash` | `gpt-6-luna`, high reasoning |
+| `standard` | Claude Sonnet, medium effort | `opencode-go/minimax-m3` | `gpt-6.2-sol`, medium reasoning |
+| `deep` | Claude Opus, high effort | `opencode-go/kimi-k2.7-code`, xhigh effort | `gpt-6.2-astra`, high reasoning |
 
 Verify OpenCode ids with `opencode models | grep opencode-go`; the catalog changes over time.
 
@@ -74,8 +31,10 @@ than downgrading a security or architecture task.
 
 The actual model identifiers live in the project-root `ai-workflow.toon` `models` block (see
 [Capability Profiles](../integrations/harnesses.md#capability-profiles)). The table above is
-the shipped default; the example toon encodes it. Update the toon to change routes, not the
-agent/command files.
+the shipped default; the example toon encodes it. To change a route, update the toon
+and the OpenCode and Codex adapters that pin a model together; under bundle routing the doctor
+fails a mismatch. Three OpenCode commands are pinned outside the toon block;
+`ai-framework/integrations/harnesses.md` lists them and says where the pin is set.
 
 ---
 
@@ -107,6 +66,8 @@ agent/command files.
 | **/build coding subagents** | | (when dispatched) |
 | `build-error-resolver` | standard | Build/type diagnostics |
 | `refactor-cleaner` | fast | Mechanical rename/delete/move |
+| `architect` | deep | Ambiguous architecture trade-offs (dispatched by `/fix`) |
+| `planner` | deep | Scope decomposition with parallel-dispatch choices (OpenCode's `/plan` command dispatches it for big-batch) |
 | Hooks (post-edit) | — | Deterministic checks (format, typecheck, boundary) — no model |
 
 ---
@@ -122,34 +83,12 @@ This is **advisory only — a nudge, not a gate:**
 
 There is no enforcement hook and no logging event backing this — it lives entirely in the phase skills' opening lines, which keeps it portable and dependency-free.
 
-### Quick Reference
-
-| Recommend fast | Recommend standard | Recommend deep |
-|-----------------|-----------------|----------------|
-| /ship-pitch, all mechanical /audit + /critique subagents | /build orchestrator, /audit security/ux, /critique skeptic + eval-regression-projector, /cooldown | /shape always; /plan big-batch only |
-
-### Conditional Phases
-
-| Phase | Condition | Profile |
-|-------|-----------|-------|
-| `/plan` | small-batch | standard |
-| `/plan` | big-batch | deep |
-| `/build` | bug-fix | standard |
-| `/build` | hotfix | standard |
-
----
-
 ### Rule of thumb
 Start each phase on the recommended profile. Upgrade only when the current model produces noticeably wrong output (bad architecture decisions, misunderstood requirements). Most sessions do not need the deep profile.
 
 ---
 
 ## Cost Optimization Rules
-
-### Always
-- Use fast for `/ship-pitch` and mechanical `/audit` + `/critique` subagents — checklist phases
-- Keep `/build` on standard; reserve deep for `/shape` and big-batch `/plan`
-- Avoid deep unless standard is genuinely failing on the task
 
 ### Context budget discipline
 See `rules/context-management.md` for token budgets per phase.
@@ -165,11 +104,3 @@ Smaller context = lower cost regardless of model tier.
 ## Cost Measurement
 
 Compare actual configured-provider prices and token usage before claiming savings. Deterministic checks (formatting, type checking, boundary validation) use no model and should remain preferred where applicable.
-
----
-
-## Why Not LangGraph / CrewAI / DSPy?
-
-Those frameworks are for building AI *applications*. The supported coding harnesses can orchestrate focused subagents, while the main session owns decisions and synthesis.
-
-The cascade approach above achieves the same cost savings (26–70% documented in research) without adding a dependency or learning curve. Add external frameworks only if you're building a product that needs them.

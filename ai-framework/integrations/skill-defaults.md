@@ -19,12 +19,9 @@ The current catalog (verified by real `add-skill.mts inspect` calls, not assumed
 
 `caveman` is a self-contained, session-persistent style skill with its own switch
 (`/caveman lite|full|ultra|wenyan-lite|wenyan-full|wenyan-ultra|off`). This workflow does not
-reimplement that — it adds a **precedence-resolution layer** so every canonical phase skill
-(`shape`, `critique`, `plan`, `build`, `audit`, `ship`, `cooldown`) can decide, per invocation,
-which level (if any) to tell the agent to invoke `caveman` at, without each phase inventing its
-own logic. Only the canonical phase files carry the resolution paragraph. OpenCode and Codex mirrors are pointers ("load the
-canonical file and follow it exactly"), so they need no edit; Cursor mirrors are byte copies and are refreshed in the
-same change (see `ai-framework/docs/vendors.md`).
+reimplement that — it adds a **precedence-resolution layer** so every canonical skill and agent can decide,
+per invocation, which level (if any) to invoke `caveman` at, without each inventing its own logic (see
+**Coverage** below).
 
 ```sh
 node ai-framework/scripts/skill-defaults.mts resolve-mode --phase build --args-text "$ARGUMENTS" [--root P] [--json]
@@ -40,11 +37,8 @@ and ignores everything else; no `caveman=` mention at all is not an error, it ju
 to the instance/bundle default. A `caveman=<value>` mention with an unrecognized value **is**
 rejected loudly — that is a real typo, never silently ignored. `--arg` (an exact mode string, no
 extraction) remains available for programmatic callers that already have just the mode value —
-the two options are mutually exclusive. Every canonical phase file uses `--args-text
-"$ARGUMENTS"`, verified against the literal invocation shape this would actually receive (see
-`skill-defaults.test.mts`'s `extractInvocationArg` coverage) — this was found and fixed after the
-first version shipped with a bare `--arg $ARGUMENT`, which fails validation the moment real
-invocation text carries anything beyond the mode word alone.
+the two options are mutually exclusive. Skills pass `--args-text "$ARGUMENTS"`; a bare `--arg` would fail
+as soon as the invocation text carries anything beyond the mode word.
 
 ### Coverage: every skill and every agent
 
@@ -81,8 +75,7 @@ Precedence: an explicit invocation-scoped `caveman=<mode>` argument on that phas
 a per-phase instance override, which beats an instance default, which beats the bundle default
 (`full`). An invocation-scoped choice applies **only to that call and whatever it dispatches** —
 it is never written to disk. Only editing `skills.modes.caveman` in `ai-workflow.toon` (or the legacy `.project/skills/modes.json`) directly persists a
-choice across invocations, matching the pitch's "disabling persists only when explicitly
-requested."
+choice across invocations: disabling persists only when explicitly requested.
 
 Instance state — `ai-workflow.toon` `skills.modes.caveman` is read first (see `ai-framework/templates/ai-workflow.example.toon`); only when that file is absent does the resolver fall back to the legacy `.project/skills/modes.json`. A present but invalid or refused `ai-workflow.toon` is an error and never falls back. The TOON block holds one mode (`off` means persistently disabled) and has no per-phase slot, so a valid TOON file ignores `phases` in `modes.json`; per-phase overrides remain legacy-only. Project scope only; the legacy file lives under
 `.project/`, which is outside every `bundle-sync.mts` `SYNCED_DIRS` entry, so it is never touched

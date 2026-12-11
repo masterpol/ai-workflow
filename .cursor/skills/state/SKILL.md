@@ -23,12 +23,10 @@ node ai-framework/scripts/facts-gather.mts
 Read-only. Prints how many facts were observed, proposed, stale, unavailable or unconfigured.
 Add `--json` for the full facts. Nothing is written.
 
-**Depth** is `auto` by default. A project where the workflow is installed (it has `.project/.bundle-sync.json`)
-gets `project` depth, which adds a database schema, the folder structure (two levels), the stack and the workspace
+**Depth** is `auto` by default. A readable `.project/.bundle-sync.json` selects `project` depth, which adds a database schema, the folder structure (two levels), the stack and the workspace
 packages of a monorepo. The schema comes from whichever source the project has: a Drizzle snapshot or SQL migrations
 (any dialect), found at the root or under a workspace. The page names the source it used, the others it found and
-the ones it found but did not read (TypeScript, Prisma and Python schemas). This bundle's own checkout stays at
-`simple` depth. Pass `--depth simple|project` to override it.
+the ones it found but did not read (TypeScript, Prisma and Python schemas). Without a readable marker, any checkout gets `simple` depth. Pass `--depth simple|project` to override it, and use the same depth for preview and draft generation.
 
 ## Step 2 — Check Archify is installed (stop here if it is not)
 
@@ -47,7 +45,8 @@ asks for it ("star map", "dependency map", "with the star map"), run this before
 node ai-framework/scripts/state-star-map.mts --apply
 ```
 
-It prints `wrote .project/reports/state-star-map.html (…)` or `not built: <reason>`. A failure is not a failed `/state`: Step 3 then
+It prints `wrote .project/reports/state-star-map.html (…)` or `not built: <reason>`, or says it wrote the page but could not record
+the result, in which case the report map does not link it. A failure is not a failed `/state`: Step 3 then
 shows the reason on the map. Tell the user the page holds source excerpts and local paths, so it stays local.
 
 ## Step 3 — Write the page drafts

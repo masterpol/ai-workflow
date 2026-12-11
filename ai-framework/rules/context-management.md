@@ -18,7 +18,7 @@ Guidelines, not hard limits — tune them at `/cooldown` if a phase keeps overru
 | /build | ~10K per scope | plan.md scope section, target files, filtered rules + `.project/rules/` companion |
 | /audit | ~4K per subagent, ~6K synthesis | diff slice + the rules that subagent applies |
 | /ship-pitch | ~4K tokens | pitch.md, plan.md, hill.md, deviations.md, log.md |
-| /cooldown | ~6K tokens | `_followups.md`, graph.json tag index, recent `runs/` ship reports |
+| /cooldown | ~6K tokens | `_followups.md`, graph.json tag index, recent `.project/runs/` ship reports |
 
 ### Context Loading Priority
 
@@ -44,7 +44,7 @@ Each phase's output artifact *is* its transition summary — `pitch.md` (shape),
 
 ### Long Sessions
 
-For sessions exceeding 15-20 exchanges, run `/checkpoint`: it overwrites `pitches/{slug}/checkpoint.md` (< 300 tokens — done this session, decisions, blockers, next immediate step) and touches only the pitch's row in `status.md`.
+For sessions exceeding 15-20 exchanges, run `/checkpoint`: it overwrites `.project/pitches/{slug}/checkpoint.md` (< 300 tokens — done this session, decisions, blockers, next immediate step) and touches only the pitch's row in `status.md`.
 
 ### Large Documents
 
@@ -109,9 +109,9 @@ should reference whatever `/setup` produced there, not a fixed list of framework
 The framework maintains context across sessions via:
 
 1. **`status.md`** — the pitch index (always read first)
-2. **`pitches/{slug}/`** — the active pitch's artifacts and `checkpoint.md`
+2. **`.project/pitches/{slug}/`** — the active pitch's artifacts and `checkpoint.md`
 3. **`graphify-out/graph.json`** — extracted decisions, patterns, entities, issues (traversable)
-4. **`runs/`** — archived ship reports and `/cooldown` reports (history search)
+4. **`.project/runs/`** — archived ship reports and `/cooldown` reports (history search)
 
 ### Resume Protocol
 
@@ -125,20 +125,7 @@ For features spanning multiple sessions:
 2. **Start of session**: Run `/resume` to restore context
 3. **Context cascade**: Each checkpoint builds on the last
 
-## Token Estimation
-
-### Quick Estimates
-
-| Content Type | Tokens (approx) |
-|--------------|-----------------|
-| 100 lines of code | ~400 tokens |
-| 1 KB of markdown | ~250 tokens |
-| Average requirement doc | ~600 tokens |
-| Average design plan | ~1200 tokens |
-| Average rule file | ~400 tokens |
-| Full architecture.md | ~800 tokens |
-
-### When Approaching Limits
+## When Approaching Limits
 
 If context is getting large:
 
@@ -183,9 +170,9 @@ Each phase skill should:
 
 ### Phase End
 Each phase skill should:
-1. Write its output artifact into `pitches/{slug}/` (that is the transition summary)
+1. Write its output artifact into `.project/pitches/{slug}/` (that is the transition summary)
 2. Update only the pitch's row in `status.md`
 3. Suggest `/checkpoint` if the session is long
 
 ### Ship
-`/ship-pitch` extracts key learnings to `knowledge/`, archives the pitch's log and hill chart to `runs/`, and compacts `status.md` (see `ai-framework/workflow/phases/4-ship.md`).
+`/ship-pitch` extracts key learnings to `knowledge/`, archives the pitch's log and hill chart to `.project/runs/`, and compacts `status.md` (see `ai-framework/workflow/phases/4-ship.md`).

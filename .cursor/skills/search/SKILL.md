@@ -43,12 +43,7 @@ Search across all sources, prioritize by relevance:
 5. Other requirements
 
 #### Knowledge (`/search knowledge "query"`)
-Start from `graphify-out/graph.json` rather than grepping every file — it's the
-pre-built, traversable index: match the query against `nodes[].title`/`tags`/`id` first
-(and check `tagIndex` for a tag-shaped query), then follow `edges`/`related` one hop out to
-pull in adjacent entries the query didn't directly match. Fall back to reading the raw files
-under `.project/knowledge/` only for content the graph doesn't index (full body text). If
-`graph.json` looks missing or stale, rebuild it: `node ai-framework/scripts/graphify.mts`.
+Start with `node ai-framework/scripts/graphify.mts query "<question>"`. If inspecting the raw graph, knowledge nodes have `node_kind: "knowledge"`, `entry_id`, `label`, and `tags`. Edges are in `links` (follow `related` links one hop to adjacent entries) and the tag index is `graph.workflow.tagIndex`. Read the referenced files under `.project/knowledge/` for full evidence. If the graph looks missing or stale, rebuild it with `node ai-framework/scripts/graphify.mts`.
 - `decisions/` — Technical decisions
 - `patterns/` — Code patterns
 - `entities/` — Key architectural entities
@@ -56,8 +51,7 @@ under `.project/knowledge/` only for content the graph doesn't index (full body 
 
 #### Runs (`/search runs "query"`)
 Search `.project/runs/`:
-- Session logs (JSONL files)
-- Look for matching events, decisions, errors
+- Search Markdown run records for matching decisions, errors, and evidence. Search structured run records too if this project stores them here.
 
 #### ADRs (`/search adrs "query"`)
 Search `.project/design/decisions/`:
@@ -119,19 +113,19 @@ Would you like to:
 ### Decision filter (`decision:`)
 ```
 /search runs "decision:JWT"
-→ Finds session events of type "decision" mentioning JWT
+→ Finds decisions recorded in runs that mention JWT
 ```
 
 ### Error filter (`error:`)
 ```
 /search runs "error:hydration"
-→ Finds session events of type "error" mentioning hydration
+→ Finds errors recorded in runs that mention hydration
 ```
 
 ### Date filter (`since:`)
 ```
-/search runs "since:2026-02-01"
-→ Only sessions from February 2026 onwards
+/search runs "since:YYYY-MM-DD"
+→ Include runs from the supplied date onwards
 ```
 
 ## Search Tips

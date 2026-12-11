@@ -100,6 +100,9 @@ root.
 <pkg-manager> add <package>
 ```
 
+The example shows pnpm-style workspace syntax. Other package managers (and non-JS stacks) use
+their own workspace-scoped dependency command — the rule is the placement, not the syntax.
+
 **Root `package.json`** should only contain:
 - Workspace-wide dev tooling (CLIs, linters, formatters)
 - Shared scripts that run across workspaces

@@ -222,9 +222,9 @@ should generate this section once the stack is known.
 
 ---
 
-## 8. Security Anti-Patterns (Auto-Flagged)
+## 8. Security Anti-Patterns
 
-The post-edit hook and the `/audit` security-reviewer will flag these automatically:
+The `/audit` security-reviewer flags every pattern below. The optional post-edit hook (Claude Code only, when wired) blocks on a few hardcoded-secret formats and only warns on `console.log`/`debug` and `: any`; it detects nothing else in this table, so a silent hook is not a pass:
 
 | Pattern | Risk | Fix |
 |---|---|---|
@@ -242,8 +242,7 @@ The post-edit hook and the `/audit` security-reviewer will flag these automatica
 ## 9. Scripts That Read or Write a Project Tree
 
 Applies to workflow scripts, hooks and reports that scan a project they did not author (doctor,
-`/state`, sync, compaction, collectors). Promoted at the 2026-09-25 cooldown: a path or
-untrusted-input must-fix was found at the audit of all five pitches shipped that day. Background:
+`/state`, sync, compaction, collectors). Background:
 `.project/knowledge/patterns/a-report-over-an-untrusted-tree-runs-only-bundle-code.md`.
 
 ### ✅ Read through one guarded reader

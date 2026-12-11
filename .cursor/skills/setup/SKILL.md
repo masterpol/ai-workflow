@@ -69,7 +69,7 @@ Existing context documents detected:
 - [✓/✗] `## Response style (caveman mode)` section in both `AGENTS.md` and `CLAUDE.md` (copy verbatim from the bundle's `AGENTS.md`; the main session agent of every vendor gets caveman mode from it — `setup-validator.mts` warns when missing)
 
 How would you like to proceed?
-1. 🔄 Refresh all — re-scan and overwrite everything
+1. 🔄 Refresh all — re-scan and replace approved setup outputs
 2. 🔀 Merge — re-scan and show diff, keep manual edits where possible
 3. 📋 Selective — choose which files to regenerate
 4. ✕ Cancel — keep everything as-is
@@ -238,8 +238,7 @@ in case" — an absent file is a correct signal that this project doesn't need o
   `ui-ux-review.md` and `.claude/agents/ux-reviewer.md`).
 - **`backend.md`** — if a backend/ORM was detected (Step 1's backend scan: `convex/`, `prisma/`,
   `drizzle/`, `supabase/`, API routes, `server/`, etc.). Fill in `boundaries.md` and
-  `ci-deployment.md`'s backend placeholders with the real auth-guard pattern, validator API, and
-  schema-migration convention for what was actually found.
+  `ci-deployment.md`'s backend placeholders with the real layer paths and codegen and deployment commands. Record the actual auth-guard pattern, validator API, and schema-migration convention in the generated backend companion.
 - **`mobile.md`** — only if a mobile target (Expo/React Native or similar) was detected. If the
   project's mobile surface is large enough to warrant a dedicated coding subagent, also draft
   `.claude/agents/mobile-developer.md` (role prompt following the same structure as the other
@@ -263,52 +262,7 @@ conventions.** Instead:
 
 ## Step 3: Present Findings to User
 
-Before writing any files, present a summary:
-
-```
-## Project Scan Results
-
-### Product
-- Name: [from package.json]
-- Purpose: [inferred]
-- Key Features: [list]
-
-### Architecture
-- Framework: [name + version]
-- Backend: [type + version]
-- Routes: [count] pages
-- Data Model: [tables/models found]
-- Components: [count] total
-
-### Stack
-- Dependencies: [count] production, [count] dev
-- Key Libraries: [top 10]
-- Package Manager: [detected]
-- Test Runner: [detected]
-
-### Files to Generate
-1. AGENTS.md project specifics (project root)
-2. CLAUDE.md (project root, required): a full mirror, or keep an existing valid `@AGENTS.md` import unchanged
-3. .project/context/product.md
-4. .project/context/architecture.md
-5. .project/context/stack.md
-6. graphify-out/graph.json + index.md (built by `graphify.mts` after writes — Step 5b)
-
-### Stack-Specific Rules (.project/rules/)
-- [list each file this scan supports, e.g. "frontend-framework.md — React + Vite conventions"]
-- [if a mobile target was detected and warrants a dedicated subagent: "agents/mobile-developer.md — plus .opencode/.codex shim mirrors"]
-- [if no file applies for a category, omit it rather than listing "none"]
-
-### Conventions Check
-- [if README/CONTRIBUTING documented real conventions: "Folded into [file] from README.md"]
-- [if nothing was documented: "⚠️ No documented conventions found for [area] — queued a follow-up in .project/pitches/_followups.md asking [owner] to define one"]
-
-Options:
-1. ✓ Approve — write all files
-2. ↻ Revise — tell me what to adjust
-3. 📋 Selective — choose which files to write
-4. ✕ Cancel — don't write anything
-```
+Before writing any files, summarize the product, architecture, and stack evidence and any unresolved fields. List each affected file and its proposed action, including companion rules, agents, the conventions follow-up, and the graph and hook changes in Step 5b. Then present the choices in Step 4.
 
 ## Step 4: Wait for Confirmation
 
@@ -334,7 +288,7 @@ Graphify runs through `uv`: check `uv --version` first. If uv is missing, tell t
 `node ai-framework/scripts/graphify.mts setup` from the project root. It needs no separate approval for the
 derived files, but it also installs pre-commit/post-checkout git hooks that rebuild the graph through
 `graphify.mts` and stage it with each commit (replacing a raw `graphify hook install` block and an older post-commit one), so state that
-in the Step 5 approval. On a project that already has `.project/knowledge/graph.json` (older bundle), the same
+in the Step 4 approval. On a project that already has `.project/knowledge/graph.json` (older bundle), the same
 command migrates it into `graphify-out/graph.json` and removes the legacy file once it is covered. It builds:
 - `graphify-out/graph.json` — the project graph (code, docs and the `.project/knowledge/{decisions,patterns,entities,issues}/`
   entries as `knowledge` nodes with `related` edges and tags) for other phases and skills to traverse
@@ -343,9 +297,7 @@ command migrates it into `graphify-out/graph.json` and removes the legacy file o
 - `.project/knowledge/index.md` — the human-readable catalog.
 - `.graphifyignore` and a `.gitignore` block (commit `graph.json` and `GRAPH_REPORT.md`; the rest is local).
 
-On a first-time setup this just produces the initial empty graph (nothing has been written to
-`knowledge/` yet) — that's expected. On a re-run with existing entries, report its output:
-entry counts, and any `broken link` / `orphan` / `duplicate id` problems it flags. Duplicate ids
+On first setup the project graph can already contain code, documents, and workflow relations. The knowledge catalog may have zero entries. Report the actual output on either route, including knowledge counts and any broken links, orphans, or duplicate IDs. Duplicate ids
 are an error (exit code 1); surface those to the user before finishing. If the script reports
 problems that require editing an existing entry, note them in the Step 6 summary rather than
 silently fixing content the user hasn't approved changing.

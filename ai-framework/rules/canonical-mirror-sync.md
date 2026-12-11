@@ -24,11 +24,6 @@ The bundle has two mirror kinds and only one is self-healing:
   a skill or agent either points at the canonical file or is byte-identical to it") will
   fail the moment the canonical and the Cursor mirror drift.
 
-This rule has surfaced in 4 distinct pitches (`unified-toon-config`, `agent-model-sweep` Bet 1
-and Bet 2, `upstream-project-drift`, `_parked/restore-vendor-adapters`) and one prior
-incident (`fix-orca-dispatch-resume-gate`). The original incident was marked `resolved`, but
-the class recurs.
-
 ## The rule
 
 When a commit edits any of these canonical files:

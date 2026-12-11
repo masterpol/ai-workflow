@@ -14,19 +14,19 @@ You are performing a **knowledge health check** — auditing the knowledge graph
 ## When to Run
 - After completing 3-5 features (periodic health check)
 - When `/search` returns irrelevant results
-- When the same issue recurs despite being in `knowledge/issues/`
+- When the same issue recurs despite being in `.project/knowledge/issues/`
 - When the user asks "is our knowledge graph useful?"
 
 ## Context Budget
 ~4K tokens:
-- `knowledge/index.md`
-- `knowledge/meta/usage-log.md` (if exists)
-- Recent status.md completions
+- `.project/knowledge/index.md`
+- `.project/knowledge/meta/usage-log.md` (if exists)
+- Recent completions in `.project/status.md`
 
 ## Steps
 
 ### 1. Inventory all knowledge entries
-Read `knowledge/index.md` and count entries by type:
+Read `.project/knowledge/index.md` and count entries by type:
 ```markdown
 ## Knowledge Inventory
 - Decisions: N entries
@@ -47,26 +47,22 @@ For each entry, check:
 
 | Entry | Type | Last Updated | Status |
 |-------|------|-------------|--------|
-| ai-then-heuristic-fallback | pattern | 2026-02-28 | OK — files exist |
-| duplicate-error-utility | issue | 2026-03-01 | OK — recently added |
-| [old-entry] | pattern | 2025-12-15 | STALE — referenced file deleted |
+| [entry] | [type] | [date from source] | [status and evidence] |
 ```
 
 ### 3. Check usage (pattern references)
-Search `pitches/*/` (pitch, plan, log, deviations, SHIPPED) and `runs/*.md` for references to each knowledge entry:
+Search `.project/pitches/*/` (pitch, plan, log, deviations, SHIPPED) and `.project/runs/*.md` for references to each knowledge entry:
 
 ```markdown
 ## Usage Report
 
 | Entry | Times Referenced | Last Used | Verdict |
 |-------|-----------------|-----------|---------|
-| ai-then-heuristic-fallback | 4 | 2026-03-02 | ACTIVE — core pattern |
-| prompt-registry-single-source | 3 | 2026-03-02 | ACTIVE |
-| [unused-entry] | 0 | never | UNUSED — consider removing |
+| [entry] | [count from search] | [latest matching reference or never] | [verdict] |
 ```
 
 ### 4. Issue-to-Rule Promotion Check
-Scan `knowledge/issues/` for patterns that should graduate to rules:
+Scan `.project/knowledge/issues/` for patterns that should graduate to rules:
 
 **Promotion criteria** (any TWO of these):
 - The same class of issue has occurred 2+ times
@@ -78,8 +74,7 @@ Scan `knowledge/issues/` for patterns that should graduate to rules:
 
 | Issue | Occurrences | Proposed Rule | Target File |
 |-------|-------------|---------------|-------------|
-| duplicate-error-utility | 2 (review + strict-review) | "Never define getErrorMessage locally" | coding-standards.md |
-| missing-directive | 2 (review + retro) | "Always add the required framework directive on hook-using components" | <your generated frontend-framework rule> |
+| [issue] | [count and evidence] | [proposed rule] | [target file] |
 ```
 
 ### 5. Cross-reference validation
@@ -102,12 +97,7 @@ and cover the codebase:
 ## Tag Distribution
 | Tag | Count | Coverage |
 |-----|-------|----------|
-| backend | 8 | Good |
-| frontend | 4 | Could use more patterns |
-| auth | 3 | Good |
-| testing | 0 | GAP — no test-related knowledge yet |
-| ai | 5 | Good |
-| error-handling | 2 | Good |
+| [tag] | [count from tagIndex] | [assessment] |
 ```
 
 ### 7. Generate recommendations
@@ -133,13 +123,13 @@ and cover the codebase:
 ```
 
 ### 8. Update usage log
-Create/update `knowledge/meta/usage-log.md`:
+Create/update `.project/knowledge/meta/usage-log.md`:
 ```markdown
 # Knowledge Usage Log
 
 | Date | Audit | Healthy | Stale | Unused | Promoted |
 |------|-------|---------|-------|--------|----------|
-| 2026-03-02 | Full | 18/21 | 1 | 2 | 0 |
+| [audit date] | [audit scope] | [measured healthy/total] | [stale count] | [unused count] | [actual promotions] |
 ```
 
 ## Confirmation Gate

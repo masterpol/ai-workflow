@@ -76,7 +76,7 @@ Design should follow patterns within this project and match user expectations.
 - [ ] Typography hierarchy consistent (headings, body, labels all same style)
 
 **Violations to Catch:**
-- Some buttons use `size-10`, others `size-11`
+- The same button style uses different sizes in different places
 - Session layout changes between pages
 - Same icon used for different actions
 - Inconsistent spacing between components

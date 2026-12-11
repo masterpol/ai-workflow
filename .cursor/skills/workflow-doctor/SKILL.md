@@ -5,7 +5,7 @@ description: Diagnose the installed AI workflow and safely restore missing proje
 
 # Workflow Doctor
 
-> **Recommended capability profile:** `fast` for deterministic diagnostics. Use the paid fast route for confidential source or project context.
+> **Recommended capability profile:** `fast` for deterministic diagnostics. Use the `standard` route, not a fast one, for confidential source or project context; the bundled OpenCode command is already pinned to it.
 
 > **Caveman mode:** resolve via `node ai-framework/scripts/skill-defaults.mts resolve-mode --phase utility --args-text "$ARGUMENTS"` (pass the raw, unparsed invocation text — the script extracts a `caveman=<mode>` token if present and ignores everything else; no `caveman=` mention is not an error, it just falls through to the instance/bundle default). If not `off` and the skill is installed and enabled (check `.project/skills/registry.json`), load it and follow it at that level before this skill's other instructions; pass the same resolved mode to any subagent this skill dispatches. If not installed, proceed normally — this is optional, never required.
 

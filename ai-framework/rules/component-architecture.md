@@ -49,6 +49,11 @@ The only way past the limit is the documented **cohesive-unit exception** in `co
 size exceptions" (cohesion evidence, recorded in the pitch's `plan.md` and `deviations.md`). Without that record, a
 file over the limit is a finding.
 
+Enforcement sits with the `/audit` code-reviewer, which applies this table — including a project's own limit
+and the cohesive-unit exception. The optional post-edit hook (Claude Code only, when wired) is a weaker early warning:
+it warns over 150 lines on any JS/TS file and knows neither the 80-line utility limit nor a project limit, so a file can pass the hook and still break
+this rule.
+
 When a file approaches this limit, stop and split before adding more code. The split is almost
 always obvious in hindsight:
 - Data fetching → extract a custom hook/composable (`use-<feature>-data.*`)
