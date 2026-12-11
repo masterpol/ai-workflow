@@ -1330,7 +1330,7 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
     scripts.push("ai-framework/scripts/runtime/entry.mts", "ai-framework/scripts/runtime/cli.mts", ".opencode/plugins/workflow-capture.ts");
     // Kept-complete list gains the config validity library (config-validate role) and the migrator (b1: unconditional).
     scripts.push("ai-framework/scripts/runtime/config.mts", "ai-framework/scripts/config-migrate.mts");
-    scripts.push("ai-framework/scripts/facts-gather.mts", "ai-framework/scripts/facts-gather.test.mts", "ai-framework/scripts/facts-project.mts", "ai-framework/scripts/facts-project.test.mts", "ai-framework/scripts/facts-sql.mts", "ai-framework/scripts/facts-sql.test.mts");
+    scripts.push("ai-framework/scripts/facts-gather.mts", "ai-framework/scripts/facts-gather.test.mts", "ai-framework/scripts/facts-project.mts", "ai-framework/scripts/facts-project.test.mts", "ai-framework/scripts/facts-sql.mts", "ai-framework/scripts/facts-sql.test.mts", "ai-framework/scripts/secret-patterns.mts");
     scripts.push("ai-framework/scripts/facts-pages.mts", "ai-framework/scripts/facts-pages.test.mts", "ai-framework/scripts/facts-ci.mts", "ai-framework/scripts/facts-ci.test.mts", "ai-framework/scripts/facts-deploy.mts", "ai-framework/scripts/facts-deploy.test.mts");
     scripts.push("ai-framework/scripts/phase-commands.mts", "ai-framework/scripts/phase-commands.test.mts", "ai-framework/scripts/command-name-guard.test.mts");
     scripts.push("ai-framework/scripts/project-state.mts", "ai-framework/scripts/project-state.test.mts");

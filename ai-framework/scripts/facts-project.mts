@@ -3,6 +3,7 @@ import type { RuntimeDeps } from "./runtime/types.mts";
 import type { Fact, Status } from "./facts-gather.mts";
 import type { SqlFile, SqlSchema, SqlBudgets } from "./facts-sql.mts";
 import { readSql as importedReadSql } from "./facts-sql.mts";
+import { SECRET_PATTERNS } from "./secret-patterns.mts";
 
 export interface ProjectBudgets {
   entriesPerDir?: number; dirsVisited?: number; treeNodes?: number;
@@ -19,32 +20,8 @@ const object = (value: unknown): Record<string, unknown> => value !== null && ty
 const name = (value: unknown): string => typeof value === "string" ? value.slice(0, NAME_LENGTH) : "";
 const strings = (value: unknown): string[] => Array.isArray(value) ? value.slice(0, 1000).filter((v): v is string => typeof v === "string").map(name) : [];
 
-// Credential shapes, shared with the page cleaner in facts-gather: that one redacts them, this module refuses names that carry one.
-export const SECRET_PATTERNS = [
-  /-----BEGIN [A-Z ]*PRIVATE KEY[A-Z ]*-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY[A-Z ]*-----|$)/g,
-  /AKIA[0-9A-Z]{16}/g,
-  /\bnpm_[A-Za-z0-9]{20,}/g,
-  /\bglpat-[A-Za-z0-9_-]{16,}/g,
-  /\bdop_v1_[a-f0-9]{20,}/g,
-  /\bwhsec_[A-Za-z0-9]{16,}/g,
-  /\bSG\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g,
-  /hooks\.slack\.com\/services\/\S+/g,
-  /\bssh-(?:rsa|ed25519|dss)\s+[A-Za-z0-9+\/=]{20,}/g,
-  /\bAuthorization\s{0,3}:\s{0,3}(?:(?:Bearer|Basic|Token|Digest|ApiKey|OAuth|AWS4-HMAC-SHA256)\s+\S+|[A-Za-z0-9._~+\/=-]{20,})/gi,
-  /--(?:password|passwd|token|secret|api-?key)[ =]\S+/gi,
-  /\b(?:sk|pk|rk)[-_](?:live_|test_)?[A-Za-z0-9_-]{16,}/g,
-  /\bgh[pousr]_[A-Za-z0-9]{20,}/g,
-  /\bgithub_pat_[A-Za-z0-9_]{20,}/g,
-  /\bxox[baprs]-[A-Za-z0-9-]{10,}/g,
-  /\bAIza[0-9A-Za-z_-]{30,}/g,
-  /\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*/g,
-  /\b(?:Bearer|Basic)\s+[A-Za-z0-9._~+\/=-]{8,}/g,
-  /\b[a-z][a-z0-9+.-]{0,31}:\/\/[^\/\s:@]*:[^\/\s]+@/gi,
-  // No leading \b: DB_PASSWORD and AWS_SECRET_ACCESS_KEY have the keyword after an underscore.
-  /(?:password|passwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|credential)[A-Za-z0-9_-]{0,40}["']?\s{0,3}[:=]\s{0,3}["']?\S+/gi,
-  // Short words only at a word start, so "compass: north" is not touched.
-  /(?<![A-Za-z])(?:pwd|pass|passphrase|auth|signature|sig)["']?\s{0,3}[:=]\s{0,3}["']?\S+/gi,
-];
+// This module refuses names that carry a credential shape; the page cleaner in facts-gather redacts them.
+export { SECRET_PATTERNS };
 
 /**
  * True when the text, or any part of it that starts after a separator (_ - .), looks like a credential: `0002_npm_<token>` has no word boundary

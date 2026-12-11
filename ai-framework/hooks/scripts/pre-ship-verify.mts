@@ -3,6 +3,7 @@ import { runDirect } from "../../scripts/runtime/cli.mts";
 import { readData } from "../../scripts/runtime/data-file.mts";
 import { bunIsolationOptions, NODE_FLAGS } from "../../scripts/runtime/entry.mts";
 import { createNodeDeps } from "../../scripts/runtime/node.mts";
+import { findSecret } from "../../scripts/secret-patterns.mts";
 
 import type { RuntimeDeps } from "../../scripts/runtime/types.mts";
 
@@ -12,8 +13,8 @@ import type { RuntimeDeps } from "../../scripts/runtime/types.mts";
  * Runs direct executables (never a shell) in the project root. When .project/context/checks.toon exists it is the
  * whole check list, and an unreadable or invalid one fails without a fallback. Otherwise, with `verify:base` in package.json it runs that
  * script, then the document, integrity and offline-viewer checks when the project has that viewer; otherwise it
- * runs the recognised build, typecheck, lint, test and i18n scripts. A diff-sanity step blocks sensitive paths and debug logging in
- * application source. Exit codes: 0 all required checks green, 1 a required check failed or the script failed.
+ * runs the recognised build, typecheck, lint, test and i18n scripts. A diff-sanity step blocks sensitive paths, real-looking
+ * secrets on added lines (staged, unstaged and untracked) and debug logging in application source. Exit codes: 0 all required checks green, 1 a required check failed or the script failed.
  */
 
 export type CheckSource = "manifest" | "verify:base" | "scripts" | "document viewer" | "built-in";
@@ -43,6 +44,10 @@ type Plain = Record<string, unknown>;
 const DEFAULT_TIMEOUT_MS = 60_000;
 const LONG_TIMEOUT_MS = 1_200_000;
 const MAX_BUFFER_BYTES = 4 * 1024 * 1024;
+// A whole-repository patch is larger than a listing. Past this the scan fails rather than pass unread lines.
+const PATCH_BUFFER_BYTES = 64 * 1024 * 1024;
+const SCAN_FILE_BYTES = 5 * 1024 * 1024;
+const MAX_FINDINGS = 20;
 const PACKAGE_MANAGERS = ["npm", "pnpm", "yarn", "bun"];
 const CLI_BY_MANAGER: Record<string, string> = {
   npm: "npm/bin/npm-cli.js",
@@ -257,18 +262,87 @@ export async function runCheck(check: Check, deps: RuntimeDeps): Promise<CheckRe
 // Only bounded read-only Git listings use the synchronous adapter. It is not a
 // supervisor for commands that launch workers; all build/test wrappers use runCheck.
 // Disable the pager and filesystem-monitor hook so these listings stay leaf operations.
-function git(args: string[], deps: RuntimeDeps): { ok: boolean; stdout: string; stderr: string; missing: boolean } {
+function git(
+  args: string[],
+  deps: RuntimeDeps,
+  options: { cwd?: string; maxBufferBytes?: number } = {},
+): { ok: boolean; stdout: string; stderr: string; missing: boolean } {
   try {
     const result = deps.child.runSync("git", ["--no-pager", "-c", "core.fsmonitor=false", ...args], {
-      cwd: deps.proc.cwd(),
+      cwd: options.cwd ?? deps.proc.cwd(),
       timeoutMs: DEFAULT_TIMEOUT_MS,
-      maxBufferBytes: MAX_BUFFER_BYTES,
+      maxBufferBytes: options.maxBufferBytes ?? MAX_BUFFER_BYTES,
     });
     return { ok: result.status === 0 && result.signal === null && result.errorCode === undefined, stdout: result.stdout, stderr: result.stderr, missing: false };
   } catch (error) {
     if (asRecord(error).code === "ENOENT") return { ok: false, stdout: "", stderr: errorMessage(error), missing: true };
     throw error;
   }
+}
+
+/** The added lines of a `--unified=0` patch with their new-file numbers. Removed lines are never returned. */
+export function addedLines(patch: string): Array<{ file: string; line: number; text: string }> {
+  const added: Array<{ file: string; line: number; text: string }> = [];
+  let file = "";
+  let line = 0;
+  let inHunk = false;
+  for (const row of patch.split("\n")) {
+    const hunk = /^@@ -\S+ \+(\d+)(?:,\d+)? @@/.exec(row);
+    if (hunk) {
+      line = Number(hunk[1]);
+      inHunk = true;
+    } else if (row.startsWith("diff ")) {
+      inHunk = false;
+    } else if (inHunk && row.startsWith("+")) {
+      added.push({ file, line: line++, text: row.slice(1) });
+    } else if (!inHunk && row.startsWith("+++ ")) {
+      file = row.slice(4).replace(/\t$/, "").replace(/^"(.*)"$/, "$1").replace(/^b\//, "");
+    }
+  }
+  return added;
+}
+
+/** `file:line (kind)` for each real-looking secret the change adds. The value itself is never kept or printed. */
+function addedSecrets(root: string, deps: RuntimeDeps): string[] {
+  const found = new Set<string>();
+  const scan = (file: string, line: number, text: string): void => {
+    const kind = findSecret(text, file);
+    if (kind) found.add(`${file.replace(/[\p{Cc}\p{Cf}]/gu, "?")}:${line} (${kind})`);
+  };
+  const read = (args: string[]): string => {
+    const result = git(args, deps, { cwd: root, maxBufferBytes: PATCH_BUFFER_BYTES });
+    if (!result.ok) throw new Error(`secret scan could not run git ${args.find((arg) => arg === "diff" || arg === "ls-files")}: ${result.stderr.trim()}`);
+    return result.stdout;
+  };
+  // Index and working tree are read apart: a secret staged and then edited away would still be committed.
+  // No external diff or textconv program of the project may run.
+  for (const side of [["--cached"], []]) {
+    const patch = read([
+      "-c", "core.quotePath=false", "diff", ...side, "--unified=0", "--no-color", "--no-ext-diff", "--no-textconv",
+      "--src-prefix=a/", "--dst-prefix=b/",
+    ]);
+    for (const added of addedLines(patch)) scan(added.file, added.line, added.text);
+  }
+  for (const file of read(["ls-files", "--others", "--exclude-standard", "-z"]).split("\0").filter(Boolean)) {
+    const absolute = deps.path.join(root, file);
+    let stat;
+    try {
+      stat = deps.fs.lstatSync(absolute);
+    } catch (error) {
+      if (asRecord(error).code === "ENOENT") continue;
+      throw error;
+    }
+    // A symlink commits only its target path, and its target is never opened.
+    if (!stat.isFile()) continue;
+    if (stat.size > SCAN_FILE_BYTES) {
+      deps.io.stderr.write(`[pre-ship-verify] WARN secret scan skipped a large untracked file: ${file}\n`);
+      continue;
+    }
+    const text = deps.fs.readFileSync(absolute);
+    if (text.includes("\0")) continue;
+    text.split("\n").forEach((row, index) => scan(file, index + 1, row.replace(/\r$/, "")));
+  }
+  return [...found];
 }
 
 function diffSanity(deps: RuntimeDeps): CheckResult {
@@ -296,6 +370,14 @@ function diffSanity(deps: RuntimeDeps): CheckResult {
   const flagged = [...files].filter(isSensitivePath);
   if (flagged.length) {
     deps.io.stderr.write(`[pre-ship-verify] sensitive/debug paths changed: ${flagged.join(", ")}\n`);
+    return { name: "diff-sanity", ok: false, required: true };
+  }
+  const secrets = addedSecrets(top.stdout.trim() || deps.proc.cwd(), deps);
+  if (secrets.length) {
+    const more = secrets.length > MAX_FINDINGS ? `\n  and ${secrets.length - MAX_FINDINGS} more` : "";
+    deps.io.stderr.write(
+      `[pre-ship-verify] possible secrets in added lines (values not shown):\n  ${secrets.slice(0, MAX_FINDINGS).join("\n  ")}${more}\n`,
+    );
     return { name: "diff-sanity", ok: false, required: true };
   }
   // Runtime logs are legitimate in maintenance scripts. Restrict this production-code heuristic to application
