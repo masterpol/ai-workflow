@@ -598,6 +598,8 @@ export function legacyCovered(legacy: unknown, graph: Graph): boolean {
 
 /** Reference and relation errors a failing --json run repeats on stderr. */
 const STDERR_PROBLEMS = 3;
+/** File names come from the checked project, so a control character in one must not reach the terminal. */
+const problemText = (problem: Problem): string => `${problem.file}: ${problem.message}`.replace(/\p{C}/gu, "?");
 
 function report(graph: Graph, problems: Problem[], io: RuntimeDeps["io"], json: boolean, wrote: string[], note: string, workflow?: WorkflowResult): void {
   const errors = problems.filter((problem) => problem.level === "error");
@@ -606,8 +608,8 @@ function report(graph: Graph, problems: Problem[], io: RuntimeDeps["io"], json: 
     io.stdout.write(`${JSON.stringify({ stats: graph.stats, problems, wrote: wrote.length > 0, files: wrote, tagIndex: graph.tagIndex, ...(workflow ? { workflow: { edges: workflow.counts, hubsDropped: workflow.hubs, ...(workflow.references ? { references: workflow.references } : {}) } } : {}) }, null, 2)}\n`);
     // The doctor prints a failed check's stderr in place of "invalid knowledge entries", which is wrong for these errors. Bounded: the JSON has them all.
     const shown = (workflow?.problems ?? []).filter((problem) => problem.level === "error").slice(0, STDERR_PROBLEMS);
-    for (const problem of shown) io.stderr.write(`${problem.file}: ${problem.message}\n`);
-    if (shown.length > 0 && errors.length > shown.length) io.stderr.write(`and ${errors.length - shown.length} more\n`);
+    for (const problem of shown) io.stderr.write(`${problemText(problem)}\n`);
+    if (shown.length > 0 && errors.length > shown.length) io.stderr.write(`and ${errors.length - shown.length} more; run node ai-framework/scripts/graphify.mts --check to see all\n`);
     return;
   }
   io.stdout.write(
@@ -615,7 +617,7 @@ function report(graph: Graph, problems: Problem[], io: RuntimeDeps["io"], json: 
       `(${graph.stats.decisions} decisions, ${graph.stats.patterns} patterns, ` +
       `${graph.stats.entities} entities, ${graph.stats.issues} issues), ${graph.stats.edges} links.\n`
   );
-  for (const problem of problems) io.stdout.write(`${problem.level.toUpperCase().padEnd(5)} ${problem.file}: ${problem.message}\n`);
+  for (const problem of problems) io.stdout.write(`${problem.level.toUpperCase().padEnd(5)} ${problemText(problem)}\n`);
   if (errors.length > 0) io.stdout.write(`\nGraph status: NEEDS ATTENTION (${errors.length} error(s))\n`);
   else if (warnings.length > 0) io.stdout.write(`\nGraph status: OK WITH WARNINGS (${warnings.length})\n`);
   else io.stdout.write("\nGraph status: CLEAN\n");

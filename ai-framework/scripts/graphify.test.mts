@@ -774,7 +774,26 @@ test("--check --json shortens a long list of reference errors on stderr to three
     const lines = json.stderr.trimEnd().split("\n");
     assert.equal(lines.length, 4);
     assert.match(lines[0], /^references: .*exceed per-file budget 20$/);
-    assert.equal(lines[3], "and 18 more");
+    assert.equal(lines[3], "and 18 more; run node ai-framework/scripts/graphify.mts --check to see all");
+  });
+});
+
+test("--check --json: hidden knowledge errors are counted beside a reference error, and --check lists them all", () => {
+  const broken = { ".project/knowledge/decisions/a.md": decision("a", "status: superseded\n"), ".project/knowledge/decisions/b.md": decision("b", "status: superseded\n") };
+  withWorkflowRoot({ ...broken, ...referenceLimitFiles(1) }, (dir) => {
+    const run = (...args: string[]) => runScript(deps, shim, args, { cwd: dir, encoding: "utf8", env: { ...process.env, GRAPHIFY_BIN: "/nonexistent" } });
+    assert.match(run("--check", "--json").stderr, /^references: total: 401 [^\n]*\nand 2 more; run node [^\n]*--check to see all\n$/);
+    assert.equal(run("--check").stdout.match(/^ERROR /gm)?.length, 3);
+  });
+});
+
+test("a control character in a project file name never reaches the terminal", { skip: process.platform === "win32" }, () => {
+  const name = "ai-framework/workflow/a\u001b]0;title\u0007\nFAKE.md";
+  withWorkflowRoot({ ".project/knowledge/patterns/one.md": entry("one"), ...referenceLimitFiles(), [`${name}/inner.txt`]: "x" }, (dir) => {
+    const run = (...args: string[]) => runScript(deps, shim, args, { cwd: dir, encoding: "utf8", env: { ...process.env, GRAPHIFY_BIN: "/nonexistent" } });
+    const expected = /references: ai-framework\/workflow\/a\?\]0;title\?\?FAKE\.md: not a readable regular file/;
+    assert.match(run("--check", "--json").stderr, expected);
+    assert.match(run("--check").stdout, expected);
   });
 });
 
