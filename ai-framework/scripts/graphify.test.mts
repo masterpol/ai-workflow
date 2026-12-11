@@ -708,6 +708,101 @@ test("a reference that repeats a declared relation adds no second edge, and a so
   });
 });
 
+/** 40 sources that each name one boilerplate file and 10 ordinary ones: 440 references counted, 400 kept. `extra` adds ordinary ones. */
+function referenceLimitFiles(extra = 0): Record<string, string> {
+  const ordinary = (name: string): string => `ai-framework/integrations/${name}.md`;
+  const targets = [...Array.from({ length: 20 }, (_, i) => ordinary(`t${i}`)), ...Array.from({ length: extra }, (_, i) => ordinary(`extra${i}`))];
+  const rules = Object.fromEntries(Array.from({ length: 40 }, (_, i) => {
+    const named = targets.slice(i < 20 ? 0 : 10, i < 20 ? 10 : 20);
+    return [`ai-framework/rules/r${i}.md`, [ordinary("shared"), ...named, ...(i === 0 ? targets.slice(20) : [])].join("\n") + "\n"];
+  }));
+  return { ...rules, ...Object.fromEntries([ordinary("shared"), ...targets].map((path) => [path, "# t\n"])), [MANIFEST_FILE]: standalone(Object.keys(rules)) };
+}
+
+test("the total reference limit counts only what the graph keeps: 400 kept passes with boilerplate on top, 401 fails", () => {
+  withWorkflowRoot(referenceLimitFiles(), (root) => {
+    const result = workflowEdges(root, deps)!;
+    assert.deepEqual(result.problems, []);
+    assert.deepEqual(result.hubs, [{ target: "ai-framework/integrations/shared.md", sources: 40 }]);
+    assert.deepEqual(result.references, { kept: DEFAULT_REF_BUDGET.total, limit: DEFAULT_REF_BUDGET.total });
+  });
+  withWorkflowRoot(referenceLimitFiles(1), (root) => {
+    const result = workflowEdges(root, deps)!;
+    assert.equal(result.problems.length, 1);
+    assert.match(result.problems[0].message, /^total: 401 distinct references exceed total budget 400/);
+  });
+});
+
+/** 21 sources that each name the same 21 files: every target is boilerplate, and every source is over the per-file limit. */
+function perFileLimitFiles(): Record<string, string> {
+  const targets = Array.from({ length: DEFAULT_REF_BUDGET.perFile + 1 }, (_, i) => `ai-framework/integrations/t${i}.md`);
+  const rules = Object.fromEntries(Array.from({ length: REF_HUB_LIMIT + 1 }, (_, i) => [`ai-framework/rules/r${i}.md`, targets.join("\n") + "\n"]));
+  return { ...rules, ...Object.fromEntries(targets.map((path) => [path, "# t\n"])), [MANIFEST_FILE]: standalone(Object.keys(rules)) };
+}
+
+test("boilerplate still counts toward the per-file limit, so one source cannot hide a flood behind shared targets", () => {
+  withWorkflowRoot(perFileLimitFiles(), (root) => {
+    const result = workflowEdges(root, deps)!;
+    assert.equal(result.references!.kept, 0, "every target is boilerplate");
+    assert.equal(result.problems.filter((problem) => /exceed per-file budget/.test(problem.message)).length, REF_HUB_LIMIT + 1);
+  });
+});
+
+test("--check reports the reference count, and --check --json names the failing limit on stderr with stdout still JSON", () => {
+  const check = (files: Record<string, string>, body: (run: (...args: string[]) => ReturnType<typeof runScript>) => void): void =>
+    withWorkflowRoot({ ".project/knowledge/patterns/one.md": entry("one"), ...files }, (dir) =>
+      body((...args) => runScript(deps, shim, args, { cwd: dir, encoding: "utf8", env: { ...process.env, GRAPHIFY_BIN: "/nonexistent" } })));
+  check(referenceLimitFiles(), (run) => {
+    const plain = run("--check"), json = run("--check", "--json");
+    assert.match(plain.stdout, /^References: 400 of 400$/m);
+    assert.equal(json.status, 0, json.stdout);
+    assert.equal(json.stderr, "", "a passing check stays silent");
+    assert.deepEqual(JSON.parse(json.stdout).workflow.references, { kept: 400, limit: 400 });
+  });
+  check(referenceLimitFiles(1), (run) => {
+    const json = run("--check", "--json");
+    assert.equal(json.status, 1);
+    assert.equal(JSON.parse(json.stdout).workflow.references.kept, 401);
+    assert.match(json.stderr, /^references: total: 401 distinct references exceed total budget 400[^\n]*\n$/);
+  });
+});
+
+test("--check --json shortens a long list of reference errors on stderr to three and a count", () => {
+  withWorkflowRoot({ ".project/knowledge/patterns/one.md": entry("one"), ...perFileLimitFiles() }, (dir) => {
+    const json = runScript(deps, shim, ["--check", "--json"], { cwd: dir, encoding: "utf8", env: { ...process.env, GRAPHIFY_BIN: "/nonexistent" } });
+    assert.equal(json.status, 1);
+    const lines = json.stderr.trimEnd().split("\n");
+    assert.equal(lines.length, 4);
+    assert.match(lines[0], /^references: .*exceed per-file budget 20$/);
+    assert.equal(lines[3], "and 18 more; run node ai-framework/scripts/graphify.mts --check to see all");
+  });
+});
+
+test("--check --json: hidden knowledge errors are counted beside a reference error, and --check lists them all", () => {
+  const broken = { ".project/knowledge/decisions/a.md": decision("a", "status: superseded\n"), ".project/knowledge/decisions/b.md": decision("b", "status: superseded\n") };
+  withWorkflowRoot({ ...broken, ...referenceLimitFiles(1) }, (dir) => {
+    const run = (...args: string[]) => runScript(deps, shim, args, { cwd: dir, encoding: "utf8", env: { ...process.env, GRAPHIFY_BIN: "/nonexistent" } });
+    assert.match(run("--check", "--json").stderr, /^references: total: 401 [^\n]*\nand 2 more; run node [^\n]*--check to see all\n$/);
+    assert.equal(run("--check").stdout.match(/^ERROR /gm)?.length, 3);
+  });
+});
+
+test("a control character in a project file name never reaches the terminal", { skip: process.platform === "win32" }, () => {
+  const name = "ai-framework/workflow/a\u001b]0;title\u0007\n\u2028FAKE.md";
+  withWorkflowRoot({ ".project/knowledge/patterns/one.md": entry("one"), ...referenceLimitFiles(), [`${name}/inner.txt`]: "x" }, (dir) => {
+    const run = (...args: string[]) => runScript(deps, shim, args, { cwd: dir, encoding: "utf8", env: { ...process.env, GRAPHIFY_BIN: "/nonexistent" } });
+    const expected = /references: ai-framework\/workflow\/a\?\]0;title\?\?\?FAKE\.md: not a readable regular file/;
+    assert.match(run("--check", "--json").stderr, expected);
+    assert.match(run("--check").stdout, expected);
+  });
+});
+
+test("--check --json leaves stderr empty for an invalid knowledge entry, whose text the doctor does not repeat", () => {
+  const f = fake(decisionTree({ a: decision("a", "status: superseded\n") }));
+  assert.equal(main(["--check", "--json"], f.deps), 1);
+  assert.deepEqual(f.err, []);
+});
+
 test("decision edge cases: a deprecated decision is counted, and superseded_by needs status superseded and cannot name itself", () => {
   const { graph } = buildGraph(ROOT, fake(decisionTree({ gone: decision("gone", "status: deprecated\n"), kept: decision("kept") })).deps);
   assert.deepEqual(graph.stats.decisionStatus, { accepted: 1, superseded: 0, deprecated: 1 });

@@ -12,7 +12,7 @@ export interface RefBudget { perFile: number; total: number }
 export const MAX_SOURCE_BYTES = 1024 * 1024;
 /** Per-source ceiling. Measured on this bundle: the busiest doc (harnesses.md) cites 16 distinct files, so 20 leaves headroom without letting one file fan out. */
 export const DEFAULT_PER_FILE_REFS = 20;
-/** Whole-graph ceiling. Roughly 30 sources x 12 refs plus slack; a flood past this is a bug, not a graph. */
+/** Whole-graph ceiling, counted after boilerplate targets are dropped. Roughly 30 sources x 12 refs plus slack; a flood past this is a bug, not a graph. */
 export const DEFAULT_TOTAL_REFS = 400;
 export const DEFAULT_REF_BUDGET: RefBudget = { perFile: DEFAULT_PER_FILE_REFS, total: DEFAULT_TOTAL_REFS };
 
@@ -126,7 +126,8 @@ export function deriveRefs(input: DeriveInput): DeriveResult {
   }
 
   const edges = [...pairs.values()].sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : a.to < b.to ? -1 : a.to > b.to ? 1 : 0));
-  if (edges.length > budget.total) errors.push(`total: ${edges.length} distinct references exceed total budget ${budget.total}`);
+  const kept = dropHubTargets(edges).edges.length;
+  if (kept > budget.total) errors.push(`total: ${kept} distinct references exceed total budget ${budget.total} (boilerplate not counted)`);
   return { edges, errors };
 }
 
