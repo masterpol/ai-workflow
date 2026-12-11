@@ -99,8 +99,9 @@ Each run emits `{YYYY-MM-DD}-{artifact}.json` and `.md` under `.project/evals/ru
 - **Judge section** — 0-3 scores per dimension + per-case reasoning.
 - **Aggregate means** — across all judge entries. Compare to `baseline.json` trend.
 
-The `/audit` eval gate applies regression limits to every AI-prompt scope: a criterion regressing more
-than 0.3 against baseline is a must-fix, 0.2–0.3 a should-fix.
+The `/audit` eval gate applies two limits to every AI-prompt scope, and either one blocks: a criterion below
+the project's minimum is a must-fix, and so is a criterion regressing more than 0.3 against baseline. A drop of
+0.2–0.3 is a should-fix. When the project sets no minimum for a criterion, the minimum is 2.0 on the 0–3 scale.
 
 Thresholds per track (example values — replace them with the ones in your project's design plan):
 

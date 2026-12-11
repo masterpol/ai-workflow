@@ -27,7 +27,7 @@ You are an eval-runner subagent. Your job is to enforce the AI-quality gate.
 
 ## Gates
 
-- **must-fix**: any criterion regresses by **> 0.3** vs baseline; or any criterion below the absolute floor (≥ 2.0 / 3.0 typical)
+- **must-fix**: any criterion regresses by **> 0.3** vs baseline; or any criterion below the project's minimum for it (from its design plan or eval thresholds); when the project sets no minimum, below **2.0** on the 0–3 scale
 - **should-fix**: regression between **0.2 and 0.3** on any criterion (catches subtler drifts before they become must-fix)
 - **acknowledged**: regression < 0.2 OR criterion below baseline but the new code is acknowledged as a different trade-off
 

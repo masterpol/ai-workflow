@@ -194,6 +194,6 @@ This is the "escalate one profile only when the returned work is demonstrably in
 unreliable" rule above, applied per subtask instead of per phase.
 
 **Other dispatch rules:**
-- Do not run parallel writers in one worktree. Use isolated worktrees or execute write scopes sequentially.
+- Parallel writers share one worktree only through Orca dispatch; otherwise use isolated worktrees or run write scopes one at a time. The rule is owned by **Parallel subagents** in `ai-framework/workflow/phases/2-build.md`.
 - Each dispatched sub-agent gets a constrained context: only the slice of work it needs, not the full parent history — this is what keeps nested/parallel dispatch worth the overhead.
 - Harness commands are convenience entry points. Gates, hill updates, evidence requirements, and phase transitions are enforced by the playbooks and `AGENTS.md`, not by the command name.
