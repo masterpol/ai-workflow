@@ -598,8 +598,8 @@ export function legacyCovered(legacy: unknown, graph: Graph): boolean {
 
 /** Reference and relation errors a failing --json run repeats on stderr. */
 const STDERR_PROBLEMS = 3;
-/** File names come from the checked project, so a control character in one must not reach the terminal. */
-const problemText = (problem: Problem): string => `${problem.file}: ${problem.message}`.replace(/\p{C}/gu, "?");
+/** File names come from the checked project, so a control character or line separator in one must not reach the terminal. */
+const problemText = (problem: Problem): string => `${problem.file}: ${problem.message}`.replace(/[\p{C}\u2028\u2029]/gu, "?");
 
 function report(graph: Graph, problems: Problem[], io: RuntimeDeps["io"], json: boolean, wrote: string[], note: string, workflow?: WorkflowResult): void {
   const errors = problems.filter((problem) => problem.level === "error");

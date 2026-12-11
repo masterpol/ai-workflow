@@ -1038,3 +1038,10 @@ recovered under another.
 - `pitch-compress.mts inventory` reads a second table's header row in `hill.md` as an open scope ("1 scope row(s) not done"), so a
   multi-track pitch must keep one table. Skip repeated header rows instead.
 - A run on an installed project of the multi-page `/state` was never done (Track A).
+
+## From the 14-graph-reference-limit audit (2026-12-11; all older than that pitch)
+
+- `graphify.mts` `workflowEdges` lists `ai-framework/workflow` and `ai-framework/integrations` without checking the folder: a symbolic link
+  lists names from outside the project (no file is read), and a regular file there fails with a raw ENOTDIR that shows the absolute path.
+- `graphify.mts --check --json` leaves U+009B, U+202E and U+2028 from file names raw on stdout. Escape them after `JSON.stringify`.
+- `deriveRefs` counts a mention of a `.project/compaction/` file as a reference, while `deriveOutcomeRefs` refuses the same path.

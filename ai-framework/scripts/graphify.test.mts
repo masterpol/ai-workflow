@@ -788,10 +788,10 @@ test("--check --json: hidden knowledge errors are counted beside a reference err
 });
 
 test("a control character in a project file name never reaches the terminal", { skip: process.platform === "win32" }, () => {
-  const name = "ai-framework/workflow/a\u001b]0;title\u0007\nFAKE.md";
+  const name = "ai-framework/workflow/a\u001b]0;title\u0007\n\u2028FAKE.md";
   withWorkflowRoot({ ".project/knowledge/patterns/one.md": entry("one"), ...referenceLimitFiles(), [`${name}/inner.txt`]: "x" }, (dir) => {
     const run = (...args: string[]) => runScript(deps, shim, args, { cwd: dir, encoding: "utf8", env: { ...process.env, GRAPHIFY_BIN: "/nonexistent" } });
-    const expected = /references: ai-framework\/workflow\/a\?\]0;title\?\?FAKE\.md: not a readable regular file/;
+    const expected = /references: ai-framework\/workflow\/a\?\]0;title\?\?\?FAKE\.md: not a readable regular file/;
     assert.match(run("--check", "--json").stderr, expected);
     assert.match(run("--check").stdout, expected);
   });

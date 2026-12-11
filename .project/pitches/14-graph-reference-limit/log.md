@@ -8,3 +8,5 @@
 - **S2, doctor**: on a scratch copy with `registry.json` and 487 kept references, the doctor prints "references: total: 487 distinct references exceed total budget 400 (boilerplate not counted)".
 - **S3, maintainer checkout**: a scratch copy reports 259 of 400. It counted 397 before.
 - **S3, full suite**: 3,107 tests, 3,090 passed, 0 failed, 17 skipped.
+- **Audit**: two cycles, 0 must-fix, three findings fixed, three older issues moved to `_followups.md`. See `audit.md`.
+- **Full suite after the audit fixes**: 3,109 tests, 3,092 passed, 0 failed, 17 skipped.
