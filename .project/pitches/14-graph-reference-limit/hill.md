@@ -6,6 +6,6 @@
 
 | Scope | Position | Last moved | Notes |
 |-------|----------|------------|-------|
-| S1 | uphill 0% | 2026-12-11 | not started |
-| S2 | uphill 0% | 2026-12-11 | not started |
-| S3 | uphill 0% | 2026-12-11 | not started |
+| S1 | done | 2026-12-11 | exit checks pass, evidence in log.md |
+| S2 | done | 2026-12-11 | exit checks pass, evidence in log.md |
+| S3 | done | 2026-12-11 | exit checks pass, evidence in log.md |

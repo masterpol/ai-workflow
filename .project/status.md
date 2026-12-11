@@ -6,7 +6,7 @@
 | Pitch | Hill | Phase | Appetite | Last touched |
 |-------|------|-------|----------|--------------|
 | 06-workflow-v3-rollout | shaped; amended 2026-10-21 | shape | small-batch | 2026-10-21 |
-| 14-graph-reference-limit | planned, awaiting approval to build | plan | small-batch | 2026-12-11 |
+| 14-graph-reference-limit | built 2026-12-11, audit next | audit | small-batch | 2026-12-11 |
 | 15-prompt-audit-decisions | Track A bet 2026-12-11, planned after 14; B to E not shaped | plan | big-batch (Track A) | 2026-12-11 |
 
 Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 by impact and dependencies):

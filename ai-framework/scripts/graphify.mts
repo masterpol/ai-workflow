@@ -24,7 +24,7 @@ import { runDirect } from "./runtime/cli.mts";
 
 import type { RuntimeDeps } from "./runtime/types.mts";
 import { canonicalFiles, canonicalOf, checkRelations, MANIFEST_FILE, problemCodes, type RelationEdge, type RelationKind } from "./graphify-relations.mts";
-import { deriveRefs, deriveOutcomeRefs, dropHubTargets, REF_HUB_LIMIT } from "./graphify-refs.mts";
+import { DEFAULT_TOTAL_REFS, deriveRefs, deriveOutcomeRefs, dropHubTargets, REF_HUB_LIMIT } from "./graphify-refs.mts";
 import { readProjectText } from "./consolidation-migrate.mts";
 
 export type FrontmatterValue = string | string[];
@@ -500,7 +500,8 @@ export function overlayKnowledge(base: GraphifyGraph, graph: Graph): GraphifyGra
 export const WORKFLOW_RELATIONS = new Set<string>(["mirrors", "phase-doc", "dispatches", "reads", "writes", "references", "outcome-link"]);
 export type WorkflowRelation = RelationKind | "references" | "outcome-link";
 export interface WorkflowEdge { from: string; to: string; relation: WorkflowRelation }
-export interface WorkflowResult { edges: WorkflowEdge[]; problems: Problem[]; counts: Record<string, number>; hubs: { target: string; sources: number }[] }
+/** `references` is the number of references kept against the limit; absent when the relations were refused and none were derived. */
+export interface WorkflowResult { edges: WorkflowEdge[]; problems: Problem[]; counts: Record<string, number>; hubs: { target: string; sources: number }[]; references?: { kept: number; limit: number } }
 
 /** Doc folders whose prose is scanned for path references, besides the canonical skills, agents, rules and phase docs. */
 const REFERENCE_DOC_DIRS = ["ai-framework/workflow", "ai-framework/integrations"];
@@ -523,6 +524,7 @@ export function workflowEdges(root: string, deps: RuntimeDeps): WorkflowResult |
   }));
   const edges: WorkflowEdge[] = relations.edges.map((edge: RelationEdge) => ({ from: edge.from, to: edge.to, relation: edge.relation }));
   let hubs: { target: string; sources: number }[] = [];
+  let references: WorkflowResult["references"];
   if (hasWorkflow && relations.problems.length === 0) {
     const sources = new Set(canonicalFiles(root, deps));
     for (const dir of REFERENCE_DOC_DIRS) {
@@ -534,13 +536,14 @@ export function workflowEdges(root: string, deps: RuntimeDeps): WorkflowResult |
     const declared = new Set(edges.map((edge) => `${edge.from}\n${edge.to}`));
     const kept = dropHubTargets(refs.edges);
     hubs = kept.hubs;
+    references = { kept: kept.edges.length, limit: DEFAULT_TOTAL_REFS };
     for (const ref of kept.edges) if (!declared.has(`${ref.from}\n${ref.to}`)) edges.push({ from: ref.from, to: ref.to, relation: "references" });
   }
   for (const message of outcomes.errors) problems.push({ level: "error", file: ".project/records/shipped", message });
   for (const edge of outcomes.edges) edges.push({ ...edge, relation: "outcome-link" });
   const counts: Record<string, number> = {};
   for (const edge of edges) counts[edge.relation] = (counts[edge.relation] ?? 0) + 1;
-  return { edges, problems, counts, hubs };
+  return { edges, problems, counts, hubs, ...(references ? { references } : {}) };
 }
 
 /**
@@ -593,11 +596,18 @@ export function legacyCovered(legacy: unknown, graph: Graph): boolean {
   return old.nodes.every((node) => ids.has(node.id)) && old.edges.every((edge) => edges.has(`${edge.from}\n${edge.to}`));
 }
 
+/** Reference and relation errors a failing --json run repeats on stderr. */
+const STDERR_PROBLEMS = 3;
+
 function report(graph: Graph, problems: Problem[], io: RuntimeDeps["io"], json: boolean, wrote: string[], note: string, workflow?: WorkflowResult): void {
   const errors = problems.filter((problem) => problem.level === "error");
   const warnings = problems.filter((problem) => problem.level === "warn");
   if (json) {
-    io.stdout.write(`${JSON.stringify({ stats: graph.stats, problems, wrote: wrote.length > 0, files: wrote, tagIndex: graph.tagIndex, ...(workflow ? { workflow: { edges: workflow.counts, hubsDropped: workflow.hubs } } : {}) }, null, 2)}\n`);
+    io.stdout.write(`${JSON.stringify({ stats: graph.stats, problems, wrote: wrote.length > 0, files: wrote, tagIndex: graph.tagIndex, ...(workflow ? { workflow: { edges: workflow.counts, hubsDropped: workflow.hubs, ...(workflow.references ? { references: workflow.references } : {}) } } : {}) }, null, 2)}\n`);
+    // The doctor prints a failed check's stderr in place of "invalid knowledge entries", which is wrong for these errors. Bounded: the JSON has them all.
+    const shown = (workflow?.problems ?? []).filter((problem) => problem.level === "error").slice(0, STDERR_PROBLEMS);
+    for (const problem of shown) io.stderr.write(`${problem.file}: ${problem.message}\n`);
+    if (shown.length > 0 && errors.length > shown.length) io.stderr.write(`and ${errors.length - shown.length} more\n`);
     return;
   }
   io.stdout.write(
@@ -611,6 +621,7 @@ function report(graph: Graph, problems: Problem[], io: RuntimeDeps["io"], json: 
   else io.stdout.write("\nGraph status: CLEAN\n");
   if (workflow) {
     io.stdout.write(`Workflow edges: ${Object.entries(workflow.counts).map(([kind, count]) => `${count} ${kind}`).join(", ") || "none"}\n`);
+    if (workflow.references) io.stdout.write(`References: ${workflow.references.kept} of ${workflow.references.limit}\n`);
     if (workflow.hubs.length > 0) io.stdout.write(`Boilerplate references skipped (named by more than ${REF_HUB_LIMIT} files): ${workflow.hubs.map((hub) => `${hub.target} (${hub.sources})`).join(", ")}\n`);
   }
   io.stdout.write(`${note}\n`);
