@@ -59,6 +59,6 @@ Skipped: small-batch with no AI-prompt scope.
 
 ## Bet decision
 
-☐ **Bet** (→ /plan)
+☑ **Bet** (→ /plan). Owner, 2026-12-11.
 ☐ Re-shape — named gap:
 ☐ Pass — moved to `.project/pitches/_parked/14-graph-reference-limit/`; reason:

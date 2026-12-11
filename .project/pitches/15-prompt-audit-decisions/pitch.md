@@ -31,7 +31,7 @@ Already decided: `mcp recover` asks first (D-03, shipped in 2.81.0).
 
 ## Solution sketch, Track A
 
-The owner answers each question at the bet. A proposal applies only if the owner accepts it.
+The owner accepted every proposed answer at the bet.
 
 | # | Question | Proposed answer | Files to change |
 |---|---|---|---|
@@ -84,6 +84,12 @@ Phase files are in `ai-framework/workflow/phases/`. Every changed skill or agent
 
 ## Bet decision
 
-☐ **Bet** on Track A (→ /plan), with answers to Q1 to Q5
+☑ **Bet** on Track A (→ /plan). Owner, 2026-12-11, accepting all five proposed answers:
+- Q1: simplicity (H8) passes at 2. The owner knowingly lowers the rule that said 3 is non-negotiable.
+- Q2: project minimums and the 0.3 drop limit both block; a drop of 0.2 to 0.3 stays a should-fix.
+- Q3: every required review must be complete; only in a hotfix may the owner accept a named missing review.
+- Q4: parallel writers share a worktree only through Orca dispatch.
+- Q5: the Codex reviewer sandbox stays read-only.
+
 ☐ Re-shape — named gap:
 ☐ Pass — moved to `.project/pitches/_parked/15-prompt-audit-decisions/`; reason:
