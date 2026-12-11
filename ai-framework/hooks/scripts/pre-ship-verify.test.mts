@@ -5,6 +5,7 @@ import { bunIsolationOptions } from '../../scripts/runtime/entry.mts';
 import { createNodeDeps } from '../../scripts/runtime/node.mts';
 import { encodeData } from '../../scripts/runtime/toon-data.mts';
 import {
+  addedLines,
   buildChecks,
   isSensitivePath,
   loadManifest,
@@ -14,6 +15,7 @@ import {
 } from './pre-ship-verify.mts';
 
 import type { RunResult, RuntimeDeps, SpawnOptions } from '../../scripts/runtime/types.mts';
+import { findSecret } from '../../scripts/secret-patterns.mts';
 import { createTestDeps } from "../../scripts/runtime/test-helpers.mts";
 const testDeps = createTestDeps();
 const { mkdirSync, mkdtempSync, rmSync, writeFileSync } = testDeps.fs;
@@ -544,4 +546,164 @@ test('a symlinked manifest directory is refused even without a manifest, not tre
   assert.equal(await main([], host.deps), 1);
   assert.equal(host.ran.length, 0);
   assert.match(host.err.join(''), /unusable check manifest .*DATA-FILE-SYMLINK/);
+});
+
+// Fake secrets are joined at run time, so no literal in this file matches the scan or GitHub push protection.
+const BODY = ['Qm7Rk2Tx9', 'Lp4Wn8Zc3', 'Vb6Hd1Jf5', 'Ys0Ga2Ne8', 'Uo7Mi3'].join('');
+const join2 = (...parts: string[]): string => parts.join('');
+const FAKES: Array<[string, string, string]> = [
+  ['a.ts', `const k = "${join2('s', 'k-proj-', BODY)}";`, 'secret API key'],
+  ['a.ts', `stripe(${join2('s', 'k_live_', BODY)})`, 'secret API key'],
+  ['a.md', `token ${join2('gh', 'p_', BODY.slice(0, 36))}`, 'GitHub token'],
+  ['a.ts', join2('github', '_pat_', BODY), 'GitHub token'],
+  ['a.ts', join2('AK', 'IA', 'Q7RM2KTX9LPWNZ4C'), 'AWS access key'],
+  ['a.ts', join2('AI', 'za', BODY.slice(0, 35)), 'Google API key'],
+  ['a.ts', join2('xo', 'xb-', '204817-', BODY.slice(0, 24)), 'Slack token'],
+  ['a.ts', join2('ey', 'J', BODY.slice(0, 20), '.ey', 'J', BODY.slice(0, 30), '.', BODY.slice(0, 40)), 'signed token (JWT)'],
+  ['a.ts', `url = "postgres://app:${BODY.slice(0, 16)}@db.internal:5432/app"`, 'password in a URL'],
+  ['a.ts', `Authorization: Bearer ${BODY}`, 'authorization header value'],
+  ['id_key', join2('-----BEGIN ', 'PRIVATE KEY-----'), 'private key'],
+  ['a.ts', `const key = "${join2('-----BEGIN RSA ', 'PRIVATE KEY-----')}\\nMIIEowIBAAKCAQEA7`, 'private key'],
+  ['a.ts', `const apiKey = "${BODY}";`, 'secret assigned in code'],
+  ['a.ts', `const clientSecret: string = '${BODY}';`, 'secret assigned in code'],
+  ['a.json', `  "api_key": "${BODY}",`, 'secret assigned in code'],
+  ['deploy/app.yml', `  api_key: ${BODY}`, 'secret assigned in configuration'],
+  ['.env.example', `API_KEY=${BODY}`, 'secret assigned in configuration'],
+];
+
+const HARMLESS: Array<[string, string]> = [
+  ['a.ts', 'apiKey: process.env.API_KEY,'],
+  ['a.ts', 'const apiKey = import.meta.env.VITE_API_KEY;'],
+  ['a.ts', 'const apiKey: string = config.apiKeyFromVault2024Production;'],
+  ['a.ts', 'headers: { Authorization: `Bearer ${token}` }'],
+  ['a.ts', 'const secretName = "my-app-production-secrets-v2";'],
+  ['a.ts', 'tokenEndpoint: "https://login.internal/oauth2/token"'],
+  ['a.ts', 'const password = "";'],
+  ['a.yml', 'api_key: ${{ secrets.API_KEY }}'],
+  ['a.sh', 'API_KEY="$(security find-generic-password -w)"'],
+  ['.env.example', 'API_KEY=your-api-key-here'],
+  ['.env.example', 'DATABASE_URL=postgres://postgres:postgres@localhost:5432/app'],
+  ['a.md', `const apiKey = "${join2('s', 'k-', 'abc123...')}"`],
+  ['a.md', join2('s', 'k-your-secret-key-goes-here-0001')],
+  ['a.md', join2('AK', 'IA', 'IOSFODNN7EXAMPLE')],
+  ['a.ts', `const publishable = "${join2('p', 'k_live_', BODY)}";`],
+  ['a.css', '.sk-folding-cube-container-2x { }'],
+  ['a.md', 'the risk-assessment-for-2026-quarter-4 note'],
+  ['a.ts', `text.replace("${join2('-----BEGIN ', 'PRIVATE KEY-----')}", "")`],
+  ['google-services.json', `"current_key": "${join2('AI', 'za', BODY.slice(0, 35))}"`],
+  ['a.ts', `const digest = "${BODY}";`],
+];
+
+test('findSecret names real-looking secrets and passes references, placeholders and public values', () => {
+  assert.deepEqual(FAKES.map(([file, line]) => findSecret(line, file)), FAKES.map(([, , kind]) => kind));
+  assert.deepEqual(HARMLESS.filter(([file, line]) => findSecret(line, file) !== null), []);
+});
+
+test('only added lines are read from a patch, with their new line numbers', () => {
+  const patch = [
+    'diff --git a/x.ts b/x.ts', '--- a/x.ts', '+++ b/x.ts', '@@ -3,2 +3,2 @@ fn', '-old one', '-old two', '+new one', '+++ counter;',
+    'diff --git a/gone.ts b/gone.ts', '--- a/gone.ts', '+++ /dev/null', '@@ -1 +0,0 @@', '-removed',
+    'diff --git a/y z.ts b/y z.ts', '--- a/y z.ts', '+++ b/y z.ts\t', '@@ -0,0 +9 @@', '+nine', '',
+  ].join('\n');
+  assert.deepEqual(addedLines(patch), [
+    { file: 'x.ts', line: 3, text: 'new one' },
+    { file: 'x.ts', line: 4, text: '++ counter;' },
+    { file: 'y z.ts', line: 9, text: 'nine' },
+  ]);
+});
+
+/** A real Git repository, so staged, unstaged and untracked content come from Git itself. */
+function repository(t: { after(fn: () => void): void }): {
+  root: string;
+  write: (file: string, text: string) => void;
+  git: (...args: string[]) => void;
+  verify: (from?: string) => Promise<{ code: number; text: string }>;
+} {
+  const root = mkdtempSync(join(tmpdir(), 'pre-ship-secret-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const base = createNodeDeps();
+  const write = (file: string, text: string): void => {
+    mkdirSync(testDeps.path.dirname(join(root, file)), { recursive: true });
+    writeFileSync(join(root, file), text);
+  };
+  const git = (...args: string[]): void => {
+    const result = base.child.runSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t.invalid', '-c', 'commit.gpgsign=false', ...args], { cwd: root });
+    assert.equal(result.status, 0, result.stderr);
+  };
+  const verify = async (from = '.'): Promise<{ code: number; text: string }> => {
+    const output: string[] = [];
+    const sink = { write: (text: string) => void output.push(text), isTTY: false };
+    const code = await main([], {
+      ...base,
+      proc: { ...base.proc, cwd: () => join(root, from) },
+      io: { ...base.io, stdout: sink, stderr: sink },
+      child: { ...base.child, run: async () => ({ status: 0, signal: null, stdout: '', stderr: '' }) },
+    });
+    return { code, text: output.join('') };
+  };
+  git('init', '-q');
+  write('package.json', pkg({ build: 'x' }));
+  write('app/config.ts', 'export const a = 1;\n');
+  git('add', '-A');
+  git('commit', '-qm', 'base');
+  return { root, write, git, verify };
+}
+
+const SECRET = join2('s', 'k-proj-', BODY);
+const LEAK = `export const a = 1;\nexport const b = "${SECRET}";\n`;
+
+test('a secret blocks the ship when unstaged, staged or untracked, naming file and line but not the value', async (t) => {
+  const cases: Array<[string, (repo: ReturnType<typeof repository>) => void, string]> = [
+    ['unstaged', (r) => r.write('app/config.ts', LEAK), 'app/config.ts:2'],
+    ['staged', (r) => { r.write('app/config.ts', LEAK); r.git('add', '-A'); }, 'app/config.ts:2'],
+    ['staged then edited away', (r) => { r.write('app/config.ts', LEAK); r.git('add', '-A'); r.write('app/config.ts', 'export const a = 1;\n'); }, 'app/config.ts:2'],
+    ['untracked', (r) => r.write('notes/new file.txt', `one\r\n${SECRET}\r\n`), 'notes/new file.txt:2'],
+  ];
+  for (const [label, change, where] of cases) {
+    const repo = repository(t);
+    change(repo);
+    const { code, text } = await repo.verify();
+    assert.equal(code, 1, label);
+    assert.ok(text.includes(`${where} (secret API key)`), `${label}: ${text}`);
+    assert.ok(!text.includes(SECRET) && !text.includes(BODY.slice(0, 12)), label);
+    assert.match(text, /diff-sanity failed/, label);
+  }
+});
+
+test('removed secrets, unchanged old ones, ignored files and environment references pass', async (t) => {
+  const repo = repository(t);
+  repo.write('app/config.ts', LEAK);
+  repo.write('app/old.ts', LEAK);
+  repo.write('.gitignore', 'ignored.txt\n');
+  repo.git('add', '-A');
+  repo.git('commit', '-qm', 'already there');
+  repo.write('app/config.ts', 'export const a = 1;\nexport const b = process.env.API_KEY;\n');
+  repo.write('app/old.ts', `${LEAK}export const apiKey = process.env.API_KEY;\n`);
+  repo.write('ignored.txt', SECRET);
+  const { code, text } = await repo.verify();
+  assert.equal(code, 0, text);
+  assert.match(text, /result: diff-sanity \[built-in\] passed/);
+});
+
+test('a project below the Git root is still scanned, and project diff programs do not run', async (t) => {
+  const repo = repository(t);
+  repo.git('config', 'diff.noprefix', 'true');
+  repo.git('config', 'diff.external', 'workflow-no-such-diff-program');
+  repo.write('sub/package.json', pkg({ build: 'x' }));
+  repo.git('add', '-A');
+  repo.git('commit', '-qm', 'sub');
+  repo.write('app/config.ts', LEAK);
+  const { code, text } = await repo.verify('sub');
+  assert.equal(code, 1);
+  assert.ok(text.includes('app/config.ts:2'), text);
+});
+
+test('a symlinked untracked file is not followed', async (t) => {
+  const outside = mkdtempSync(join(tmpdir(), 'pre-ship-outside-'));
+  t.after(() => rmSync(outside, { recursive: true, force: true }));
+  writeFileSync(join(outside, 'key.txt'), SECRET);
+  const repo = repository(t);
+  testDeps.fs.symlinkSync(join(outside, 'key.txt'), join(repo.root, 'link.txt'));
+  const { code, text } = await repo.verify();
+  assert.equal(code, 0, text);
 });
