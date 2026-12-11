@@ -323,7 +323,8 @@ test("doctor reports invalid TypeScript without copying parser stderr", async (t
 test("doctor never sends a project file to a Bun child", async (t) => {
   const root = fixture(t);
   const source = "ai-framework/scripts/bundle-sync.mts";
-  write(root, source, "export const value: number = 1;\n");
+  // A macro call stays unchecked whether or not this test process has a Bun parser.
+  write(root, source, 'import { m } from "./absent.ts" with { type: "macro" };\nconsole.log(m());\n');
   for (const runner of ["node", "bun"]) {
     const capture = injected(root);
     capture.deps.runtime = "node";
@@ -467,7 +468,7 @@ test("doctor keeps the live OpenCode outcomes", async (t) => {
   }
 });
 
-test("real Bun doctor reports inert TypeScript as unchecked", { skip: skipBun }, (t) => {
+test("real Bun doctor parses inert TypeScript and fails a syntax error", { skip: skipBun }, (t) => {
   const root = fixture(t);
   const source = "ai-framework/scripts/bundle-sync.mts";
   write(root, source, "export const value: number = 1;\n");
@@ -477,8 +478,14 @@ test("real Bun doctor reports inert TypeScript as unchecked", { skip: skipBun },
   assert.equal(result.error, undefined);
   assert.equal(result.status, 1, result.stderr);
   const rows = checks([result.stdout]);
-  assert.equal(rows.find((item) => item.name === "Syntax check")?.status, "warn");
-  assert.ok(!rows.some((item) => item.name === source && item.status === "pass"));
+  assert.ok(!rows.some((item) => item.name === "Syntax check"));
+  assert.ok(rows.some((item) => item.name === source && item.status === "pass" && item.detail === "valid syntax (Bun parser, macros disabled)"));
+  write(root, source, "const secretMarker: number = = 1;\n");
+  const bad = spawnSync(bunExecutable, [urlPath(new URL("./workflow-doctor.mts", import.meta.url)), "--json"], {
+    cwd: root, env: { ...process.env, PATH: root, AI_WORKFLOW_RUNNER: "bun" }, timeout: 15000,
+  });
+  assert.ok(checks([bad.stdout]).some((item) => item.name === source && item.status === "fail" && item.detail === "invalid syntax (Bun parser, macros disabled)"));
+  assert.doesNotMatch(bad.stdout + bad.stderr, /secretMarker/);
 });
 
 test("real Bun doctor runs no project macro: relative, absolute and package imports", { skip: skipBun }, (t) => {

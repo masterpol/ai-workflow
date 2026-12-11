@@ -387,6 +387,7 @@ ai-framework/scripts/runtime/migrate.mts
 ai-framework/scripts/runtime/migrate.test.mts
 ai-framework/scripts/runtime/node.mts
 ai-framework/scripts/runtime/oex-lock.mts
+ai-framework/scripts/runtime/parse-untrusted.test.mts
 ai-framework/scripts/runtime/runtime.test.mts
 ai-framework/scripts/runtime/select.mts
 ai-framework/scripts/runtime/semver-range.fixtures.json

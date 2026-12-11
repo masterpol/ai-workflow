@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { TestContext } from "node:test";
 import { collectSources, main, parseArgs } from "./flow-report.mts";
-import { createHash } from "node:crypto";
 import { ArchifyDraftError } from "./archify-draft.mts";
 import type { FlowReport } from "./flow-join.mts";
 import { blankState } from "./workflow-metrics-state.mts";
@@ -466,7 +465,7 @@ test("a refused draft is reported beside a successful publish: exit 1, published
 });
 
 test("a draft Archify delivered (its receipt vouches for it, no written record) is replaced", async t => {
-  const delivered = "DELIVERED DRAFT\n", hash = createHash("sha256").update(delivered).digest("hex");
+  const delivered = "DELIVERED DRAFT\n", hash = createTestDeps().crypto.sha256Hex(delivered);
   const h = seeded(t, { ".project/reports/flow-report.explainer.json": delivered, ".project/reports/flow-report.delivery.json": JSON.stringify({ specification: { sha256: hash } }) });
   const result = await apply(h);
   assert.deepEqual([result.code, result.err], [0, ""]);

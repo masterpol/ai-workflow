@@ -1,7 +1,6 @@
 import { NODE_FLAGS } from "./runtime/entry.mts";
 const RUNTIME_FLAGS = process.versions.bun ? [] : NODE_FLAGS;
 import assert from "node:assert/strict";
-import { isDeepStrictEqual } from "node:util";
 import { createTestDeps, urlPath, listTree, copyTree, execFileSync, spawnSync } from "./runtime/test-helpers.mts";
 const testDeps = createTestDeps();
 const fs = testDeps.fs;
@@ -91,15 +90,20 @@ function snapshotTree(root) {
   }));
 }
 
+/** Strict deep equality as a boolean, so a failure never prints the trees' bytes. */
+function sameTree(actual, expected) {
+  try { assert.deepEqual(actual, expected, "trees differ"); return true; } catch { return false; }
+}
+
 function assertSyncRefuses(target, source, outside, reason, modes = [["--apply"], []]) {
   const projectBefore = snapshotTree(target);
   const outsideBefore = snapshotTree(outside);
   for (const mode of modes) {
     const result = run(target, ["--source", source, "--json", ...mode]);
-    assert.ok(isDeepStrictEqual(snapshotTree(outside), outsideBefore), "outside names and bytes changed");
+    assert.ok(sameTree(snapshotTree(outside), outsideBefore), "outside names and bytes changed");
     const projectAfter = snapshotTree(target);
     assert.equal(Object.values(projectAfter).some((value) => Buffer.isBuffer(value) && value.includes(OUTSIDE_MARKER)), false, "outside marker appeared in project");
-    assert.ok(isDeepStrictEqual(projectAfter, projectBefore), "project names or bytes changed");
+    assert.ok(sameTree(projectAfter, projectBefore), "project names or bytes changed");
     assert.equal((result.stdout + result.stderr).includes(OUTSIDE_MARKER), false, "outside marker appeared in output");
     assert.deepEqual([result.status, result.stdout, result.stderr], [1, "", `error: ${reason}\n`]);
   }

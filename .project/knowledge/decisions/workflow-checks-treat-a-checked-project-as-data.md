@@ -3,7 +3,7 @@ id: workflow-checks-treat-a-checked-project-as-data
 type: decision
 status: accepted
 created: 2026-11-27
-updated: 2026-11-27
+updated: 2026-12-10
 tags: [security, bun, opencode, graphify, trust-boundary, doctor]
 related: [a-parse-check-can-run-the-code-it-reads, bun-runs-a-project-preload-before-any-workflow-script, opencode-debug-config-loads-project-plugins, a-report-over-an-untrusted-tree-runs-only-bundle-code]
 alternatives: [find-a-trusted-node-for-parsing-under-bun, add-more-bun-flags, remove-the-bun-runner]
@@ -13,7 +13,17 @@ source: fix-bun-project-preload
 # Decision: workflow checks treat the checked project as data
 
 ## Summary
-A check never runs a script from the folder it checks and never gives project source to Bun's parser (2.62.0).
+A check never runs a script from the folder it checks and never lets Bun's parser run project code. From 2.62.0 no project source went to
+that parser; from 2.80.0 it may, with macros disabled (see the amendment).
+
+## Amendment (2026-12-10, owner-approved)
+Under Bun, the doctor and setup validator now check syntax in-process with `Bun.Transpiler` and `macro: false` (`parseUntrusted` in
+`runtime/bun.mts`). The ban left every Bun run with a permanent warning and missed syntax errors.
+- Probe on Bun 1.4.5: eight macro forms that ran by default were all refused without running. `--no-macros`, the flag rejected earlier, is a
+  different switch and still does not stop the transpiler.
+- A fixed canary must be refused as a disabled macro before any project source is parsed. If it is not, files stay "not parse-checked".
+- A source that calls a macro, a link, a special file or a file over 1 MiB also stays "not parse-checked", never "parsed".
+- Still no Node search and no new launch. This replaces only the "parse only when the checking process is Node" rule below.
 
 ## Decision
 - Workflow-started Bun script, eval and build launches use the bundle's empty Bun and TypeScript configs, `--no-env-file` and `--no-install`.

@@ -10,6 +10,8 @@ import { MAX_LEDGER_BYTES, validateLedgerShape } from "./ledger-schema.mts";
 import { lintOutcomeRecord, OUTCOME_DIR, printable } from "./outcome-record.mts";
 import { recordSlugs } from "./done-work-index.mts";
 import { readProjectText } from "./consolidation-migrate.mts";
+import { MAX_SOURCE_BYTES } from "./runtime/validate.mts";
+import { parseUntrusted } from "./runtime/bun.mts";
 import type { RuntimeDeps } from "./runtime/types.mts";
 
 type Status = "pass" | "info" | "warn" | "fail";
@@ -273,7 +275,7 @@ function makeValidator(argv: string[], deps: RuntimeDeps, libs: ValidatorLibs) {
       }
     } catch { record("fail", "Workflow doctor", "did not return JSON"); }
   }
-  // Strip types without evaluating project code. Only the current Node executable may parse project files.
+  // Parse without evaluating project code: type stripping by the current Node executable, or under Bun its parser with macros disabled.
   async function checkTypeScriptEntries(): Promise<void> {
     const files: string[] = [];
     for (const dir of TS_DIRS) {
@@ -284,7 +286,17 @@ function makeValidator(argv: string[], deps: RuntimeDeps, libs: ValidatorLibs) {
     if (files.length === 0) return;
     const bun = deps.proc.versions ? Boolean(deps.proc.versions.bun) : deps.runtime === "bun";
     if (bun) {
-      record("warn", "TypeScript entries", `${files.length} file(s) not parse-checked under Bun. Run with AI_WORKFLOW_RUNNER=node to check syntax.`);
+      let ok = 0, unchecked = 0;
+      for (const file of files) {
+        // This read is in-process, so links, special files and oversized files stay unchecked.
+        const source = await Promise.resolve().then(() => readProjectText(root, file, MAX_SOURCE_BYTES, deps)).catch(() => null);
+        const parsed = source === null ? "unchecked" : parseUntrusted(source, file);
+        if (parsed === "ok") ok++;
+        else if (parsed === "unchecked") unchecked++;
+        else record("fail", file, "does not parse (Bun parser, macros disabled)");
+      }
+      if (unchecked > 0) record("warn", "TypeScript entries", `${unchecked} file(s) not parse-checked under Bun. Run with AI_WORKFLOW_RUNNER=node to check syntax.`);
+      if (ok > 0) record("pass", "TypeScript entries", `${ok} TypeScript file(s) parse`);
       return;
     }
     const env = { ...deps.proc.env, AI_WORKFLOW_RUNNER: "node" };

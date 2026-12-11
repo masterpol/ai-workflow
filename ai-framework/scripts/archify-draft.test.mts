@@ -1,10 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { spawnSync } from "node:child_process";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
-import { createTestDeps } from "./runtime/test-helpers.mts";
+import { createTestDeps, spawnSync } from "./runtime/test-helpers.mts";
 import type { FsDeps, RuntimeDeps } from "./runtime/types.mts";
 import {
   ARCHIFY_BIN, ArchifyDraftError, REPORT_DIRECTORY, WRITTEN_SUFFIX, archifyCommands, archifyInstalled, count, countBy, emptyCallout,
@@ -12,6 +8,7 @@ import {
 } from "./archify-draft.mts";
 
 const real = createTestDeps();
+const { fs, os, path } = real;
 const sha = (text: string): string => real.crypto.sha256Hex(text);
 
 function project(): { root: string; deps: RuntimeDeps; done: () => void } {
@@ -30,14 +27,14 @@ function hooked(before: (name: string, args: unknown[]) => void, base: RuntimeDe
 const reportsIn = (root: string): string => path.join(root, ".project", "reports");
 const isMarker = (target: unknown): boolean => String(target).endsWith(WRITTEN_SUFFIX);
 const RECEIPT = "page.delivery.json";
-const markerOf = (dir: { path: string }, name: string): string => fs.readFileSync(path.join(dir.path, `${name}${WRITTEN_SUFFIX}`), "utf8");
+const markerOf = (dir: { path: string }, name: string): string => fs.readFileSync(path.join(dir.path, `${name}${WRITTEN_SUFFIX}`));
 
 test("new file is written with a marker holding its hash", () => {
   const { root, deps, done } = project();
   try {
     const dir = reportDirectory(root, deps);
     writeOwned(dir, "a.json", "one\n", deps);
-    assert.equal(fs.readFileSync(path.join(dir.path, "a.json"), "utf8"), "one\n");
+    assert.equal(fs.readFileSync(path.join(dir.path, "a.json")), "one\n");
     assert.equal(markerOf(dir, "a.json"), `${sha("one\n")}\n`);
     assert.deepEqual(fs.readdirSync(dir.path).sort(), ["a.json", `a.json${WRITTEN_SUFFIX}`]);
   } finally { done(); }
@@ -49,7 +46,7 @@ test("replace is allowed when the marker matches, and the marker follows", () =>
     const dir = reportDirectory(root, deps);
     writeOwned(dir, "a.json", "one\n", deps);
     writeOwned(dir, "a.json", "two\n", deps);
-    assert.equal(fs.readFileSync(path.join(dir.path, "a.json"), "utf8"), "two\n");
+    assert.equal(fs.readFileSync(path.join(dir.path, "a.json")), "two\n");
     assert.equal(markerOf(dir, "a.json"), `${sha("two\n")}\n`);
   } finally { done(); }
 });
@@ -61,7 +58,7 @@ test("replace is allowed when the Archify receipt matches", () => {
     fs.writeFileSync(path.join(dir.path, "a.json"), "delivered\n");
     fs.writeFileSync(path.join(dir.path, RECEIPT), JSON.stringify({ specification: { sha256: sha("delivered\n") } }));
     writeOwned(dir, "a.json", "next\n", deps, { receipt: RECEIPT });
-    assert.equal(fs.readFileSync(path.join(dir.path, "a.json"), "utf8"), "next\n");
+    assert.equal(fs.readFileSync(path.join(dir.path, "a.json")), "next\n");
   } finally { done(); }
 });
 
@@ -72,13 +69,13 @@ test("a file nothing proves ours is refused with the default message and left al
     fs.writeFileSync(path.join(dir.path, "a.json"), "mine\n");
     assert.throws(() => writeOwned(dir, "a.json", "x\n", deps), (e: Error) => e instanceof ArchifyDraftError
       && e.message === "report-not-owned: .project/reports/a.json (no matching Archify receipt or a.json.written-sha256 record proves this tool wrote it; delete it if it is yours to discard, then run the report again)");
-    assert.equal(fs.readFileSync(path.join(dir.path, "a.json"), "utf8"), "mine\n");
+    assert.equal(fs.readFileSync(path.join(dir.path, "a.json")), "mine\n");
     assert.ok(!fs.existsSync(path.join(dir.path, `a.json${WRITTEN_SUFFIX}`)), "no marker is left for a refused write");
     // a receipt for other bytes, or a marker that is not a hash, prove nothing
     fs.writeFileSync(path.join(dir.path, RECEIPT), JSON.stringify({ specification: { sha256: sha("other") } }));
     fs.writeFileSync(path.join(dir.path, `a.json${WRITTEN_SUFFIX}`), "not a hash\n");
     assert.throws(() => writeOwned(dir, "a.json", "x\n", deps, { receipt: RECEIPT, notOwned: (n) => `custom ${n}` }), (e: Error) => e instanceof ArchifyDraftError && e.message === "custom a.json");
-    assert.equal(fs.readFileSync(path.join(dir.path, "a.json"), "utf8"), "mine\n");
+    assert.equal(fs.readFileSync(path.join(dir.path, "a.json")), "mine\n");
   } finally { done(); }
 });
 
@@ -90,7 +87,7 @@ test("a symlink destination is refused and its target untouched", () => {
     fs.writeFileSync(outside, "keep\n");
     fs.symlinkSync(outside, path.join(dir.path, "a.json"));
     assert.throws(() => writeOwned(dir, "a.json", "x\n", deps), ArchifyDraftError);
-    assert.equal(fs.readFileSync(outside, "utf8"), "keep\n");
+    assert.equal(fs.readFileSync(outside), "keep\n");
   } finally { done(); }
 });
 
@@ -175,7 +172,7 @@ test("a destination swapped just before a replace is refused, the foreign file k
       if (name === "renameSync" && isMarker(args[1])) { fs.rmSync(destination); fs.writeFileSync(destination, "foreign\n"); }
     });
     assert.throws(() => writeOwned(dir, "a.json", "two\n", wrapped), ArchifyDraftError);
-    assert.equal(fs.readFileSync(destination, "utf8"), "foreign\n");
+    assert.equal(fs.readFileSync(destination), "foreign\n");
     assert.deepEqual(fs.readdirSync(dir.path).sort(), ["a.json", `a.json${WRITTEN_SUFFIX}`]);
     assert.equal(markerOf(dir, "a.json"), `${sha("one\n")}\n`, "the previous marker is restored");
   } finally { done(); }
@@ -188,7 +185,7 @@ test("a file that appears at a new destination before the link is refused and ke
     const destination = path.join(dir.path, "a.json");
     const wrapped = hooked((name) => { if (name === "linkSync") fs.writeFileSync(destination, "foreign\n"); });
     assert.throws(() => writeOwned(dir, "a.json", "x\n", wrapped), /report-not-owned/);
-    assert.equal(fs.readFileSync(destination, "utf8"), "foreign\n");
+    assert.equal(fs.readFileSync(destination), "foreign\n");
     assert.deepEqual(fs.readdirSync(dir.path), ["a.json"], "no marker and no temp file are left");
   } finally { done(); }
 });
@@ -208,7 +205,7 @@ test("a temp file swapped before publish is refused and the foreign file is not 
       }
     });
     assert.throws(() => writeOwned(dir, "a.json", "x\n", wrapped), /report-not-owned/);
-    assert.equal(fs.readFileSync(foreign, "utf8"), "foreign temp\n", "cleanup removes only the inode it created");
+    assert.equal(fs.readFileSync(foreign), "foreign temp\n", "cleanup removes only the inode it created");
     assert.ok(!fs.existsSync(path.join(dir.path, "a.json")));
   } finally { done(); }
 });
@@ -228,11 +225,11 @@ test("the marker is written before the data; a failed data publish restores the 
     });
     assert.throws(() => writeOwned(dir, "a.json", "two\n", failing), /disk full/);
     assert.equal(markerAtPublish, `${sha("two\n")}\n${sha("one\n")}\n`, "the new hash was recorded before the data moved");
-    assert.equal(fs.readFileSync(destination, "utf8"), "one\n");
+    assert.equal(fs.readFileSync(destination), "one\n");
     assert.equal(markerOf(dir, "a.json"), `${sha("one\n")}\n`, "restored byte for byte");
     assert.deepEqual(fs.readdirSync(dir.path).sort(), ["a.json", `a.json${WRITTEN_SUFFIX}`]);
     writeOwned(dir, "a.json", "two\n", deps);
-    assert.equal(fs.readFileSync(destination, "utf8"), "two\n");
+    assert.equal(fs.readFileSync(destination), "two\n");
   } finally { done(); }
 });
 
@@ -265,15 +262,15 @@ test("a crash between marker and data leaves a file the next run still owns", ()
       if (name === "renameSync" && args[1] === destination) { dead = true; throw new Error("killed"); }
     });
     assert.throws(() => writeOwned(dir, "a.json", "two\n", dying), /killed|gone/);
-    assert.equal(fs.readFileSync(destination, "utf8"), "one\n", "the destination is untouched");
+    assert.equal(fs.readFileSync(destination), "one\n", "the destination is untouched");
     fs.writeFileSync(path.join(dir.path, `a.json${WRITTEN_SUFFIX}`), `${sha("two\n")}\n${sha("one\n")}\n`);
     writeOwned(dir, "a.json", "three\n", real);
-    assert.equal(fs.readFileSync(destination, "utf8"), "three\n");
+    assert.equal(fs.readFileSync(destination), "three\n");
     assert.equal(markerOf(dir, "a.json"), `${sha("three\n")}\n`);
     // the other side of the window: data published, marker never collapsed (new hash first, old second)
     fs.writeFileSync(path.join(dir.path, `a.json${WRITTEN_SUFFIX}`), `${sha("three\n")}\n${sha("older\n")}\n`);
     writeOwned(dir, "a.json", "four\n", real);
-    assert.equal(fs.readFileSync(destination, "utf8"), "four\n");
+    assert.equal(fs.readFileSync(destination), "four\n");
   } finally { done(); }
 });
 
@@ -294,7 +291,7 @@ test("a crash with the marker already written (no restore possible) is still own
     assert.equal(markerAtCrash, `${sha("two\n")}\n${sha("one\n")}\n`);
     assert.equal(markerOf(dir, "a.json"), `${sha("two\n")}\n${sha("one\n")}\n`);
     writeOwned(dir, "a.json", "three\n", real);
-    assert.equal(fs.readFileSync(destination, "utf8"), "three\n");
+    assert.equal(fs.readFileSync(destination), "three\n");
   } finally { done(); }
 });
 
@@ -306,14 +303,14 @@ test("a foreign marker (symlink or oversized) is left alone; without a receipt t
     fs.writeFileSync(outside, "keep\n");
     fs.symlinkSync(outside, path.join(dir.path, `a.json${WRITTEN_SUFFIX}`));
     assert.throws(() => writeOwned(dir, "a.json", "one\n", deps), /a\.json\.written-sha256 is not a hash record this tool wrote/);
-    assert.equal(fs.readFileSync(outside, "utf8"), "keep\n");
+    assert.equal(fs.readFileSync(outside), "keep\n");
     assert.equal(fs.existsSync(path.join(dir.path, "a.json")), false, "nothing is published that the next run could not prove");
     assert.ok(fs.lstatSync(path.join(dir.path, `a.json${WRITTEN_SUFFIX}`)).isSymbolicLink());
     // With a receipt the delivery can still prove the file: the data publishes and the foreign marker is kept.
     fs.rmSync(path.join(dir.path, `a.json${WRITTEN_SUFFIX}`));
     fs.writeFileSync(path.join(dir.path, `a.json${WRITTEN_SUFFIX}`), "x".repeat(200));
     writeOwned(dir, "a.json", "one\n", deps, { receipt: "a.delivery.json" });
-    assert.equal(fs.readFileSync(path.join(dir.path, "a.json"), "utf8"), "one\n");
+    assert.equal(fs.readFileSync(path.join(dir.path, "a.json")), "one\n");
     assert.equal(markerOf(dir, "a.json"), "x".repeat(200));
   } finally { done(); }
 });
@@ -331,10 +328,10 @@ test("a concurrent run that changed the marker makes this run fail without overw
     } } } as typeof deps;
     assert.throws(() => writeOwned(dir, "a.json", "B\n", racing), /changed while it was written/);
     assert.ok(raced);
-    assert.equal(fs.readFileSync(path.join(dir.path, "a.json"), "utf8"), "A\n");
+    assert.equal(fs.readFileSync(path.join(dir.path, "a.json")), "A\n");
     assert.equal(markerOf(dir, "a.json"), `${sha("A\n")}\n`);
     writeOwned(dir, "a.json", "next\n", deps);
-    assert.equal(fs.readFileSync(path.join(dir.path, "a.json"), "utf8"), "next\n", "the next run still owns the file");
+    assert.equal(fs.readFileSync(path.join(dir.path, "a.json")), "next\n", "the next run still owns the file");
   } finally { done(); }
 });
 

@@ -8,10 +8,12 @@ The setup validator and workflow doctor read a project's files. This is what the
 - **Bun settings.** Workflow-started Bun script, eval and build commands use the bundle's empty Bun and TypeScript
   configs, skip automatic `.env` loading and disable automatic package installation. They skip the project's preloads
   and TypeScript path settings, and Bun scripts no longer receive variables from the project's `.env` files.
-- **Bun macros.** The setup validator and workflow doctor never give project source to Bun's parser. Under Bun, or on
-  a Node version without type stripping, they report files as not parse-checked. This is a warning: it does not block,
-  and those files are not counted as parsed. For syntax checks, set `AI_WORKFLOW_RUNNER=node` and use a Node version
-  that supports type stripping.
+- **Bun macros.** Bun runs macros while it parses. Under Bun, the setup validator and workflow doctor parse project
+  source with macros disabled, and first confirm with a fixed sample that this Bun refuses a macro. A file that calls
+  a macro, is a link or is larger than 1 MiB is reported as not parse-checked. So is every file when the sample is not
+  refused, or on a Node version without type stripping. This is a warning: it does not block, and those files are not
+  counted as parsed. To check them without Bun's parser, set `AI_WORKFLOW_RUNNER=node` and use a Node version that
+  supports type stripping.
 - **The project's Graphify script.** The doctor runs the Graphify script that ships beside it.
 - **OpenCode plugins.** The doctor checks OpenCode adapters from their files. The live check,
   `--live-opencode`, can run the project's plugins and leave an OpenCode service running: use it only in a project you
