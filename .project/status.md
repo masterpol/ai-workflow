@@ -6,6 +6,8 @@
 | Pitch | Hill | Phase | Appetite | Last touched |
 |-------|------|-------|----------|--------------|
 | 06-workflow-v3-rollout | shaped; amended 2026-10-21 | shape | small-batch | 2026-10-21 |
+| 14-graph-reference-limit | shaped, awaiting bet | shape | small-batch | 2026-12-11 |
+| 15-prompt-audit-decisions | Track A shaped, awaiting bet; B to E not shaped | shape | big-batch (Track A) | 2026-12-11 |
 
 Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 by impact and dependencies):
 - **00** package-less-ship-verification: shipped 2026-11-25 (v2.57.0); other numbers unchanged.
@@ -22,6 +24,7 @@ Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 
 - **11** state-multi-page: Track A shipped 2026-12-09 (v2.74.0): multi-page `/state` (report map, Overview, deployment, delivery, agent loop, incident runbook); Track B star map shipped 2026-12-10 (v2.79.0); Track C API request chain parked 2026-12-10. Closed and compacted.
 - **12** ccusage-token-tracking: complete. Track A 2026-12-09 (v2.75.0): pinned ccusage report by pitch and vendor. Track B 2026-12-10 (v2.77.0): old collector retired; flow-report reads `tokens.toon`.
 - **13** archify-local-reports: complete 2026-12-10. Track A (v2.76.0) shared `archify-draft.mts` and workflow-usage on Archify; Track B (v2.78.0) flow-report on Archify.
+- **14** graph-reference-limit and **15** prompt-audit-decisions: shaped 2026-12-11 from the 2.81.0 audit. Ship both before 06, so the rollout carries their text.
 - **Before 00, two small bug fixes with no pitch** (`_followups.md`): installed skill packages are committed and indexed (the largest size win); new installs inherit this repository's identity.
 
 ## Parked pitches

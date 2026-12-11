@@ -5,7 +5,7 @@ Finding ids (A-01 to E-32) come from the unit reports, which were kept locally a
 
 The new text was checked against the scripts and config files it describes. How models behave with it was not measured.
 
-**Reference limit.** The graph allows 400 references between documents. A checkout with two external skills installed had 382 before this release and has 397 with it. The unit patches together reached 410 and failed the graph check; the unit tests did not show it. Little room is left, so a few more path mentions or another installed skill can fail the doctor.
+**Reference limit.** The graph allows 400 references between documents. A checkout with two external skills installed had 382 before this release and has 397 with it. The unit patches together reached 410 and failed the graph check; the unit tests did not show it. Little room is left, so a few more path mentions can fail the doctor. The first installed skill adds 49 references and a second adds none, so a checkout that already has a skill does not grow when it installs another. Pitch `14-graph-reference-limit` covers the fix, and pitch `15-prompt-audit-decisions` covers the decisions below.
 
 ## Owner decisions
 
