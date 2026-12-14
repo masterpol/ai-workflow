@@ -120,6 +120,11 @@ If required checks remain unfinished, record `independent: not-completed`, repor
 audit open. Do not auto-advance to `/ship-pitch` or claim a clean audit while a required review remains incomplete.
 Author-run checks remain labelled `author-run`; they do not replace the required reviewer.
 
+When the sandbox blocks a reviewer's command (for example a read-only Codex reviewer that cannot run the tests), the
+reviewer reports `INCOMPLETE` with the exact command. The coordinator runs that command in a scratch copy and labels
+the output `author-run`. A fresh reviewer gets that output and finishes the unfinished checks. The gate stays open
+until that reviewer completes, and the reviewer's sandbox mode does not change.
+
 Hotfix is the only exception. At the hotfix audit-end gate the owner may accept a named incomplete review as residual
 risk. Record in `audit.md` the review's name, the checks it did not finish and the owner's acceptance; without that
 record the audit stays open. Every other appetite keeps the audit open until each required review is complete.
@@ -156,7 +161,7 @@ delta vs baseline: −0.0 (no regression) ✅
 
 ## Triage tiers (not negotiable)
 
-- **must-fix** — security high/critical, build-gate failures, eval regression > 0.3 on any criterion, missing exit criterion from /plan, cross-pitch pure overlap. Blocks /ship-pitch.
+- **must-fix** — security high/critical, build-gate failures, any criterion regressing by > 0.3 or scoring below the project's minimum (see "Eval gate (AI changes — hard)"), missing exit criterion from /plan, cross-pitch pure overlap. Blocks /ship-pitch.
 - **should-fix** — fix this pass OR defer with named reason logged to `deviations.md`. Reason becomes a follow-up pitch candidate.
 - **acknowledged** — noted, not actioned. Goes to `log.md` for `/cooldown` review.
 

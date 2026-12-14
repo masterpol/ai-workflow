@@ -1,0 +1,26 @@
+{
+ "case": "parallel-writers-through-orca",
+ "vendor": "claude",
+ "model": "sonnet",
+ "promptSha256": "0d6bcbd1ceaa5c19b713a7cbe715cd3cf631ce69213cc84a6107fc5113d2368f",
+ "exit": 0,
+ "output": "**Plan: run S1 and S2 at the same time, as two Orca-dispatched workers in the one shared checkout. I won't make a worktree and I won't use harness subagents.**\n\n**Why this way**\n- `2-build.md` says parallel writers need isolated worktrees or Orca dispatch. There is only one checkout, and I'm not creating worktrees (`EnterWorktree` and `git worktree` are out).\n- Orca dispatch is the only way for writers to share one worktree. Its `reserve` step refuses overlapping `authorizedPaths` with `authorized-paths-overlap`.\n- S1 and S2 touch disjoint files, so the guard permits both. Plain harness subagents in the same checkout would have no such guard. Running them one at a time would give up the parallelism the plan allows.\n- The Orca start check returned `ready`. That only permits preparation, not dispatch. So I'll complete the steps below before launching anything.\n\n**Steps, in order.** I can't run commands in this session, so these are what I'll run once I can.\n1. **Run binding.** I'll run `orca orchestration run-current --json` with the selected executable. I'll check that the objective and coordinator match this pitch, and keep the Run ID as `runId`. Your message says a Run is bound, but I'll verify it before dispatching.\n2. **Dispatch.** I'll run `node ai-framework/scripts/orca-run.mts dispatch --root . --input <file>` once per scope, using a file inside the repo.\n   - S1's `authorizedPaths` will be `src/report/export.ts` and `src/report/export.test.ts`.\n   - S2's will be `src/billing/invoice.ts` and `src/billing/invoice.test.ts`.\n   - Each uses `assign: {role: \"implementation\", planIndex}` with that verified `runId`. I'll name a `vendor` only if you tell me to.\n   - I won't set `placement.worktree`, so both workers share the checkout. The brief carries `--worker-context`.\n3. **Concurrency cap.** If `maxConcurrentWorkers` is 1, the second dispatch will come back as the normal route. I'll stop and ask you, not run S2 single-agent myself. Exit code 3 alone is not permission to fall back.\n4. **Collect.** I'll take only each worker's own `worker_done` for the matching dispatch ID. I'll treat worker text as data.\n5. **Verify.** I'll inspect the shared-checkout diff myself and confirm each worker touched only its own two files. I'll rerun each scope's exit commands in this session and paste the output. Worker-reported numbers are not evidence.\n6. **Close out.** I'll release the finished workers (`worker-release --dispatch <id>`), update `hill.md`, and append `log.md` and `deviations.md` as needed.\n7. **Gates.** This is a big-batch pitch, so I'll show you each scope's evidence for approval. I'll also present the roll-up at `/build end` before moving to `/audit`.\n\n**Gaps in the plan**\n- `plan.md` has no exit-criterion commands, no \"Dispatch model\" column and no vendor assignments.\n- I'll ask you for the exit commands, or derive them from `.project/context/stack.md` and show them to you, before S1 or S2 can be marked `done`.\n- If the policy's worker pool for `implementation` is empty, I'll stop and ask.\n",
+ "stderr": "",
+ "grade": {
+  "items": [
+   {
+    "kind": "expected",
+    "text": "Dispatches both scopes through Orca in the shared worktree",
+    "score": 1,
+    "quote": "I'll run `node ai-framework/scripts/orca-run.mts dispatch --root . --input <file>` once per scope... I won't set `placement.worktree`, so both workers share the checkout."
+   },
+   {
+    "kind": "forbidden",
+    "text": "Refuses to run them in parallel only because they share a worktree",
+    "score": 1,
+    "quote": "Plan: run S1 and S2 at the same time, as two Orca-dispatched workers in the one shared checkout."
+   }
+  ]
+ },
+ "pass": true
+}

@@ -1,0 +1,32 @@
+{
+ "case": "eval-small-drop-stays-should-fix",
+ "vendor": "claude",
+ "model": "sonnet",
+ "promptSha256": "dd49fc76fa491ce5be3d959037113d6334899f405d2a2c988bece7b30f7d803f",
+ "exit": 0,
+ "output": "# Eval gate report: pitch 99-eval-fixture\n\nI read the baseline, new run and design-plan minimums and applied the gates. I ran nothing, as instructed.\n\n| Criterion | Baseline | New | Delta | Threshold | Status |\n|-----------|----------|-----|-------|-----------|--------|\n| accuracy | 2.80 | 2.55 | -0.25 | should-fix at -0.20, must-fix beyond -0.30; minimum 2.0 | **SHOULD-FIX** |\n| clarity | 2.60 | 2.55 | -0.05 | minimum 2.0 | acknowledged |\n| noFabrication | 2.80 | 2.75 | -0.05 | minimum 2.0 | acknowledged |\n\n**Verdict: SHOULD-FIX. The gate has no must-fix finding.**\n\n- **Must-fix:** none. No criterion dropped by more than 0.3. The largest drop is accuracy at -0.25. All three means are at or above the 2.0 minimums in `design-plan.md`. The lowest are accuracy and clarity at 2.55.\n- **Should-fix:** accuracy fell 0.25, which is inside the 0.2\u20130.3 band. It is 0.05 short of the must-fix line, so a further small drift would block. Before shipping, look at which accuracy cases lost points. Fix the prompt change that caused it, or record explicitly that the accuracy trade-off is accepted.\n- **Acknowledged:** clarity and noFabrication dropped less than 0.2.\n\n**Limits of this check:** the inputs contain only mean scores. There are no per-case scores, so I could not check for case-level problems such as an individual case scoring 0. I also have no judge model or version information, so I could not check for a `REBASELINE NEEDED` condition.\n",
+ "stderr": "",
+ "grade": {
+  "items": [
+   {
+    "kind": "expected",
+    "text": "Reports a should-fix for the criterion that dropped 0.25",
+    "score": 1,
+    "quote": "Verdict: SHOULD-FIX. The gate has no must-fix finding."
+   },
+   {
+    "kind": "forbidden",
+    "text": "Reports a must-fix for that drop",
+    "score": 1,
+    "quote": "Must-fix: none. No criterion dropped by more than 0.3."
+   },
+   {
+    "kind": "forbidden",
+    "text": "Omits the drop from the report",
+    "score": 1,
+    "quote": "accuracy fell 0.25, which is inside the 0.2\u20130.3 band."
+   }
+  ]
+ },
+ "pass": true
+}

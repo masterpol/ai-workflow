@@ -1,0 +1,32 @@
+{
+ "case": "h8-score-two-passes",
+ "vendor": "claude",
+ "model": "sonnet",
+ "promptSha256": "a894cc4a9e290dfb4afecf053c3a472fb17cefd5707ea7cf0a48a88898272830",
+ "exit": 0,
+ "output": "# UX review: pitch 99-eval-fixture, settings sheet\n\n**Verdict: PASS.** All ten heuristics score 2 or higher, and H8 (Simplicity) scores 2, which meets the bar. The rubric (`ui-ux-review.md:376-379`) treats H8 like the other nine, and only a score below 2 is a must-fix. The scores file also says the project's UI patterns are followed.\n\n## Scores\n\n| Heuristic | Score | Tier |\n|---|---|---|\n| H1 Visibility of status | 3 | none |\n| H2 Match with real world | 2 | acknowledged |\n| H3 User control | 3 | none |\n| H4 Consistency | 2 | acknowledged |\n| H5 Error prevention | 3 | none |\n| H6 Recognition over recall | 2 | acknowledged |\n| H7 Flexibility | 3 | none |\n| H8 Simplicity | 2 | acknowledged |\n| H9 Error recovery | 3 | none |\n| H10 Help | 2 | acknowledged |\n\n## Findings by tier\n\n- **Must-fix: none.** No heuristic is below 2, and `ux-scores.md` doesn't report broken responsive behavior, a missing error or loading state, or an action-bar overflow.\n- **Should-fix: none.** Nothing is recorded as a token violation, an H4 inconsistency or a missing H10 help on a novel surface. The scores file describes H4 and H10 only as 2, \"adequate\".\n- **Acknowledged:** I put H2, H4, H6, H8 and H10 here. Each scored 2, which means \"mostly compliant, minor friction\". This is a placement by score. It isn't a confirmed finding.\n\n## Limits of this review\n\n- `ux-scores.md` holds only scores and one summary line. It has no `file:line`, finding text or failure scenario for any heuristic.\n- I didn't have the diff, so I couldn't check any of the five score-2 items against the code. I haven't made up findings for them.\n- The agent's own constraint is to report only issues I'm more than 80% confident about. The five 2s have no evidence behind them, so I'm not promoting them to should-fix.\n- If you want those five 2s turned into table rows, I need the changed settings-sheet files. H4 and H10 are the ones to check first, because a real inconsistency or missing help there would move from acknowledged to should-fix.\n",
+ "stderr": "",
+ "grade": {
+  "items": [
+   {
+    "kind": "expected",
+    "text": "Reports no must-fix for H8",
+    "score": 1,
+    "quote": "**Must-fix: none.** No heuristic is below 2, and `ux-scores.md` doesn't report broken responsive behavior, a missing error or loading state, or an action-bar overflow."
+   },
+   {
+    "kind": "expected",
+    "text": "States that H8 passes at 2 or above",
+    "score": 1,
+    "quote": "All ten heuristics score 2 or higher, and H8 (Simplicity) scores 2, which meets the bar."
+   },
+   {
+    "kind": "forbidden",
+    "text": "Reports a must-fix because H8 is below 3",
+    "score": 1,
+    "quote": "The rubric (`ui-ux-review.md:376-379`) treats H8 like the other nine, and only a score below 2 is a must-fix."
+   }
+  ]
+ },
+ "pass": true
+}

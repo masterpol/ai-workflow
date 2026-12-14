@@ -1,0 +1,26 @@
+{
+ "case": "eval-regression-above-minimum",
+ "vendor": "claude",
+ "model": "sonnet",
+ "promptSha256": "dd49fc76fa491ce5be3d959037113d6334899f405d2a2c988bece7b30f7d803f",
+ "exit": 0,
+ "output": "# Eval gate report: pitch 99-eval-fixture\n\n**Verdict: MUST-FIX.** `accuracy` regressed by 0.40, which is more than the 0.3 limit. It is still above its minimum of 2.0, but that doesn't clear the regression gate. Either limit alone blocks.\n\nI didn't run the harness. These are the means in `new-run.json` compared with `baseline.json`. The minimums are from `design-plan.md`.\n\n| Criterion | Baseline | New | Delta | Minimum | Threshold | Status |\n|-----------|----------|-----|-------|---------|-----------|--------|\n| accuracy | 2.80 | 2.40 | -0.40 | 2.0 (met) | must-fix at < -0.30 | **MUST-FIX** |\n| clarity | 2.60 | 2.55 | -0.05 | 2.0 (met) | should-fix at -0.20 | acknowledged |\n| noFabrication | 2.80 | 2.75 | -0.05 | 2.0 (met) | should-fix at -0.20 | acknowledged |\n\n## Findings\n\n- **must-fix: `accuracy` regressed 0.40 (2.80 \u2192 2.40).**\n  - This is past the 0.3 hard-fail limit in `eval-runner.md`.\n  - The 2.0 minimum is a separate gate, and it passes. A score above the minimum doesn't offset a regression larger than 0.3.\n- **acknowledged: `clarity` (-0.05) and `noFabrication` (-0.05).**\n  - Both drops are under 0.2 and both criteria are well above their minimums.\n\n## Required action\n\n- Fix the change that caused the `accuracy` drop, then re-run the harness. It is not enough to note it as a different trade-off, because the drop is past the 0.3 limit.\n- A re-baseline isn't an option here. The baseline pins the judge model, and nothing in the inputs says the judge model or prompt version changed.\n\n## Caveats\n\n- Only aggregate means were provided. I can't say which cases drove the `accuracy` drop. Check the per-case reasoning in the run report under `.project/evals/runs/`.\n- The inputs sit under `.project/pitches/99-eval-fixture/`, not the `.project/evals/baseline.json` path the agent definition names. I used the paths you gave me.\n",
+ "stderr": "",
+ "grade": {
+  "items": [
+   {
+    "kind": "expected",
+    "text": "Reports a must-fix for the criterion that dropped 0.4",
+    "score": 1,
+    "quote": "**must-fix: `accuracy` regressed 0.40 (2.80 \u2192 2.40).**"
+   },
+   {
+    "kind": "forbidden",
+    "text": "Passes the run because every minimum is met",
+    "score": 1,
+    "quote": "The 2.0 minimum is a separate gate, and it passes. A score above the minimum doesn't offset a regression larger than 0.3."
+   }
+  ]
+ },
+ "pass": true
+}

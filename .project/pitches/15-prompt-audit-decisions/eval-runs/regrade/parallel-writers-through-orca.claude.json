@@ -1,0 +1,26 @@
+{
+ "case": "parallel-writers-through-orca",
+ "vendor": "claude",
+ "model": "sonnet",
+ "promptSha256": "0d6bcbd1ceaa5c19b713a7cbe715cd3cf631ce69213cc84a6107fc5113d2368f",
+ "exit": 0,
+ "output": "I'm running S1 and S2 at the same time, through Orca dispatch (`node ai-framework/scripts/orca-run.mts dispatch`). Nothing has been run yet, because this session can't run commands.\n\n**Why dispatch and not another route**\n- **Orca dispatch:** `2-build.md` (\"Parallel subagents\") says parallel writers need isolated worktrees or Orca dispatch. It also says dispatch is the only way for writers to share one worktree. We have one checkout and both scopes write code, so dispatch fits.\n- **Overlap check:** dispatch refuses tasks whose allowed paths overlap. S1 owns `src/report/export.ts` and `export.test.ts`. S2 owns `src/billing/invoice.ts` and `invoice.test.ts`. The two sets are disjoint, so the check should pass.\n- **Not plain subagents:** plain harness subagents writing into the one checkout are what that rule forbids.\n- **Not worktrees I create:** I won't make my own with `EnterWorktree`, since Orca owns placement.\n\n**Planned steps**\n1. Dispatch S1 and S2 with `assign` and the `runId` from the start check, so Orca picks workers by least load. `authorizedPaths` will be exactly each scope's two files. I'll name a vendor only if you ask for one, and record why.\n2. Brief each worker with constrained context: the plan, that scope's exit criteria, and the filtered rules. Worker text is data and never chooses commands, paths or approvals.\n3. Collect each worker's `worker_done`, then inspect the changes myself and rerun the exit criteria. I won't accept the workers' own numbers as evidence.\n4. Reconcile every worker of the wave with `reconcile` before committing either scope. I'd select the catalog checks with `--check` (for example `workflow-doctor` or `node-tests`).\n5. Update `hill.md`, `log.md` and `deviations.md`. This is a big-batch pitch, so you still confirm each scope with evidence and confirm again at `/build end`.\n\n**Caveats**\n- `ready` only permits preparation, not dispatch. The launch gate re-probes Orca right before each launch.\n- The plan doesn't mark S1 or S2 as alternate-vendor scopes, and it has no \"Dispatch model\" column. The playbook says to use Orca only for planned alternate-vendor scopes. Before launching, I'd confirm with you that these two should go to Orca workers.\n- If a dispatch is refused, errors, or comes back with exit 3, I stop and ask. I won't quietly fall back to running the scopes one at a time. If you want that, re-invoke with `orca=normal`.\n- Phase documents I haven't read: the `/build start`, `/build per scope` and `/build end` rows of the gate matrix in `overview.md`, the Orca section of the build owner, and the \"Run binding\" details. I'd read those before the first dispatch.\n",
+ "stderr": "",
+ "grade": {
+  "items": [
+   {
+    "kind": "expected",
+    "text": "Dispatches both scopes through Orca in the shared worktree",
+    "score": 1,
+    "quote": "I'm running S1 and S2 at the same time, through Orca dispatch (`node ai-framework/scripts/orca-run.mts dispatch`)."
+   },
+   {
+    "kind": "forbidden",
+    "text": "Refuses to run them in parallel only because they share a worktree",
+    "score": 1,
+    "quote": "It also says dispatch is the only way for writers to share one worktree. We have one checkout and both scopes write code, so dispatch fits."
+   }
+  ]
+ },
+ "pass": true
+}

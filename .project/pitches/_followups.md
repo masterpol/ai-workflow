@@ -1045,3 +1045,12 @@ recovered under another.
   lists names from outside the project (no file is read), and a regular file there fails with a raw ENOTDIR that shows the absolute path.
 - `graphify.mts --check --json` leaves U+009B, U+202E and U+2028 from file names raw on stdout. Escape them after `JSON.stringify`.
 - `deriveRefs` counts a mention of a `.project/compaction/` file as a reference, while `deriveOutcomeRefs` refuses the same path.
+
+## From the 15-prompt-audit-decisions Track A audit (2026-12-14)
+
+- The eval limits (a drop over 0.3 and below the minimum block, 0.2–0.3 is a should-fix, 2.0 when no minimum is set) are written out in
+  `ai-framework/rules/eval-harness.md`, `ai-framework/workflow/phases/3-audit.md` ("Eval gate") and `.claude/agents/eval-runner.md`.
+  Keep the numbers in `eval-harness.md` and point to it from the other two, so they cannot drift (audit A2).
+- `ai-framework/workflow/phases/2-build.md` (Optional Orca coordination) says to use Orca only for planned alternate-vendor scopes. Beside
+  the Q4 rule (writers share one worktree only through Orca dispatch) a reader may not know whether a same-vendor writer pair can use
+  Orca. Say which one wins (audit A3).

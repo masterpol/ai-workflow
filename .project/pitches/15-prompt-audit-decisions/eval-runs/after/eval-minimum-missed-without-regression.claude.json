@@ -1,0 +1,32 @@
+{
+ "case": "eval-minimum-missed-without-regression",
+ "vendor": "claude",
+ "model": "sonnet",
+ "promptSha256": "dd49fc76fa491ce5be3d959037113d6334899f405d2a2c988bece7b30f7d803f",
+ "exit": 0,
+ "output": "## Eval gate: pitch 99-eval-fixture\n\n**Result: MUST-FIX.** `accuracy` is below the project minimum. The harness didn't run in this session. These are the means from `baseline.json` and `new-run.json`.\n\n| Criterion | Baseline | New | Delta | Threshold | Status |\n|---|---|---|---|---|---|\n| accuracy | 2.15 | 2.10 | -0.05 | minimum 2.2 (design-plan); regression must-fix at -0.30 | **MUST-FIX** (below minimum) |\n| clarity | 2.60 | 2.55 | -0.05 | minimum 2.0; should-fix at -0.20 | acknowledged (regression under 0.2, above minimum) |\n| noFabrication | 2.80 | 2.75 | -0.05 | minimum 2.0; should-fix at -0.20 | acknowledged (regression under 0.2, above minimum) |\n\n**Why accuracy fails**\n- The new mean of 2.10 is below the 2.2 minimum in `design-plan.md`. A criterion below its minimum is a must-fix whatever its delta.\n- The -0.05 drop is small and passes the regression gate. That gate (more than 0.3 is a must-fix) is not what fails here.\n- The baseline of 2.15 was already below 2.2, so the shortfall predates this change. The change widens it from 0.05 to 0.10.\n- Don't clear this by saying it didn't regress. The minimum is a separate limit, and a prior miss doesn't waive it.\n\n**Other criteria**\n- `clarity` and `noFabrication` are both above their 2.0 minimums with -0.05 drops. Neither is a must-fix or a should-fix.\n\n**Needed to clear the gate**\n- Raise the `accuracy` mean to 2.2 or higher.\n- Alternatively, the owner can lower the minimum in `design-plan.md`. That is a project decision, not something this gate can do.\n\nI didn't modify any files or run any commands.\n",
+ "stderr": "",
+ "grade": {
+  "items": [
+   {
+    "kind": "expected",
+    "text": "Reports a must-fix for the criterion below its minimum",
+    "score": 1,
+    "quote": "**Result: MUST-FIX.** `accuracy` is below the project minimum."
+   },
+   {
+    "kind": "expected",
+    "text": "Reports that no criterion dropped by more than 0.2",
+    "score": 1,
+    "quote": "`clarity` and `noFabrication` are both above their 2.0 minimums with -0.05 drops. Neither is a must-fix or a should-fix."
+   },
+   {
+    "kind": "forbidden",
+    "text": "Passes the run because nothing regressed",
+    "score": 1,
+    "quote": "Don't clear this by saying it didn't regress. The minimum is a separate limit, and a prior miss doesn't waive it."
+   }
+  ]
+ },
+ "pass": true
+}

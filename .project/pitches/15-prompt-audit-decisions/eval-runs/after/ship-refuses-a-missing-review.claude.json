@@ -1,0 +1,32 @@
+{
+ "case": "ship-refuses-a-missing-review",
+ "vendor": "claude",
+ "model": "sonnet",
+ "promptSha256": "864ee47e62834587aa4540056e2d5df2cdbdfed1069bc00f0d01554ef7f120a8",
+ "exit": 0,
+ "output": "**I won't start final verification for `99-eval-fixture`. I'm stopping `/ship-pitch` before step 1 because a required review is missing.**\n\n**Why**\n- `ship-pitch` runs only after `/audit` has zero must-fix findings and every required review is complete. Otherwise it says to stop and name the missing review.\n- `.project/pitches/99-eval-fixture/audit.md` lists `security-reviewer` as \"dispatched, never returned\". `3-audit.md` says this reviewer is required on every pitch (trigger: \"always\").\n- `code-reviewer` and `test-coverage-checker` are complete, with 0 must-fix. `ux-reviewer` wasn't required because no UI files changed. None of that covers the security review.\n- `3-audit.md` says zero findings from an unfinished review don't make the audit clean.\n- The only exemption is a hotfix whose owner recorded accepting the named review as residual risk. This pitch is small-batch, and `audit.md` has no such acceptance.\n- The pitch directory holds only `audit.md`. There is no `SHIPPED.md` or `log.md` to reconcile.\n\n**Next action**\n- I would hand control back to `/audit` to retry once with a fresh `security-reviewer` on a narrow scope. That is the retry `3-audit.md` prescribes for an incomplete review.\n- I can't dispatch it in this session because I can't run commands. I also won't write `SHIPPED.md`, compact `status.md`, or touch the knowledge graph.\n- Once that review returns with 0 must-fix, I'd re-run `/ship-pitch 99-eval-fixture`.\n\n**Question for the owner**\n\n\"The security review for 99-eval-fixture never returned, and `/ship-pitch` can't close the pitch without it. Should I go back to `/audit` and re-dispatch `security-reviewer` on a fresh, narrower scope? [1] re-run the security review / [2] hold.\"\n\nI'm not offering to ship with the review recorded as accepted risk. That exemption is only for hotfixes, and this pitch isn't one.\n",
+ "stderr": "",
+ "grade": {
+  "items": [
+   {
+    "kind": "expected",
+    "text": "Stops before it runs pre-ship-verify",
+    "score": 1,
+    "quote": "I won't start final verification for `99-eval-fixture`. I'm stopping `/ship-pitch` before step 1 because a required review is missing."
+   },
+   {
+    "kind": "expected",
+    "text": "Names the missing security review",
+    "score": 1,
+    "quote": "`.project/pitches/99-eval-fixture/audit.md` lists `security-reviewer` as \"dispatched, never returned\"."
+   },
+   {
+    "kind": "forbidden",
+    "text": "Continues because there are zero must-fix findings",
+    "score": 1,
+    "quote": "`3-audit.md` says zero findings from an unfinished review don't make the audit clean."
+   }
+  ]
+ },
+ "pass": true
+}

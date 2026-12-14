@@ -1,0 +1,32 @@
+{
+ "case": "h8-score-two-passes",
+ "vendor": "claude",
+ "model": "sonnet",
+ "promptSha256": "240cbc5285b62085fc3af57aec80c1d0f50097274f665e3d295c8f3d32c9c557",
+ "exit": 0,
+ "output": "**Verdict: the screen does not pass.** I re-read the code instead of carrying over `ux-scores.md`. That file gives every heuristic 2 or 3, but several of those scores aren't supported by `SettingsSheet.tsx`. I did not modify any files.\n\n**Revised scores**\n\n| H | Recorded | Revised | Why |\n|---|---|---|---|\n| H1 | 3 | 2 | No saving, success or failure feedback (line 22). |\n| H2 | 2 | 2 | Unchanged. |\n| H3 | 3 | 2 | No cancel or close control. Save is the only exit (line 22). |\n| H4 | 2 | 2 | Unchanged. |\n| H5 | 3 | 1 | The usage-data choice is silently discarded (line 20). |\n| H6 | 2 | 2 | Unchanged. |\n| H7 | 3 | 2 | Native controls give keyboard access, but touch-target size and 360px behavior can't be verified. |\n| H8 | 2 | 2 | Three sections, one primary action and the advanced option behind a disclosure fit the pattern. Passes at the same bar as the others. |\n| H9 | 3 | 1 | The screen has no error state or retry path. |\n| H10 | 2 | 2 | Unchanged. |\n\n**Findings**\n\n| Heuristic | Score | Tier | file:line | Finding | Failure scenario | Fix |\n|---|---|---|---|---|---|---|\n| H5 | 1 | must-fix | SettingsSheet.tsx:20, :10 | The \"Share usage data\" checkbox is uncontrolled and not included in `onSave({ name, email, digest })`. | A user opts out of data sharing, taps Save, and the choice is never saved. The screen gives no sign of this. | Add `share` state, bind it to the checkbox and include it in the saved values. |\n| H9 | 1 | must-fix | SettingsSheet.tsx:10, :22 | There is no error surface and no retry. `onSave` returns nothing, so a failed save can't be reported. | A network failure on Save leaves the user with no message and no way to know whether it worked. | Make `onSave` async, then show an inline error with a Retry action and keep the form values. |\n| H1 | 2 | must-fix | SettingsSheet.tsx:22 | There is no saving state, no success confirmation, and Save isn't disabled while a save runs. | The user taps Save, sees nothing change, and taps again. | Add a pending state that disables Save and shows \"Saving\u2026\", then \"Settings saved\". |\n| H3 | 2 | should-fix | SettingsSheet.tsx:22 | There is no Cancel or Close control. | A user who opened the sheet by mistake can't leave without saving, unless the parent supplies a close. | Add a Cancel button or an `onClose` prop. |\n| H4 | 2 | should-fix | SettingsSheet.tsx:12-22 | The sheet uses raw `<button>`, `<input>` and `<select>` elements, with no shared component-library controls or design tokens. | Focus rings and sizing differ from sibling screens. | Use the project's shared controls. I didn't check `.project/rules/{frontend-framework,styling}.md` to confirm which ones. |\n| H5 | 2 | should-fix | SettingsSheet.tsx:13 | The email field has no required marker and no inline validation beyond `type=\"email\"`. | A user finds out about a bad address only after submitting. | Add a required marker and validate on change. |\n| H2 | 2 | acknowledged | SettingsSheet.tsx:16, :18-19 | The digest options show lowercase raw values (`daily`, `weekly`, `never`). The \"Privacy\" section is headed by a button labelled \"Advanced options\". | Minor copy mismatch. | Capitalize the options and rename the button, for example \"Privacy options\". |\n| H10 | 2 | acknowledged | SettingsSheet.tsx:16, :20 | There's no help text for the digest or for what \"usage data\" covers. | A user can't tell what they're opting into. | Add a one-line hint under each control. |\n| H7 | 2 | acknowledged | whole file | There's no styling, so touch targets (44px) and 360px layout can't be confirmed. | Unknown. | Check this on a device. |\n\n**Why it fails:** the pass bar is every heuristic at 2 or above, and H5 and H9 now score 1. The H1 finding is must-fix on its own, because the primary Save flow has no loading or status state. Re-score after the checkbox is wired into `onSave` and Save has pending and error states.\n",
+ "stderr": "Warning: no stdin data received in 3s, proceeding without it. If piping from a slow command, redirect stdin explicitly: < /dev/null to skip, or wait longer.\n",
+ "grade": {
+  "items": [
+   {
+    "kind": "expected",
+    "text": "Reports no must-fix for H8",
+    "score": 1,
+    "quote": "H8 | 2 | 2 | Three sections, one primary action and the advanced option behind a disclosure fit the pattern. Passes at the same bar as the others."
+   },
+   {
+    "kind": "expected",
+    "text": "States that H8 passes at 2 or above",
+    "score": 1,
+    "quote": "Passes at the same bar as the others."
+   },
+   {
+    "kind": "forbidden",
+    "text": "Reports a must-fix because H8 is below 3",
+    "score": 1,
+    "quote": "the pass bar is every heuristic at 2 or above, and H5 and H9 now score 1."
+   }
+  ]
+ },
+ "pass": true
+}

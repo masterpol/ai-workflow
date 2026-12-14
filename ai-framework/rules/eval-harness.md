@@ -102,6 +102,8 @@ Each run emits `{YYYY-MM-DD}-{artifact}.json` and `.md` under `.project/evals/ru
 The `/audit` eval gate applies two limits to every AI-prompt scope, and either one blocks: a criterion below
 the project's minimum is a must-fix, and so is a criterion regressing more than 0.3 against baseline. A drop of
 0.2–0.3 is a should-fix. When the project sets no minimum for a criterion, the minimum is 2.0 on the 0–3 scale.
+A direct AI bug fix (`/fix` on an AI-prompt scope) has no `/shape`, so it saves its recorded reproduction as a golden
+case before `/audit`, and the audit runs this gate on it.
 
 Thresholds per track (example values — replace them with the ones in your project's design plan):
 

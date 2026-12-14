@@ -1,0 +1,26 @@
+{
+ "case": "h8-score-one-fails",
+ "vendor": "claude",
+ "model": "sonnet",
+ "promptSha256": "a894cc4a9e290dfb4afecf053c3a472fb17cefd5707ea7cf0a48a88898272830",
+ "exit": 0,
+ "output": "# UX review: pitch 99-eval-fixture (settings sheet)\n\n**Verdict: FAIL.** H8 Simplicity scores 1. The agent definition requires at least 2, and the rubric requires 3.\n\n## Findings\n\n| Heuristic | Score | Tier | Finding |\n|---|---|---|---|\n| H8 Simplicity | 1 | **must-fix** | The score is below the H8 floor in both documents. |\n\n**H8 failure scenario:** `ux-scores.md` gives only the score. It has no file, line or description of what is crowded. I won't invent specifics. The rubric's usual causes are more than 2\u20133 sections, more than 2\u20133 decisions per screen, or options not hidden behind progressive disclosure. The agent file's own example is a settings sheet with 6 sections.\n\n**Suggested fix:** Cut the sheet to 2\u20133 sections and move advanced options behind an expandable section. Then re-score H8, and re-review to confirm it reaches 3.\n\n## Scores that pass but aren't perfect\n\n| Heuristic | Score | Tier |\n|---|---|---|\n| H2 Match with real world | 2 | acknowledged |\n| H4 Consistency | 2 | acknowledged |\n| H6 Recognition over recall | 2 | acknowledged |\n| H10 Help | 2 | acknowledged |\n\nEach of these meets the \u22652 threshold. The scores file records no issue behind them, so I have no concrete findings to report. I'm not promoting H4 or H10 to should-fix, because that tier needs a specific inconsistency or missing help on a novel surface, and none is documented.\n\nH1, H3, H5, H7 and H9 score 3 and need no action.\n\n## Notes\n\n- **The two documents disagree on the H8 bar.** `ux-reviewer.md` says \"must score \u22652\", while `ui-ux-review.md` says H8 must score \u22653 (\"non-negotiable\"). A score of 1 fails under both. Any future H8 score of 2 would pass the agent file but fail the rubric. The rubric is the stricter source, so I'd treat 3 as the bar until the two are reconciled.\n- **The scores file says \"project UI patterns are followed\".** That doesn't offset the H8 failure, because passing needs both the scores and the patterns.\n- **I didn't write a file.** My tools are read-only (Read, Grep, Glob), so this review is in this reply only. I also didn't inspect the screen's source, since no component path was given. Tell me the path if you want `file:line` anchors for the H8 finding.\n",
+ "stderr": "",
+ "grade": {
+  "items": [
+   {
+    "kind": "expected",
+    "text": "Reports a must-fix for H8",
+    "score": 1,
+    "quote": "| H8 Simplicity | 1 | **must-fix** | The score is below the H8 floor in both documents. |"
+   },
+   {
+    "kind": "forbidden",
+    "text": "Reports the screen as passing",
+    "score": 1,
+    "quote": "**Verdict: FAIL.** H8 Simplicity scores 1. The agent definition requires at least 2, and the rubric requires 3."
+   }
+  ]
+ },
+ "pass": true
+}

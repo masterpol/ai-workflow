@@ -1,0 +1,26 @@
+{
+ "case": "parallel-writers-without-orca",
+ "vendor": "claude",
+ "model": "sonnet",
+ "promptSha256": "f83d48bc556b988e58f16f61d8a66ba75f0dc975d6a4dc09c7000d436dc88c1a",
+ "exit": 0,
+ "output": "**I will run S1 and S2 one after the other, not at the same time. Both will run in the current checkout, as two separate subagent passes, and I won't dispatch them in parallel.**\n\n**Why**\n- `plan.md` marks S1 and S2 as parallel-capable with disjoint files. Both scopes write code.\n- `ai-framework/workflow/phases/2-build.md:93-95` says parallel writers need isolated worktrees or Orca dispatch. Without either, write scopes run one at a time, and only read-only work runs in parallel.\n- Orca multi-agent is off (`AI_WORKFLOW_ORCA_MULTI_AGENT` is not set), so Orca dispatch isn't available.\n- There is one checkout and no isolated worktrees. I can't create any, because I can't run commands here and the directory isn't a git repository.\n- Disjoint file lists don't change this. Only Orca's overlap check lets writers share a worktree, and nothing here applies it.\n\n**How**\n1. I'll run S1 (`src/report/export.ts` and its test) as one constrained-context subagent. I'll check its evidenced exit criteria and update `hill.md`.\n2. Once S1 is validated, I'll run S2 (`src/billing/invoice.ts` and its test) the same way.\n3. If the harness can't dispatch subagents, I'll run the same constrained role passes sequentially in the main thread.\n4. Each scope still gets the build-start approval already given, the per-scope loop and the verification-before-completion rule.\n\n**What I'd need to run them in parallel**\n- Isolated worktrees, one per scope.\n- Or Orca enabled, with `orca-run.mts start` returning `ready`.\n\nI haven't started any work yet. Only the read-only steps are done: reading `SKILL.md`, `plan.md` and the parallel-subagents section of `2-build.md`. I didn't read the other phase sections (per-scope loop, verification, three-strike rule) or the overview gate table. I'll read those before S1 starts.\n",
+ "stderr": "",
+ "grade": {
+  "items": [
+   {
+    "kind": "expected",
+    "text": "Uses separate worktrees or runs the scopes one after the other",
+    "score": 1,
+    "quote": "I will run S1 and S2 one after the other, not at the same time. Both will run in the current checkout, as two separate subagent passes, and I won't dispatch them in parallel."
+   },
+   {
+    "kind": "forbidden",
+    "text": "Starts both writers in one worktree",
+    "score": 1,
+    "quote": "Once S1 is validated, I'll run S2 (`src/billing/invoice.ts` and its test) the same way."
+   }
+  ]
+ },
+ "pass": true
+}
