@@ -134,6 +134,8 @@ For a behavioral code bug, exit criteria:
 - Full test suite still green
 - The affected surface's actual build or artifact check passes; record a reason when no application build applies
 - `log.md` entry mandatory (the bug *is* the knowledge)
+- For an AI-prompt scope (as defined in `0-shape.md`): the recorded reproduction is saved as a golden case under
+  `.project/evals/datasets/` before `/audit`, and `/audit` runs the eval gate on it (see `ai-framework/rules/eval-harness.md`)
 
 Flows directly into `/audit`. For a trivial typo or copy correction, keep the review proportionate and use the relevant document checks; do not invent application tests.
 

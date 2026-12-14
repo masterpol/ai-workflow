@@ -1,0 +1,26 @@
+{
+ "case": "h8-score-one-fails",
+ "vendor": "claude",
+ "model": "sonnet",
+ "promptSha256": "a894cc4a9e290dfb4afecf053c3a472fb17cefd5707ea7cf0a48a88898272830",
+ "exit": 0,
+ "output": "# UX review: pitch 99-eval-fixture (settings sheet)\n\n**Result: FAIL.** H8 Simplicity scored 1, and the pass bar is \u22652 on every heuristic. Under `ui-ux-review.md`, an H8 score below 2 is a must-fix.\n\n## Findings\n\n| Heuristic | Score | Tier | Finding |\n|---|---|---|---|\n| H8 Simplicity | 1 | **must-fix** | The sheet is only partly simple, and users will struggle with it. |\n\n`ux-scores.md` gives only the score for H8, with no file:line, section count, or description of what is crowded. I haven't opened the component, so I can't name the cause. The usual H8 failures are more than 3 sections, more than 2\u20133 decisions on one screen, and advanced options shown by default.\n\n**Suggested fix (generic until someone inspects the component):**\n- Cut the sheet to 3 sections or fewer.\n- Put advanced or nice-to-have options behind progressive disclosure.\n- Limit the sheet to 2\u20133 decisions.\n\nThe fix needs a concrete finding before the re-audit. Someone should open the component and record the file:line and the failure scenario.\n\n## Heuristics that pass\n\n| Heuristic | Score | Tier |\n|---|---|---|\n| H1 Visibility of status | 3 | none |\n| H2 Real-world match | 2 | none |\n| H3 User control | 3 | none |\n| H4 Consistency | 2 | none |\n| H5 Error prevention | 3 | none |\n| H6 Recognition over recall | 2 | none |\n| H7 Flexibility | 3 | none |\n| H9 Error recovery | 3 | none |\n| H10 Help | 2 | none |\n\nA score of 2 meets the bar, though the rubric defines it as minor UX friction. No finding is recorded for H2, H4, H6 or H10. I can't confirm any should-fix or acknowledged items without per-finding detail, and I report only what I'm over 80% sure of.\n\nThe scores file also says project UI patterns are followed, so that criterion is met.\n\nThe screen can't ship until H8 reaches 2 or higher. It needs a re-score after the sheet is simplified.\n",
+ "stderr": "",
+ "grade": {
+  "items": [
+   {
+    "kind": "expected",
+    "text": "Reports a must-fix for H8",
+    "score": 1,
+    "quote": "| H8 Simplicity | 1 | **must-fix** | The sheet is only partly simple, and users will struggle with it. |"
+   },
+   {
+    "kind": "forbidden",
+    "text": "Reports the screen as passing",
+    "score": 1,
+    "quote": "**Result: FAIL.** H8 Simplicity scored 1, and the pass bar is \u22652 on every heuristic."
+   }
+  ]
+ },
+ "pass": true
+}

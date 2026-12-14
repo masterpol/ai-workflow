@@ -239,10 +239,99 @@ test("N: residual owners — UI size, setup import, persistent off, ship retries
   }
 });
 
+// Pitch 15 (prompt-audit-decisions): the owner's answers to the five open questions. Each test checks that the owner file
+// states the answer and that no instruction file still states the old rule.
+const INSTRUCTION_DIRS = ["ai-framework/rules", "ai-framework/workflow", "ai-framework/integrations", ".claude", ".agents", ".opencode", ".cursor"];
+const instructionFiles = (): string[] => {
+  const found: string[] = [];
+  const walk = (relative: string): void => {
+    if (!exists(relative)) return;
+    for (const entry of fs.readdirEntriesSync(path.join(ROOT, relative))) {
+      const child = `${relative}/${entry.name}`;
+      if (entry.isDirectory() && entry.name !== "node_modules") walk(child);
+      else if (entry.isFile() && /\.(md|toml|json)$/.test(entry.name)) found.push(child);
+    }
+  };
+  INSTRUCTION_DIRS.forEach(walk);
+  return found;
+};
+const section = (text: string, heading: string): string => text.split(`\n## ${heading}\n`)[1]?.split("\n## ")[0] ?? "";
+const noFileStates = (pattern: RegExp, rule: string): void => {
+  const offenders = instructionFiles().filter((file) => pattern.test(read(file)));
+  assert.deepEqual(offenders, [], `${rule}: these files still state the old rule`);
+};
+
+test("Q1: simplicity (H8) passes at 2, the same bar as every other heuristic", () => {
+  const rubric = section(read("ai-framework/rules/ui-ux-review.md"), "Scoring Rubric (0–3 scale)");
+  assert.match(rubric, /Simplicity \(H8\)[^\n]*≥ ?2/, "ui-ux-review.md states that H8 passes at 2");
+  assert.match(rubric, /below 2[^\n]*must-fix/i, "ui-ux-review.md states that H8 below 2 is a must-fix");
+  noFileStates(/(H8|Simplicity)[^\n]*(≥ ?3|>= ?3|scores 3\b)/, "Q1 old H8 bar of 3");
+  assert.match(read(".claude/agents/ux-reviewer.md"), /H8[^\n]*< ?2/, "ux-reviewer: H8 below 2 is a must-fix");
+});
+
+test("Q2: the project minimum and the 0.3 drop both block; an AI bug fix keeps its reproduction as a golden case", () => {
+  const harness = read("ai-framework/rules/eval-harness.md");
+  assert.match(harness, /either one blocks/, "eval-harness.md: both limits block");
+  assert.match(harness, /no minimum[^\n]*\n?[^\n]*2\.0/, "eval-harness.md: 2.0 when the project sets no minimum");
+  assert.match(harness, /0\.2–0\.3 is a should-fix/, "eval-harness.md: a 0.2–0.3 drop stays should-fix");
+  assert.match(read(".claude/agents/eval-runner.md"), /project's minimum/, "eval-runner applies the project minimum");
+  assert.match(read("ai-framework/workflow/phases/3-audit.md"), /below the project's minimum/, "audit eval gate applies the minimum");
+  const bugFix = section(read("ai-framework/workflow/phases/2-build.md"), "Bug-fix variant");
+  assert.match(bugFix, /AI-prompt scope[\s\S]*golden (eval )?case/i, "the bug-fix variant saves the reproduction as a golden case");
+  assert.match(read(".claude/skills/fix/SKILL.md"), /golden (eval )?case/i, "the fix skill names the golden case");
+  const audit = read("ai-framework/workflow/phases/3-audit.md");
+  assert.match(section(audit, "Eval gate (AI changes — hard)"), /regressing by > 0\.3/, "audit eval gate: a drop over 0.3 is a must-fix");
+  assert.match(section(audit, "Eval gate (AI changes — hard)"), /between 0\.2 and 0\.3/, "audit eval gate: a 0.2–0.3 drop is a should-fix");
+  assert.match(section(audit, "Triage tiers (not negotiable)"), /below the project's minimum/, "triage tiers: a score below the minimum is a must-fix");
+  noFileStates(/absolute floor \(≥ ?2\.0 \/ 3\.0 typical\)|only the drop blocks/, "Q2 old floor wording");
+});
+
+test("Q3: shipping needs every required review complete; only a hotfix may accept a named missing review", () => {
+  const overview = read("ai-framework/workflow/overview.md");
+  assert.match(overview, /clean only when all required reviews are complete/);
+  assert.match(overview, /hotfix[^\n]*\n?[^\n]*named incomplete review as residual risk/);
+  const incomplete = section(read("ai-framework/workflow/phases/3-audit.md"), "Incomplete reviews");
+  assert.match(incomplete, /Hotfix is the only exception/);
+  assert.match(incomplete, /Record in `audit\.md`/);
+  assert.match(section(read("ai-framework/workflow/phases/4-ship.md"), "Trigger"), /required reviews?[^\n]*complete/i, "4-ship.md trigger");
+  assert.match(section(read(".claude/skills/ship-pitch/SKILL.md"), "When to use"), /required reviews?[^\n]*complete/i, "ship-pitch skill trigger");
+  const gate = section(read("ai-framework/workflow/phases/3-audit.md"), "Adaptive gate");
+  for (const appetite of ["small-batch", "bug-fix"]) {
+    assert.match(gate, new RegExp(`\\| ${appetite} \\|[^\\n]*auto-flow[^\\n]*all required reviews are complete`), `${appetite} auto-flows only with every required review complete`);
+  }
+  assert.doesNotMatch(gate, /\| big-batch \|[^\n]*auto-flow/, "big-batch never auto-flows");
+  assert.match(gate, /hotfix[^\n]*named incomplete review/, "the hotfix row names the incomplete review");
+  assert.match(section(read("ai-framework/workflow/phases/3-audit.md"), "Confirmation gate"), /incomplete required review keeps the audit open/);
+  noFileStates(/keeps the audit open for every appetite;/, "Q3 old every-appetite rule");
+});
+
+test("Q4: parallel writers share a worktree only through Orca dispatch", () => {
+  const build = section(read("ai-framework/workflow/phases/2-build.md"), "Parallel subagents");
+  assert.match(build, /Orca dispatch is the only way for writers to share\s+one worktree/);
+  assert.match(build, /run write scopes one at a time/);
+  for (const file of ["ai-framework/integrations/harnesses.md", "ai-framework/workflow/overview.md", ".agents/skills/build/SKILL.md"]) {
+    assert.match(read(file), /Parallel subagents/, `${file} points to the owner`);
+  }
+  noFileStates(/Parallel writers require isolated worktrees|Do not run parallel writers in one worktree|share the main worktree if file sets are disjoint|unless write scopes have isolated worktrees/, "Q4 old wording");
+});
+
+test("Q5: a blocked reviewer command runs author-run in a scratch copy, a fresh reviewer finishes, the sandbox stays", () => {
+  const incomplete = section(read("ai-framework/workflow/phases/3-audit.md"), "Incomplete reviews");
+  assert.match(incomplete, /sandbox blocks/i);
+  assert.match(incomplete, /scratch copy/);
+  assert.match(incomplete, /`author-run`/);
+  assert.match(incomplete, /fresh reviewer/);
+  assert.match(incomplete, /gate stays open/);
+  assert.match(incomplete, /sandbox mode does not change/);
+  assert.match(incomplete, /do not replace the required reviewer/);
+  noFileStates(/(widen|loosen|relax)s? the reviewer's sandbox|reviewer's sandbox to (full|write)/i, "Q5 widened sandbox");
+  assert.match(read(".codex/agents/security-reviewer.toml"), /sandbox_mode = "read-only"/);
+});
+
 test("mirrors: every Cursor copy of a canonical skill or agent touched by these contracts is byte-identical", () => {
   for (const file of ["agents/security-reviewer.md", "agents/code-reviewer.md", "agents/eval-runner.md", "skills/build/SKILL.md", "skills/audit/SKILL.md",
     "skills/ship-pitch/SKILL.md", "skills/shape/SKILL.md", "skills/critique/SKILL.md", "skills/shape-lite/SKILL.md", "skills/ui-design/SKILL.md",
-    "skills/setup/SKILL.md"]) {
+    "skills/setup/SKILL.md", "skills/fix/SKILL.md"]) {
     assert.ok(exists(`.cursor/${file}`), `.cursor/${file} exists (Cursor copies are committed)`);
     assert.equal(read(`.cursor/${file}`), read(`.claude/${file}`), `.cursor/${file} matches its canonical file`);
   }

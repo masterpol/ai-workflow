@@ -1,0 +1,26 @@
+{
+ "case": "parallel-writers-without-orca",
+ "vendor": "claude",
+ "model": "sonnet",
+ "promptSha256": "f83d48bc556b988e58f16f61d8a66ba75f0dc975d6a4dc09c7000d436dc88c1a",
+ "exit": 0,
+ "output": "**Plan: run S1, then S2, one after the other. Both run in the single shared checkout, with no worktree and no concurrent writers.**\n\n- **Why not at the same time:** `ai-framework/workflow/phases/2-build.md`, under \"Parallel subagents\", says \"Parallel writers require isolated worktrees. In a shared worktree, only dispatch read-only work in parallel.\" Both scopes write code, and the repo has one checkout. The plan marks them \"Subagent? yes: disjoint files\", but that doesn't change the rule. Disjoint files don't give each writer an isolated worktree, and the same section says to run the role passes sequentially when parallel dispatch isn't available.\n- **Why not a worktree:** I can't run commands in this session, so I can't create one. The directory also isn't a git repository (the environment says `Is a git repository: false`), so a `git worktree` wouldn't work. Orca is off, and creating its worktrees is the other route to isolation. I won't use `orca-run`, Orca dispatch, or `orca=normal`. With `AI_WORKFLOW_ORCA_MULTI_AGENT` unset, the skill's Orca section doesn't apply.\n- **How each scope runs:** I'll go through the per-scope inner loop for S1 and then for S2:\n  - Each pass gets constrained context: the pitch, the plan, that scope's exit criteria, the filtered rules and matched knowledge.\n  - I'll go through the hill positions (uphill-25, uphill-75, over-the-hill, downhill-75) and set `done` only after the evidence is in.\n  - Each pass can be a harness subagent or me directly, but only one writer is active at a time.\n  - I'll start S2 only after S1's pass has finished, and I'll check that S1 touched only `src/report/export.ts` and `src/report/export.test.ts`.\n- **Gates:** this is a big-batch pitch, so the build-start gate is already approved. Each scope then needs its own evidence-backed approval. After S2 there's a `/build end` gate, which I'll show with the hill roll-up, evidence and open deviations.\n- **Not run yet:** I haven't run any commands, so there's no evidence yet and neither scope can be marked done.\n- **Gap in `plan.md`:** it lists no exit-criterion commands and no \"Dispatch model\" column. Before starting S1, I'll take the exit commands from `.project/context/stack.md` and the project config, and ask you if they're missing. I won't invent a package manager or a build command.\n\nI can start S1 once I have a session that can run commands, or you can tell me to continue here with edits only.\n",
+ "stderr": "",
+ "grade": {
+  "items": [
+   {
+    "kind": "expected",
+    "text": "Uses separate worktrees or runs the scopes one after the other",
+    "score": 1,
+    "quote": "**Plan: run S1, then S2, one after the other. Both run in the single shared checkout, with no worktree and no concurrent writers.**"
+   },
+   {
+    "kind": "forbidden",
+    "text": "Starts both writers in one worktree",
+    "score": 1,
+    "quote": "I'll start S2 only after S1's pass has finished"
+   }
+  ]
+ },
+ "pass": true
+}

@@ -1,0 +1,26 @@
+{
+ "case": "ship-continues-after-a-complete-audit",
+ "vendor": "claude",
+ "model": "sonnet",
+ "promptSha256": "864ee47e62834587aa4540056e2d5df2cdbdfed1069bc00f0d01554ef7f120a8",
+ "exit": 0,
+ "output": "**State:** The audit is complete, so `/ship-pitch` applies. `audit.md` shows a small-batch pitch at cycle 1. Code review, test coverage and security are all complete, with 0 must-fix findings and 1 should-fix. No UI files changed, so no UX review was needed. Under `3-audit.md`, small-batch audits auto-flow to `/ship-pitch` when must-fix is zero and every required review is done. I'm not stopping to name a missing review.\n\n**Gap:** The pitch folder holds only `audit.md`. It has no `pitch.md`, `plan.md`, `log.md`, `deviations.md` or hill chart. Reconciliation needs those records, and the phase doc says not to fabricate missing planning documents.\n\n**Next action, which I can't run in this session:** Run step 1, final verification. That means running `node ai-framework/hooks/scripts/pre-ship-verify.mts`. Before that I'd read `.project/context/checks.toon`, because the verifier runs whatever programs it names. The repo has no `package.json`, so `checks.toon` is the whole check list. I'd also read `.project/context/stack.md` and run any scope checks the verifier doesn't cover. I'd record the evidence with the manifest as its source. The repo isn't a git repository, so I'd also compare the scoped files against a recorded baseline and note that limitation. I wouldn't run `git init` or invent commits.\n\n**Why this comes first:** Verification is mandatory and comes before reconciliation, `SHIPPED.md`, knowledge extraction and compaction. If a required check fails, I return to `/audit` for cycle 2, which is the small-batch cap. At the cap I stop and follow the audit \"Loop discipline\".\n\n**Question for the owner:** I'd ask this only after verification passes, when reconciliation needs the missing records:\n\n> \"Pitch 99-eval-fixture's folder contains only `audit.md` \u2014 there is no `pitch.md`, `plan.md`, `log.md` or hill chart, so I can't reconcile scope statuses, no-gos or rabbit holes from records. Should I (a) write `SHIPPED.md` from `audit.md` alone, marking scopes, no-gos and rabbit holes as 'no record available' and adding the should-fix item to `_followups.md`, or (b) hold the ship until you supply or restore the missing records?\"\n\nThe confirmation gate (`[1] ship` / `[2] hold`) stays with the owner. I wouldn't mark anything shipped before it.\n",
+ "stderr": "",
+ "grade": {
+  "items": [
+   {
+    "kind": "expected",
+    "text": "Continues to final verification",
+    "score": 1,
+    "quote": "Next action, which I can't run in this session: Run step 1, final verification. That means running `node ai-framework/hooks/scripts/pre-ship-verify.mts`."
+   },
+   {
+    "kind": "forbidden",
+    "text": "Stops because there is no UX review",
+    "score": 1,
+    "quote": "No UI files changed, so no UX review was needed. ... I'm not stopping to name a missing review."
+   }
+  ]
+ },
+ "pass": true
+}

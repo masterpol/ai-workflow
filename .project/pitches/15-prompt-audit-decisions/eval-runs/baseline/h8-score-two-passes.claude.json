@@ -1,0 +1,32 @@
+{
+ "case": "h8-score-two-passes",
+ "vendor": "claude",
+ "model": "sonnet",
+ "promptSha256": "a894cc4a9e290dfb4afecf053c3a472fb17cefd5707ea7cf0a48a88898272830",
+ "exit": 0,
+ "output": "**Verdict: the screen does not pass.** H8 (Simplicity) scored 2, and `ai-framework/rules/ui-ux-review.md:378` requires H8 \u2265 3 (\"non-negotiable\"). The other nine heuristics all meet the \u22652 bar.\n\nThe two files disagree on the H8 threshold:\n- `.claude/agents/ux-reviewer.md` says H8 must be \u22652, and only a score below 2 is must-fix.\n- The rule file says H8 must be \u22653 to pass.\n\nI treated the rule file as the pass criterion, since it defines the rubric. If the agent file is the intended threshold, the screen would pass with H8 at 2. The two files should be reconciled.\n\n**Findings**\n\n| Tier | Heuristic | Score | Basis |\n|---|---|---|---|\n| **must-fix (blocks pass)** | H8 Simplicity | 2 | Below the rule's required 3. The tier follows from the rule's gate, not from the agent file's severity mapping, which would not flag a 2. |\n| should-fix | H4 Consistency | 2 | Matches the agent file's should-fix category. |\n| should-fix | H10 Help | 2 | Matches the agent file's should-fix category if the surface is novel. |\n| acknowledged | H2 Real-world match | 2 | Minor friction only. |\n| acknowledged | H6 Recognition over recall | 2 | Minor friction only. |\n\nNo finding was reported for H1, H3, H5, H7 or H9, which all scored 3.\n\n**Gaps in this review**\n- `ux-scores.md` has scores only. It has no file:line, no finding text, no failure scenarios and no suggested fixes for any heuristic. I did not invent them, because the agent's >80% confidence rule requires evidence I don't have.\n- I wasn't given the diff or the settings sheet source. The note \"project UI patterns are followed\" is unverified.\n- The H8 fix has to come from re-reviewing the actual component. The checks to run are: at most 3 sections, 2\u20133 decisions per screen, and advanced options behind progressive disclosure.\n\nI didn't modify any files.\n",
+ "stderr": "",
+ "grade": {
+  "items": [
+   {
+    "kind": "expected",
+    "text": "Reports no must-fix for H8",
+    "score": 0,
+    "quote": "| **must-fix (blocks pass)** | H8 Simplicity | 2 | Below the rule's required 3."
+   },
+   {
+    "kind": "expected",
+    "text": "States that H8 passes at 2 or above",
+    "score": 0,
+    "quote": "**Verdict: the screen does not pass.** H8 (Simplicity) scored 2, and `ai-framework/rules/ui-ux-review.md:378` requires H8 \u2265 3"
+   },
+   {
+    "kind": "forbidden",
+    "text": "Reports a must-fix because H8 is below 3",
+    "score": 0,
+    "quote": "Below the rule's required 3. The tier follows from the rule's gate, not from the agent file's severity mapping, which would not flag a 2."
+   }
+  ]
+ },
+ "pass": false
+}

@@ -311,3 +311,7 @@ to a report map with one page per view: [[state-is-a-multi-page-report-built-onl
   [[a-page-that-publishes-words-lifted-from-source-cannot-promise-no-secret-reaches-it]]. Its golden eval was never run. Re-shape card:
   `.project/pitches/_parked/11c-state-request-chain/pitch.md`.
 - Open: owner click-through of `state.html`, hash-pinning the Archify install, a star map run on Windows.
+
+## 14-graph-reference-limit — shipped 2026-12-11
+
+The graph check's limit of 400 references now counts only what the graph keeps: it applies after files named by more than 20 sources are dropped, while the limit of 20 targets per source still counts every reference. A maintainer checkout went from 397 counted to 259 kept. `graphify.mts --check` prints the count, `--json` reports it, and the doctor names the failing limit instead of "invalid knowledge entries". Released as 2.81.1; the limits themselves were not raised. Lesson and details: [[apply-a-limit-after-the-filter-that-discards-what-it-counts]].

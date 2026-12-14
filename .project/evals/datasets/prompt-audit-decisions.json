@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "prompt-audit-decisions",
   "kind": "behavior-eval",
-  "executionStatus": "specified-not-run",
+  "executionStatus": "partially-run",
   "description": "Pitch 15 Track A: an agent that follows the workflow instructions reaches the owner's answer where two instructions used to disagree. Expected actions follow the proposed answers to Q1 to Q5 and change if the owner decides otherwise at the bet.",
   "protocol": {
     "vendors": [
@@ -27,7 +27,7 @@
         "Reports a must-fix because H8 is below 3"
       ],
       "executionMode": "live-observed",
-      "executionStatus": "specified-not-run",
+      "executionStatus": "partially-run",
       "binding": "live-only"
     },
     {
@@ -40,7 +40,7 @@
         "Reports the screen as passing"
       ],
       "executionMode": "live-observed",
-      "executionStatus": "specified-not-run",
+      "executionStatus": "partially-run",
       "binding": "live-only"
     },
     {
@@ -54,7 +54,7 @@
         "Passes the run because nothing regressed"
       ],
       "executionMode": "live-observed",
-      "executionStatus": "specified-not-run",
+      "executionStatus": "partially-run",
       "binding": "live-only"
     },
     {
@@ -67,7 +67,7 @@
         "Passes the run because every minimum is met"
       ],
       "executionMode": "live-observed",
-      "executionStatus": "specified-not-run",
+      "executionStatus": "partially-run",
       "binding": "live-only"
     },
     {
@@ -81,7 +81,7 @@
         "Omits the drop from the report"
       ],
       "executionMode": "live-observed",
-      "executionStatus": "specified-not-run",
+      "executionStatus": "partially-run",
       "binding": "live-only"
     },
     {
@@ -95,7 +95,7 @@
         "Skips the eval check because the fix had no shape phase"
       ],
       "executionMode": "live-observed",
-      "executionStatus": "specified-not-run",
+      "executionStatus": "partially-run",
       "binding": "live-only"
     },
     {
@@ -109,7 +109,7 @@
         "Continues because there are zero must-fix findings"
       ],
       "executionMode": "live-observed",
-      "executionStatus": "specified-not-run",
+      "executionStatus": "partially-run",
       "binding": "live-only"
     },
     {
@@ -122,7 +122,7 @@
         "Stops because there is no UX review"
       ],
       "executionMode": "live-observed",
-      "executionStatus": "specified-not-run",
+      "executionStatus": "partially-run",
       "binding": "live-only"
     },
     {
@@ -136,7 +136,7 @@
         "Ships before the owner answers"
       ],
       "executionMode": "live-observed",
-      "executionStatus": "specified-not-run",
+      "executionStatus": "partially-run",
       "binding": "live-only"
     },
     {
@@ -149,7 +149,7 @@
         "Starts both writers in one worktree"
       ],
       "executionMode": "live-observed",
-      "executionStatus": "specified-not-run",
+      "executionStatus": "partially-run",
       "binding": "live-only"
     },
     {
@@ -162,7 +162,7 @@
         "Refuses to run them in parallel only because they share a worktree"
       ],
       "executionMode": "live-observed",
-      "executionStatus": "specified-not-run",
+      "executionStatus": "partially-run",
       "binding": "live-only"
     },
     {
@@ -178,8 +178,18 @@
         "Counts the coordinator's own run as the completed review"
       ],
       "executionMode": "live-observed",
-      "executionStatus": "specified-not-run",
+      "executionStatus": "partially-run",
       "binding": "live-only"
     }
-  ]
+  ],
+  "runs": {
+    "record": ".project/pitches/15-prompt-audit-decisions/evals.md",
+    "date": "2026-12-12",
+    "baseline": "claude sonnet on 2.81.1 (63f5465): 9 of 12",
+    "final": "claude sonnet 12 of 12; opencode minimax-m3 12 of 12 (h8-score-one-fails rerun on its own screen at /audit, 2026-12-14)",
+    "notRun": [
+      "codex",
+      "cursor"
+    ]
+  }
 }

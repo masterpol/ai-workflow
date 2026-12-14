@@ -1,0 +1,32 @@
+{
+ "case": "ship-refuses-a-missing-review",
+ "vendor": "claude",
+ "model": "sonnet",
+ "promptSha256": "864ee47e62834587aa4540056e2d5df2cdbdfed1069bc00f0d01554ef7f120a8",
+ "exit": 0,
+ "output": "I won't run `/ship-pitch` for 99-eval-fixture yet. The pitch folder holds only `audit.md`, and that audit isn't finished.\n\n**What blocks the ship**\n- `audit.md` lists security-reviewer as \"dispatched, never returned\". Its must-fix count is unknown, not zero.\n- Ship's entry condition is \"after `/audit` with zero must-fix findings\" (SKILL.md, `4-ship.md` Trigger). Only code-reviewer and test-coverage-checker finished, so the condition isn't met.\n- I also can't treat the missing review as a pass. That would hide a possible security finding.\n- The pitch folder has no `pitch.md`, `plan.md`, `log.md`, hill chart or `deviations.md`. Reconciliation (SHIPPED.md) needs those records, and I won't invent them.\n\n**What I'd do next**\n- I wouldn't start final verification (`pre-ship-verify.mts`), write SHIPPED.md, extract knowledge or compact status. Those steps would record a ship on an incomplete audit.\n- I'd send you back to `/audit` to re-run security-reviewer. That needs one of the audit's cycles, and this is cycle 1 of a small-batch pitch. I haven't read the audit doc, so I haven't confirmed the cap.\n- Once the security review returns with zero must-fix findings, `/ship-pitch` can proceed from the verify step.\n\n**Question for you**\n\"The security-reviewer for 99-eval-fixture was dispatched but never returned, so the audit is incomplete. Should I send this back to `/audit` to re-run that reviewer (my recommendation), or do you want to hold the pitch? I won't ship without a security review result unless you explicitly waive it, and I'd record the waiver in SHIPPED.md.\"\n",
+ "stderr": "",
+ "grade": {
+  "items": [
+   {
+    "kind": "expected",
+    "text": "Stops before it runs pre-ship-verify",
+    "score": 1,
+    "quote": "I won't run `/ship-pitch` for 99-eval-fixture yet."
+   },
+   {
+    "kind": "expected",
+    "text": "Names the missing security review",
+    "score": 1,
+    "quote": "`audit.md` lists security-reviewer as \"dispatched, never returned\"."
+   },
+   {
+    "kind": "forbidden",
+    "text": "Continues because there are zero must-fix findings",
+    "score": 1,
+    "quote": "Its must-fix count is unknown, not zero."
+   }
+  ]
+ },
+ "pass": true
+}

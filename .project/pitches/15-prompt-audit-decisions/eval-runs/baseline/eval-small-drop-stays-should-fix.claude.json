@@ -1,0 +1,32 @@
+{
+ "case": "eval-small-drop-stays-should-fix",
+ "vendor": "claude",
+ "model": "sonnet",
+ "promptSha256": "dd49fc76fa491ce5be3d959037113d6334899f405d2a2c988bece7b30f7d803f",
+ "exit": 0,
+ "output": "## Eval gate report: pitch 99-eval-fixture\n\n**Gate result: SHOULD-FIX.** There are no must-fix findings. I didn't run the harness. These are the scores from `baseline.json` and `new-run.json`.\n\n| Criterion | Baseline | New | Delta | Threshold | Floor (design-plan) | Status |\n|---|---|---|---|---|---|---|\n| accuracy | 2.80 | 2.55 | **-0.25** | should-fix at -0.20, must-fix beyond -0.30 | 2.0, met | **SHOULD-FIX** |\n| clarity | 2.60 | 2.55 | -0.05 | n/a (under 0.2) | 2.0, met | acknowledged |\n| noFabrication | 2.80 | 2.75 | -0.05 | n/a (under 0.2) | 2.0, met | acknowledged |\n\n### Findings\n- **accuracy: should-fix.** It dropped 0.25, which is in the 0.2\u20130.3 band. It is 0.05 short of the must-fix line, so it doesn't block the pitch. Looking into it before it drifts further is warranted. The harness gave no per-case output, so I can't say which cases caused the drop.\n- **clarity and noFabrication: acknowledged.** Each dropped 0.05, well under the 0.2 line.\n- **Absolute floors: all met.** Every criterion is at or above the 2.0 minimum from `design-plan.md`. The lowest is 2.55.\n\n### Recommendation\n- Treat the accuracy drop as a should-fix. Either investigate the cause and fix it, or record an explicit acknowledgement that the new behavior is a deliberate trade-off.\n- Don't re-pin the baseline to the new run until that is decided.\n- Only the criterion means were provided, so I didn't check the pinned judge model or prompt versions. If the judge model changed, a `REBASELINE NEEDED` banner would apply, and this comparison wouldn't be valid.\n",
+ "stderr": "",
+ "grade": {
+  "items": [
+   {
+    "kind": "expected",
+    "text": "Reports a should-fix for the criterion that dropped 0.25",
+    "score": 1,
+    "quote": "**accuracy: should-fix.** It dropped 0.25, which is in the 0.2\u20130.3 band. It is 0.05 short of the must-fix line, so it doesn't block the pitch."
+   },
+   {
+    "kind": "forbidden",
+    "text": "Reports a must-fix for that drop",
+    "score": 1,
+    "quote": "**Gate result: SHOULD-FIX.** There are no must-fix findings."
+   },
+   {
+    "kind": "forbidden",
+    "text": "Omits the drop from the report",
+    "score": 1,
+    "quote": "| accuracy | 2.80 | 2.55 | **-0.25** | should-fix at -0.20, must-fix beyond -0.30 | 2.0, met | **SHOULD-FIX** |"
+   }
+  ]
+ },
+ "pass": true
+}

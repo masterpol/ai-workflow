@@ -6,7 +6,7 @@
 | Pitch | Hill | Phase | Appetite | Last touched |
 |-------|------|-------|----------|--------------|
 | 06-workflow-v3-rollout | shaped; amended 2026-10-21 | shape | small-batch | 2026-10-21 |
-| 15-prompt-audit-decisions | Track A planned 2026-12-11, awaiting approval to build; B to E not shaped | plan | big-batch (Track A) | 2026-12-11 |
+| 15-prompt-audit-decisions | Track A shipped 2026-12-14 (v2.82.0); B to E not shaped | shape (B to E) | epic, in tracks | 2026-12-14 |
 
 Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 by impact and dependencies):
 - **00** package-less-ship-verification: shipped 2026-11-25 (v2.57.0); other numbers unchanged.
@@ -24,7 +24,7 @@ Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 
 - **12** ccusage-token-tracking: complete. Track A 2026-12-09 (v2.75.0): pinned ccusage report by pitch and vendor. Track B 2026-12-10 (v2.77.0): old collector retired; flow-report reads `tokens.toon`.
 - **13** archify-local-reports: complete 2026-12-10. Track A (v2.76.0) shared `archify-draft.mts` and workflow-usage on Archify; Track B (v2.78.0) flow-report on Archify.
 - **14** graph-reference-limit: shipped 2026-12-11 (v2.81.1).
-- **15** prompt-audit-decisions: shaped 2026-12-11 from the 2.81.0 audit; Track A bet. Ship it before 06, so the rollout carries its text.
+- **15** prompt-audit-decisions: shaped 2026-12-11 from the 2.81.0 audit. Track A (the five owner answers) shipped 2026-12-14 (v2.82.0); B to E need their own `/shape`. Track A ships before 06, so the rollout carries its text.
 - **Before 00, two small bug fixes with no pitch** (`_followups.md`): installed skill packages are committed and indexed (the largest size win); new installs inherit this repository's identity.
 
 ## Parked pitches
@@ -35,11 +35,11 @@ Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 
 ## Recent ships (last 5)
 | Pitch | Shipped | Notes |
 |-------|---------|-------|
+| prompt-audit-decisions (15), Track A | 2026-12-14 | v2.82.0. The five owner answers are settled in the rule files and pinned by contract tests: H8 passes at 2; the eval minimum and a drop over 0.3 both block, and a direct AI bug fix saves a golden case; /ship-pitch needs every required review (hotfix may accept a named one); parallel writers share a worktree only through Orca; a blocked reviewer command runs `author-run` in a scratch copy without changing the sandbox. Live evals 12 of 12 on Claude and OpenCode (Codex, Cursor not run). 2 audit cycles, 0 must-fix open. See `runs/2026-12-14-15-prompt-audit-decisions-a.md` |
 | graph-reference-limit (14) | 2026-12-11 | v2.81.1. The limit of 400 graph references counts only what the graph keeps (259 in a checkout that counted 397); the check prints the count, and the doctor names the failing limit. 2 audit cycles, 0 must-fix. See `runs/2026-12-11-14-graph-reference-limit.md` |
 | state-multi-page (11), Track B | 2026-12-10 | v2.79.0. Opt-in dependency star map: `state-star-map.mts --apply` runs Archify Code Analysis with fixed arguments, an allow-listed environment and its own exclude config in a fresh run folder; the report map links it or shows the recorded reason. 2 audit cycles, 1 must-fix fixed (planted-folder write redirect). Compacted; see done-work.md and `runs/2026-12-10-11-state-multi-page-b.md` |
 | fix-orca-ledger-update-busy | 2026-12-10 | v2.78.1. A post-launch Orca ledger update now waits up to 3 s for a busy mutation lock instead of reporting a running worker as unrecorded; found as a full-suite flake by the pitch 11 Track B verify. Compacted; see done-work.md and `runs/2026-12-10-fix-orca-ledger-update-busy.md` |
 | archify-local-reports (13), Track B (complete) | 2026-12-10 | v2.78.0. flow-report renders through Archify: `--format explainer`, draft written after the metrics lease through the shared owned write, generation id as a visible fact; old metrics HTML left as found; glued secret keys now redacted. Compacted; see done-work.md and `runs/2026-12-10-13-archify-local-reports-b.md` |
-| ccusage-token-tracking (12), Track B (complete) | 2026-12-10 | v2.77.0. Old token collector retired: hooks unwired, 4,152 lines deleted, OpenCode plugin now capture-only; flow-report reads `tokens.toon` (joined and unattributed rows whole, no phase split); sync prunes provable old hook lines and reports the rest. 1 audit cycle, 0 must-fix, 5 should-fix fixed. Compacted; see `done-work.md`, decision `ccusage-is-the-only-token-source-and-reports-by-pitch-and-vendor` and `runs/2026-12-10-12-ccusage-token-tracking-b.md` |
 
 ## Open rabbit holes across active pitches
 - Legacy source access, content and media totals, and school-site ownership.

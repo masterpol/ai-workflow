@@ -28,7 +28,7 @@ It skips `/shape` and `/plan`; the bug report *is* the plan.
 
 ## 2. Build → Audit → Ship
 
-Hand off to `/build` in its bug-fix variant (see `ai-framework/workflow/phases/2-build.md` → "Bug-fix variant"): minimal fix in the correct layer (`ai-framework/rules/boundaries.md`), a regression test that fails before and passes after, full test suite and `<build-command>` green, evidence pasted. The three-strike rule applies. Then `/audit` (bug-fix gate: auto if clean) and `/ship-pitch`, which extracts the bug into `knowledge/issues/` if it is novel.
+Hand off to `/build` in its bug-fix variant (see `ai-framework/workflow/phases/2-build.md` → "Bug-fix variant"): minimal fix in the correct layer (`ai-framework/rules/boundaries.md`), a regression test that fails before and passes after, full test suite and `<build-command>` green, evidence pasted. When the bug changes model behavior (an AI-prompt scope), save the recorded reproduction as a golden case under `.project/evals/datasets/` before `/audit`; the audit runs the eval gate on it. The three-strike rule applies. Then `/audit` (bug-fix gate: auto if clean) and `/ship-pitch`, which extracts the bug into `knowledge/issues/` if it is novel.
 
 ## Agent recommendations
 

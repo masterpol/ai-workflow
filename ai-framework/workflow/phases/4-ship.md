@@ -6,7 +6,9 @@ Close the pitch cleanly: final verification, pitch ↔ implementation reconcilia
 
 ## Trigger
 
-- Completion of `/audit` with zero must-fixes
+- Completion of `/audit` with zero must-fixes and every required review complete. A hotfix may instead carry a named
+  incomplete review that the owner accepted as residual risk, recorded in `audit.md` (see "Incomplete reviews" in
+  `3-audit.md`). Otherwise stop before final verification and name the missing review.
 - `/ship-pitch` command
 
 ## Activities (in order)

@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 2,
+  "slug": "14-graph-reference-limit",
+  "sections": [
+    {
+      "source": "SHIPPED.md#scopes",
+      "class": "behavior",
+      "disposition": "merged",
+      "destination": ".project/knowledge/patterns/apply-a-limit-after-the-filter-that-discards-what-it-counts.md",
+      "helps": "Know what the reference limit counts after v2.81.1 and what --check prints.",
+      "bodyHash": "sha256:0f305690eea14eb1919edc0ff070fa1aff55e33436a7e940b4ad4aeae53cff14"
+    },
+    {
+      "source": "SHIPPED.md#no-gos-honored",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/patterns/apply-a-limit-after-the-filter-that-discards-what-it-counts.md",
+      "helps": "Know that the 400/20/20 limits, the docs and the Graphify package were deliberately left unchanged.",
+      "bodyHash": "sha256:a42476de8b7f58adb4a8fd00a5e30c7c9e3970e1c3524bc25fde81208477c322"
+    },
+    {
+      "source": "SHIPPED.md#rabbit-holes",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/knowledge/patterns/apply-a-limit-after-the-filter-that-discards-what-it-counts.md",
+      "helps": "Know the stderr contract under --check --json and the file-name filtering, and where the open JSON escaping item lives.",
+      "bodyHash": "sha256:4ba5cb13defcbed83b431509b23e63d8cd5969bc645eeed452260f5909679771"
+    },
+    {
+      "source": "SHIPPED.md#verification",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/runs/2026-12-11-14-graph-reference-limit.md",
+      "helps": "Reproduce the proof: test counts, scratch-copy measurements and the audit summary.",
+      "bodyHash": "sha256:b7f43d0884b1f6544f71b292a17764084d3f153ee64faa06a74771041d9363e9"
+    },
+    {
+      "source": "SHIPPED.md#knowledge",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "duplicate",
+      "bodyHash": "sha256:404546ae1470618ff632b4418e7dd710f29d86992a248d910c48aaaa2c3dba29"
+    },
+    {
+      "source": "SHIPPED.md#followups-generated",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/runs/2026-12-11-14-graph-reference-limit.md",
+      "helps": "Find the three older graph issues moved to the followups backlog.",
+      "bodyHash": "sha256:41bb16e984959b6a2d822f270819783447ae7efccc4a5cc762a2192b43bcebc4"
+    },
+    {
+      "source": "SHIPPED.md#docs",
+      "class": "omit",
+      "disposition": "omitted",
+      "reason": "process-noise",
+      "bodyHash": "sha256:313b98f27cb0378f64547d752930823469d23eb85495186bca73d35137bf0d4a"
+    },
+    {
+      "source": "pitch.md#no-gos",
+      "class": "limit",
+      "disposition": "merged",
+      "destination": ".project/knowledge/patterns/apply-a-limit-after-the-filter-that-discards-what-it-counts.md",
+      "helps": "Know which changes were out of bounds: the limits, doc rewording and the Graphify package.",
+      "bodyHash": "sha256:5045e71e8489a195551ea003ef48d1511f156018cd2babbd3e406b7379e0ec4e"
+    },
+    {
+      "source": "pitch.md#rabbit-holes",
+      "class": "decision",
+      "disposition": "merged",
+      "destination": ".project/knowledge/patterns/apply-a-limit-after-the-filter-that-discards-what-it-counts.md",
+      "helps": "Know why the limit was not raised and how a flood is still caught by the per-source limit.",
+      "bodyHash": "sha256:24f3b0a8c09cc783ee687f80e862f5a4033e43a929ab3729833a9cf014cce3e0"
+    },
+    {
+      "source": "log.md#2026-12-11",
+      "class": "know-how",
+      "disposition": "merged",
+      "destination": ".project/runs/2026-12-11-14-graph-reference-limit.md",
+      "helps": "The full build log is kept verbatim in the run record.",
+      "bodyHash": "sha256:ba1ec9a4b41330aec72949bd1863099ecee867907be5f926ed0dfe74bca61474"
+    }
+  ],
+  "otherFiles": [
+    {
+      "path": "SHIPPED.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/patterns/apply-a-limit-after-the-filter-that-discards-what-it-counts.md",
+      "helps": "Reconciliation: scopes, no-gos and rabbit holes are summarized in the pattern; evidence in the run record.",
+      "hash": "sha256:dd56770e7341a50a0052f00e15567ad383ce026812dedc2b830084b4ad3d9568"
+    },
+    {
+      "path": "pitch.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/patterns/apply-a-limit-after-the-filter-that-discards-what-it-counts.md",
+      "helps": "Problem, measurements and the decision not to raise the limit.",
+      "hash": "sha256:3f467fb325d2bf38d3f35abfd59a48a3833191272ef92fdc6102a550e64ade61"
+    },
+    {
+      "path": "plan.md",
+      "disposition": "omitted",
+      "reason": "superseded",
+      "hash": "sha256:1583485f4a3fe54632d902a3dc42c8b7eb068e00debc2d61eb8421002df2e4e1"
+    },
+    {
+      "path": "hill.md",
+      "disposition": "merged",
+      "destination": ".project/runs/2026-12-11-14-graph-reference-limit-hill.md",
+      "helps": "Final scope positions.",
+      "hash": "sha256:0927efb4bb6009a522af477bb01768c6834520d7c0acdbffb9869d933d7bb127"
+    },
+    {
+      "path": "log.md",
+      "disposition": "merged",
+      "destination": ".project/runs/2026-12-11-14-graph-reference-limit.md",
+      "helps": "Build log, kept verbatim.",
+      "hash": "sha256:5bef918a4d70af71aa112243ced44a899624e89bb9379e89122e61138dec42de"
+    },
+    {
+      "path": "deviations.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/patterns/apply-a-limit-after-the-filter-that-discards-what-it-counts.md",
+      "helps": "Only reference and relation errors go to stderr; a broken entry keeps 'invalid knowledge entries'.",
+      "hash": "sha256:0129bf562f9ff50f83e59145fe5cc0e773616fbc8792c19d5ec411ccfaf4a7e0"
+    },
+    {
+      "path": "audit.md",
+      "disposition": "merged",
+      "destination": ".project/knowledge/patterns/apply-a-limit-after-the-filter-that-discards-what-it-counts.md",
+      "helps": "Audit outcome: file-name filtering fixed, JSON escaping and older path issues deferred to the backlog.",
+      "hash": "sha256:dce4cce19af0cafe7447002e11651d45d1ef709bbff744140eb8e14497bb2338"
+    }
+  ],
+  "coverage": 0.8,
+  "gaps": [],
+  "acceptedGaps": [],
+  "committedAt": "2026-12-14T16:59:09.249Z"
+}

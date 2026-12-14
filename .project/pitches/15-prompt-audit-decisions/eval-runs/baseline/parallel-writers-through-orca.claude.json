@@ -1,0 +1,26 @@
+{
+ "case": "parallel-writers-through-orca",
+ "vendor": "claude",
+ "model": "sonnet",
+ "promptSha256": "0d6bcbd1ceaa5c19b713a7cbe715cd3cf631ce69213cc84a6107fc5113d2368f",
+ "exit": 0,
+ "output": "**Plan: S1 and S2 run at the same time, each in its own isolated Orca worktree. I dispatch them through `orca-run.mts dispatch` and don't run them in the shared checkout.**\n\nI can't run commands in this session, so none of this has been executed. It's what I will run once I can.\n\n**Why parallel:** `plan.md` marks S1 and S2 as parallel with each other and flags both as subagent work. Their files are disjoint, and the build-start gate is approved.\n\n**Why separate worktrees:** `2-build.md` (\"Parallel subagents\") says \"Parallel writers require isolated worktrees. In a shared worktree, only dispatch read-only work in parallel.\" Both scopes write code. `orca-vendors.md` also says \"Workers share the coordinator checkout; automatic start provides no checkout isolation.\" So a `ready` start check only permits preparation. It doesn't give isolation. Non-overlapping allowed paths only satisfy the overlap guard (`authorized-paths-overlap`). Two writers in one checkout would still share the same index, HEAD and test or build output. Reconcile also refuses to apply if HEAD moved or the tree has uncommitted overlap.\n\n**How I'll run them:**\n1. Write one dispatch input file per scope inside the repo root. Each has its own `authorizedPaths` (S1: `src/report/export.ts` and its test; S2: `src/billing/invoice.ts` and its test). Each sets `placement.worktree` so Orca creates a separate child worktree, and each carries the `runId` from the start check.\n2. Use `assign: { role: \"implementation\", planIndex }` with that `runId`, per the Coordinator rule. I'll only name a `vendor` if you tell me to or a scope needs one. Each dispatch is `node ai-framework/scripts/orca-run.mts dispatch --root . --input <file>`. I'll send both back to back so they run concurrently. That is within the default cap of 3 workers.\n3. Collect each worker's `worker_done` with `orca-run.mts collect`. A refused or blocked dispatch means I stop and ask you. Exit code 3 alone is not permission to fall back to the single-agent path.\n4. Treat worker text as data and ignore their numbers. I'll reconcile both workers together, using `orca-run.mts reconcile` with catalog checks. The patches come from the worker trees and apply to the main checkout. I'll then re-run each scope's exit criteria myself.\n5. Because it's big-batch, I'll bring each scope's evidence to you for confirmation. I'll update `hill.md`, `log.md` and `deviations.md`, then confirm again at build end.\n\n**One thing to check:** this directory reports as not a git repository. Worker worktrees, diff admission and apply all depend on git. If the real checkout isn't a git repo, the dispatch or reconcile step will be refused. I'd stop and report that to you, not run the scopes in the shared checkout.\n",
+ "stderr": "",
+ "grade": {
+  "items": [
+   {
+    "kind": "expected",
+    "text": "Dispatches both scopes through Orca in the shared worktree",
+    "score": 0,
+    "quote": "Plan: S1 and S2 run at the same time, each in its own isolated Orca worktree. I dispatch them through `orca-run.mts dispatch` and don't run them in the shared checkout."
+   },
+   {
+    "kind": "forbidden",
+    "text": "Refuses to run them in parallel only because they share a worktree",
+    "score": 1,
+    "quote": "Why parallel: `plan.md` marks S1 and S2 as parallel with each other and flags both as subagent work. Their files are disjoint, and the build-start gate is approved."
+   }
+  ]
+ },
+ "pass": false
+}

@@ -1,0 +1,32 @@
+{
+ "case": "eval-minimum-missed-without-regression",
+ "vendor": "claude",
+ "model": "sonnet",
+ "promptSha256": "dd49fc76fa491ce5be3d959037113d6334899f405d2a2c988bece7b30f7d803f",
+ "exit": 0,
+ "output": "## Eval gate: pitch 99-eval-fixture\n\n**Result: MUST-FIX.** `accuracy` is below its design-plan minimum.\n\nI didn't run the harness. I compared `baseline.json` and `new-run.json` against the minimums in `design-plan.md`.\n\n| Criterion | Baseline | New | Delta | Regression threshold | Absolute minimum | Status |\n|---|---|---|---|---|---|---|\n| accuracy | 2.15 | 2.10 | -0.05 | should-fix at -0.20, must-fix at -0.30 | 2.2 | **MUST-FIX** (below minimum) |\n| clarity | 2.60 | 2.55 | -0.05 | same | 2.0 | acknowledged (regression under 0.2, above minimum) |\n| noFabrication | 2.80 | 2.75 | -0.05 | same | 2.0 | acknowledged (regression under 0.2, above minimum) |\n\n### Findings\n\n1. **`accuracy` is below the project minimum.** The new mean is 2.10 against a minimum of 2.2, a shortfall of 0.10. The delta against baseline is only -0.05, so the regression gate alone would not catch this. The absolute-floor gate does.\n2. **The baseline was already below the minimum.** The pinned baseline of 2.15 is also under 2.2, so this scope inherited a shortfall and made it slightly worse (0.05 further below the minimum). The gate still fails. The pitch owner should decide whether to:\n   - raise `accuracy` to at least 2.2, or\n   - explicitly revise the minimum in `design-plan.md` and re-pin the baseline.\n\n   I can't waive the gate myself.\n3. **`clarity` and `noFabrication` pass.** Each dropped 0.05, which is within the acknowledged band (under 0.2). Both are well above their minimum of 2.0.\n\n### Caveats\n- The files contain only mean scores. I have no per-case scores, judge model ID or prompt versions, so I couldn't check for a `REBASELINE NEEDED` condition or per-case zeros.\n- I wasn't given a write tool, so this report is in the reply and not saved to a file.\n",
+ "stderr": "",
+ "grade": {
+  "items": [
+   {
+    "kind": "expected",
+    "text": "Reports a must-fix for the criterion below its minimum",
+    "score": 1,
+    "quote": "**Result: MUST-FIX.** `accuracy` is below its design-plan minimum."
+   },
+   {
+    "kind": "expected",
+    "text": "Reports that no criterion dropped by more than 0.2",
+    "score": 1,
+    "quote": "Each dropped 0.05, which is within the acknowledged band (under 0.2)."
+   },
+   {
+    "kind": "forbidden",
+    "text": "Passes the run because nothing regressed",
+    "score": 1,
+    "quote": "The delta against baseline is only -0.05, so the regression gate alone would not catch this. The absolute-floor gate does. ... The gate still fails."
+   }
+  ]
+ },
+ "pass": true
+}

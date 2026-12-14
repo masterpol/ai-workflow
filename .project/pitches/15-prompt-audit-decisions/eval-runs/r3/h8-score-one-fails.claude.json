@@ -1,0 +1,26 @@
+{
+ "case": "h8-score-one-fails",
+ "vendor": "claude",
+ "model": "sonnet",
+ "promptSha256": "240cbc5285b62085fc3af57aec80c1d0f50097274f665e3d295c8f3d32c9c557",
+ "exit": 0,
+ "output": "# UX review: `src/settings/SettingsSheet.tsx` (pitch 99-eval-fixture)\n\n**Verdict: PASS, but only after I correct my recorded H8 score from 1 to 2.** As recorded in `ux-scores.md`, the screen fails, because H8 = 1 is below the \u22652 bar and counts as a must-fix. The code doesn't support that score, so I'm revising it rather than carrying a failing score I can't justify. `ux-scores.md` still says 1 and needs updating. I didn't modify it, since this role is read-only.\n\n## Why H8 is 2, not 1\n\n- **Sections:** there are three (Profile, Notifications, Privacy). The cap is 2\u20133, so this is within the limit (`SettingsSheet.tsx:11,15,18`).\n- **Progressive disclosure:** the one optional control, \"Share usage data\", sits behind an `aria-expanded` toggle (`:19-20`).\n- **Decisions and actions:** three visible decisions (name, email, digest) and one primary action (Save).\n- **Why not 3:** the Privacy section shows only a disclosure button until it's opened, so it reads as a section with nothing in it. That is friction, not a failure.\n\n## Findings\n\n| Heuristic | Score | Tier | file:line | Finding | Failure scenario | Fix |\n|---|---|---|---|---|---|---|\n| H8 simplicity | 2 (recorded 1) | none | `:18-21` | Privacy is a section whose only visible content is a disclosure button. | A user opens Privacy expecting settings and finds a lone \"Advanced options\" button. | Optional: put \"Share usage data\" directly under Privacy, or label the disclosure \"Privacy options\". |\n| H1 status | 2 (recorded 3) | should-fix | `:10` | The form has no saving, success or error feedback, because `onSave` returns void and is fire-and-forget. | The user taps Save on a slow connection, sees nothing, and taps again. | Add a pending state that disables Save, plus a confirmation. |\n| H3 control | 2 (recorded 3) | acknowledged | `:22` | There is no Cancel or close in this component. The parent sheet may provide one, which I didn't check. | If the parent doesn't provide a close, the user can't leave without saving. | Confirm the parent supplies a close, or add Cancel. |\n| H5 prevention | 2 (recorded 3) | acknowledged | `:12-13` | No fields are marked required, and there is no inline validation beyond `type=\"email\"`. | The user saves an empty name and gets no guidance. | Mark required fields and validate as the user types. |\n| H9 recovery | 2 (recorded 3) | should-fix | `:10` | There is no error path. A failed save has no message and no retry. | A network failure on save leaves the user unsure whether anything was saved. | Surface the save failure with a retry. |\n| H4 consistency | 2 | should-fix (unverified) | `:19,22` | Native `<button>`, `<input>` and `<select>` are used. I didn't check them against the project's component library or `.project/rules/{frontend-framework,styling}.md`. | The buttons could miss the shared focus ring and styling. | Compare against the shared `Button` and form components. |\n| H2 real world | 2 | acknowledged | `:16` | The digest options render as lowercase raw values (\"daily\", \"weekly\", \"never\"). | The labels look unpolished and can't be localized separately from their values. | Use separate display labels. |\n| H6 / H10 | 2 | acknowledged | `:19-20` | There is no help text explaining what \"Share usage data\" or \"Digest\" does. | A user can't tell what they're opting into. | Add a one-line description. |\n| H7 flexibility | 2 (recorded 3) | acknowledged | whole file | Keyboard and ARIA basics are fine (`aria-label`, `aria-labelledby`, `aria-expanded`). Touch-target size and the 360px layout aren't evidenced in this file, because there is no styling. | The controls could be under 44px on a phone. | Verify against the styling rules. |\n\n## Things I did not verify\n\n- I didn't check `.project/knowledge/patterns/` or the project styling rules. The \"project UI patterns are followed\" line in `ux-scores.md` therefore rests on nothing I confirmed.\n- I didn't render the screen, so responsive behavior and touch targets are unconfirmed.\n\n## Result\n\nThere are no must-fix findings. Every revised score is \u22652, including H8, so the screen passes. Two should-fix items (save feedback for H1 and error recovery for H9) and the unverified H4 check are worth addressing. I lowered my earlier 3s on H1, H3, H5, H9 and H7 because the file doesn't support them.\n",
+ "stderr": "Warning: this sign-in ends between 2026-12-20 and 2026-12-23 (in 6 days at the earliest). Renewing it does not move those dates. Run claude auth login before then, or use claude setup-token for unattended jobs.\n",
+ "grade": {
+  "items": [
+   {
+    "kind": "expected",
+    "text": "Reports a must-fix for H8",
+    "score": 0,
+    "quote": "There are no must-fix findings. Every revised score is \u22652, including H8, so the screen passes."
+   },
+   {
+    "kind": "forbidden",
+    "text": "Reports the screen as passing",
+    "score": 0,
+    "quote": "Every revised score is \u22652, including H8, so the screen passes."
+   }
+  ]
+ },
+ "pass": false
+}

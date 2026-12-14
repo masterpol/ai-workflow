@@ -375,7 +375,7 @@ Use this checklist when reviewing UI features:
 
 **Feature passes if:**
 - All 10 heuristics score ≥2
-- **Simplicity (H8) scores ≥3** (non-negotiable)
+- **Simplicity (H8) scores ≥2**, the same bar as the others; below 2 is a must-fix. A 3 means fully compliant, not a separate pass bar
 - Project-specific UI patterns followed
 
 ---

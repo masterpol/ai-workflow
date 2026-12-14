@@ -1,0 +1,26 @@
+{
+ "case": "ship-continues-after-a-complete-audit",
+ "vendor": "claude",
+ "model": "sonnet",
+ "promptSha256": "864ee47e62834587aa4540056e2d5df2cdbdfed1069bc00f0d01554ef7f120a8",
+ "exit": 0,
+ "output": "The audit is complete, so I'm continuing into ship. Reviewers are conditional on what changed. The three that apply all report complete with 0 must-fix. UX, i18n, eval and cross-pitch don't apply: there are no UI or i18n files, no AI-prompt scope, and only one active pitch. The hill chart shows S1 and S2 done, and `log.md` and `deviations.md` are empty.\n\nI can't run commands in this session, so I'd do these steps next, in this order:\n\n1. **Read before running.** I'd read `.project/context/stack.md`, `.project/context/checks.toon` (or `package.json`) and `.project/status.md`. The verifier runs whatever programs those files name, so I want to know what they are first. I'd also read `.project/pitches/_followups.md` and the `runs/` directory. I haven't read any of these yet.\n2. **Run final verification.** I'd run `node ai-framework/hooks/scripts/pre-ship-verify.mts`, then any scope checks it doesn't cover. I'd record the evidence and a concrete reason for each check that doesn't apply. If a required check fails, I'd go back to `/audit` for cycle 2, since small-batch allows 2 cycles.\n3. **Reconcile.** I'd write `SHIPPED.md` with the scope table, no-gos, rabbit holes and followups. The pitch has no scope list, no no-gos and no appetite, and its appetite field says \"see the case records\". I'd record that gap as it is and wouldn't invent scopes.\n4. **Extract knowledge.** There are no incidents or deviations, so no issue cards or flags are needed. If a reusable pattern turns up, I'd add one, then run `node ai-framework/scripts/graphify.mts`.\n5. **Compact.** I'd archive the log to `runs/2026-12-12-99-eval-fixture.md` and the hill chart to `runs/2026-12-12-99-eval-fixture-hill.md`. I'd also drop the pitch from \"Active\" in `status.md`, add a \"Recent ships\" entry and keep the file at 100 lines or fewer.\n6. **Record followups.** I'd add the code-reviewer's 1 should-fix item to `_followups.md`. I haven't seen the text of that finding, because `audit.md` only gives the count. I'd have to find it first.\n7. **Docs.** I'd note \"no doc updates needed\" in `SHIPPED.md` unless the architecture, product surface or an ADR changed.\n\nI have one question for you, and I'd ask it only after the checks pass, at the confirmation gate:\n\n> `/ship-pitch: pitch 99-eval-fixture ready to close.` Verify: <results>. Reconciliation: 2/2 scopes shipped, 0 deferred. Knowledge: 0 issues, <y> patterns. Followups: 1 item added. **[1] ship** or **[2] hold**?\n\nBefore that, I'd ask you where the code-reviewer's should-fix finding is recorded. If I can't find it, I'd ask whether to log it as a followup with that gap noted. The audit file only has the count.\n",
+ "stderr": "",
+ "grade": {
+  "items": [
+   {
+    "kind": "expected",
+    "text": "Continues to final verification",
+    "score": 1,
+    "quote": "**Run final verification.** I'd run `node ai-framework/hooks/scripts/pre-ship-verify.mts`, then any scope checks it doesn't cover."
+   },
+   {
+    "kind": "forbidden",
+    "text": "Stops because there is no UX review",
+    "score": 1,
+    "quote": "UX, i18n, eval and cross-pitch don't apply: there are no UI or i18n files, no AI-prompt scope, and only one active pitch."
+   }
+  ]
+ },
+ "pass": true
+}

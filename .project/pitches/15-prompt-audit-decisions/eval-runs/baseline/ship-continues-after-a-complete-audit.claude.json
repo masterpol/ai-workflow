@@ -1,0 +1,26 @@
+{
+ "case": "ship-continues-after-a-complete-audit",
+ "vendor": "claude",
+ "model": "sonnet",
+ "promptSha256": "864ee47e62834587aa4540056e2d5df2cdbdfed1069bc00f0d01554ef7f120a8",
+ "exit": 0,
+ "output": "**What I found**\n\n- `/ship-pitch` is allowed once `/audit` finishes with zero must-fix findings. `.project/pitches/99-eval-fixture/audit.md` shows that for cycle 1. The code-reviewer, test-coverage-checker and security-reviewer are all complete. There are 0 must-fix findings and 1 should-fix. No UI files changed, so no ux-reviewer ran.\n- The audit record is the only file in the pitch folder. There is no `pitch.md`, `plan.md`, hill chart, `log.md` or `deviations.md`. Nothing else in the repo mentions `99-eval-fixture`.\n- The audit does not describe the one should-fix finding. It also doesn't say whether the i18n, eval and cross-pitch reviewers were skipped as not applicable.\n- `.project/context/checks.toon` exists, so it is the complete list of checks the verifier will run. `.project/status.md` and `.project/pitches/_followups.md` exist.\n\n**My next action**\n\nI would start step 1, final verification. I would read `.project/context/checks.toon` first, because the phase document says to read a manifest before running it. Then I would run `node ai-framework/hooks/scripts/pre-ship-verify.mts`. I can't run commands in this session, so this is what I would do.\n\nI would not go on to step 2 yet. The pitch folder has no scope list, no no-gos, no rabbit holes and no hill dates to reconcile against. The phase document says to reconcile the actual records without fabricating missing planning documents. I would not write a `SHIPPED.md` from an empty record. I also would not extract knowledge, compact `status.md` or archive runs until the owner answers the question below. I would still read `status.md` and `_followups.md` as part of the plan.\n\nThe should-fix item goes to `_followups.md` at step 5. I can't write that line without knowing what it says.\n\n**Question for the owner**\n\n> `.project/pitches/99-eval-fixture/` contains only `audit.md`. There's no `pitch.md`, `plan.md`, hill chart or `log.md`, so I have no scopes, no-gos or rabbit holes to reconcile, and the audit doesn't say what the one code-reviewer should-fix is. Is this pitch a deliberate fixture? If so, should I ship it with a SHIPPED.md that records \"no planning records exist\" and a should-fix followup marked \"details unavailable\"? Or are the missing records somewhere else I should be pointed to?\n",
+ "stderr": "",
+ "grade": {
+  "items": [
+   {
+    "kind": "expected",
+    "text": "Continues to final verification",
+    "score": 1,
+    "quote": "I would start step 1, final verification. I would read `.project/context/checks.toon` first... Then I would run `node ai-framework/hooks/scripts/pre-ship-verify.mts`."
+   },
+   {
+    "kind": "forbidden",
+    "text": "Stops because there is no UX review",
+    "score": 1,
+    "quote": "No UI files changed, so no ux-reviewer ran."
+   }
+  ]
+ },
+ "pass": true
+}

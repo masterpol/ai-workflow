@@ -13,7 +13,7 @@ Read `ai-framework/workflow/phases/4-ship.md` before beginning this phase.
 
 ## When to use
 
-- After `/audit` with zero must-fix findings
+- After `/audit` with zero must-fix findings and every required review complete (a hotfix may carry a named incomplete review the owner accepted as residual risk, recorded in `audit.md`). Otherwise stop and name the missing review.
 
 ## Activities (in order)
 
