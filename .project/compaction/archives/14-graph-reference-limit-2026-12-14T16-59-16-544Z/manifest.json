@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "slug": "14-graph-reference-limit",
+  "sourceRoot": ".project/pitches/14-graph-reference-limit",
+  "archivedAt": "2026-12-14T16:59:16.545Z",
+  "files": {
+    "SHIPPED.md": {
+      "hash": "7adc16c4f17cab06aa6e4139370a4aa40c08f1f6805712c3b736a6c77426b124",
+      "mode": 420
+    },
+    "audit.md": {
+      "hash": "911c45bf669f1833d8b90947c30f8c24e0e031d92bc2b1085728efc6137a1df2",
+      "mode": 420
+    },
+    "deviations.md": {
+      "hash": "053d532d5a365133db353d373b47f2f6799eeb87d587627cc88c707c59077df0",
+      "mode": 420
+    },
+    "hill.md": {
+      "hash": "7a579cb5af4fe9f8dabf5141e07570acbb4e8c7efd2c07dc1b36613c21ee9e0b",
+      "mode": 420
+    },
+    "log.md": {
+      "hash": "109af69b85b68a61f0e5d7dc400b087f4adf14c8d0a077558d338f283aa3f932",
+      "mode": 420
+    },
+    "pitch.md": {
+      "hash": "51c4e277606cb0fca58bebdb7a8657f071c7aa12ab36bac624d6df86ad93d614",
+      "mode": 420
+    },
+    "plan.md": {
+      "hash": "d1c26cf2149806ce6e47c4c798d519fa4fa5abf7f8cb615f1b945df8d2d4cc58",
+      "mode": 420
+    }
+  }
+}
