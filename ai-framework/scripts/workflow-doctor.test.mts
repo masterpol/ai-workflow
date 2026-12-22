@@ -4,7 +4,7 @@ import test from "node:test";
 import { createNodeDeps } from "./runtime/node.mts";
 import { createTestDeps, spawnSync, urlPath } from "./runtime/test-helpers.mts";
 import { runWorkflow } from "./runtime/entry.mts";
-import { main, missingFileIgnoreRules } from "./workflow-doctor.mts";
+import { batchParsed, main, missingFileIgnoreRules } from "./workflow-doctor.mts";
 import { MAX_ACCESS_BYTES } from "./mcp.mts";
 import { hookBlock } from "./graphify.mts";
 import { toonFixtureText } from "./runtime/test-helpers.mts";
@@ -344,6 +344,66 @@ test("doctor never sends a project file to a Bun child", async (t) => {
   }
 });
 
+test("doctor reports each identical result once, and colours only a terminal", async (t) => {
+  const root = fixture(t);
+  const capture = injected(root);
+  await main(["--json"], capture.deps);
+  const keys = checks(capture.output).map((item) => `${item.status}|${item.name}|${item.detail}`);
+  assert.equal(new Set(keys).size, keys.length);
+  const piped = injected(root);
+  await main([], piped.deps);
+  assert.ok(!piped.output.join("").includes("\u001b["));
+  const terminal = injected(root);
+  (terminal.deps.io.stdout as { isTTY: boolean }).isTTY = true;
+  await main([], terminal.deps);
+  assert.ok(terminal.output.join("").includes("\u001b["));
+});
+
+test("doctor hides passing lines from a pipe, shows them on a terminal and with --verbose, and always states the total", async (t) => {
+  const root = fixture(t);
+  const run = async (argv: string[], tty: boolean): Promise<string> => {
+    const capture = injected(root);
+    (capture.deps.io.stdout as { isTTY: boolean }).isTTY = tty;
+    await main(argv, capture.deps);
+    return capture.output.join("");
+  };
+  const piped = await run([], false);
+  assert.doesNotMatch(piped, /^PASS /m);
+  assert.match(piped, /^(\d+) passing checks hidden; --verbose shows them\.\nValidated \1 checks\./m);
+  assert.match(piped, /Workflow status: /);
+  const verbose = await run(["--verbose"], false);
+  assert.match(verbose, /^PASS /m);
+  assert.doesNotMatch(verbose, /passing checks hidden/);
+  const terminal = await run(["--no-color"], true);
+  assert.match(terminal, /^PASS /m);
+  assert.doesNotMatch(terminal, /passing checks hidden/);
+  const hiddenOnly = (text: string): string[] => text.split("\n").filter((line) => !line.startsWith("PASS ") && !line.includes("passing checks hidden")).sort(); // checks finish in any order
+  assert.deepEqual(hiddenOnly(piped), hiddenOnly(verbose));
+});
+
+test("doctor parses every TypeScript file in one process and re-checks alone only a file that run did not clear", async (t) => {
+  const root = fixture(t);
+  const files = ["ai-framework/scripts/bundle-sync.mts", "ai-framework/scripts/skill-sync.mts"];
+  for (const file of files) write(root, file, "export {};");
+  const capture = injected(root);
+  const parses: string[][] = [];
+  capture.deps.child.run = async (_command, args) => {
+    const named = args.filter((arg) => arg.endsWith(".mts"));
+    parses.push(named.map((arg) => arg.slice(root.length + 1)));
+    return { status: 0, signal: null, stdout: named.length > 1 ? JSON.stringify({ parsed: [named.findIndex((arg) => arg.endsWith("skill-sync.mts"))] }) : "", stderr: "" };
+  };
+  await main(["--json"], capture.deps);
+  assert.equal(parses.length, 2, "one batch, then one process for the file it did not clear");
+  assert.deepEqual([...parses[0]].sort(), files);
+  assert.deepEqual(parses[1], [files[0]]);
+  const rows = checks(capture.output);
+  for (const file of files) assert.equal(rows.filter((item) => item.name === file && item.detail === "valid Node.js syntax").length, 1, file);
+  assert.deepEqual(batchParsed(0, '{"parsed":[0,2]}', 2), [], "an index out of range voids the batch");
+  assert.deepEqual(batchParsed(1, '{"parsed":[0]}', 2), []);
+  assert.deepEqual(batchParsed(0, "not json", 2), []);
+  assert.deepEqual(batchParsed(0, '{"parsed":[1,1,0]}', 2), [1, 0]);
+});
+
 test("doctor pins project parsing to its own Node executable and warns when stripping is unavailable", async (t) => {
   const root = fixture(t);
   const source = "ai-framework/scripts/bundle-sync.mts";
@@ -357,10 +417,12 @@ test("doctor pins project parsing to its own Node executable and warns when stri
   capture.deps.child.run = async (command, args, options) => {
     if (!args.some((arg) => arg.endsWith("bundle-sync.mts") || arg.endsWith("skill-sync.mts"))) return run(command, args, options);
     parses.push({ command, env: options?.env });
+    // The batch names both files and clears neither here, so each gets its own process.
+    if (args.filter((arg) => arg.endsWith(".mts")).length > 1) return { status: 0, signal: null, stdout: "", stderr: "" };
     return { status: args.at(-1)?.endsWith("bundle-sync.mts") ? 3 : 0, signal: null, stdout: "", stderr: "" };
   };
   await main(["--json"], capture.deps);
-  assert.deepEqual(parses, Array.from({ length: 2 }, () => ({
+  assert.deepEqual(parses, Array.from({ length: 3 }, () => ({
     command: capture.deps.proc.execPath, env: { AI_WORKFLOW_RUNNER: "node", KEEP: "value" },
   })));
   const rows = checks(capture.output);
@@ -1369,7 +1431,7 @@ function codexHooks(userPromptCommand?: string, userTimeout?: number): string {
             {
               type: "command",
               command: userPromptCommand,
-              timeout: userTimeout ?? 8
+              timeout: userTimeout ?? 12
             }
           ]
         }
@@ -1430,7 +1492,7 @@ test("doctor fails a Codex startup hook registered under the wrong event", async
             {
               type: "command",
               command: `AI_WORKFLOW_RUNNER=node node --experimental-strip-types --disable-warning=ExperimentalWarning "$(git rev-parse --show-toplevel)/ai-framework/hooks/scripts/orca-start-codex-hook.mts" --root "$(git rev-parse --show-toplevel)"`,
-              timeout: 8
+              timeout: 12
             }
           ]
         }
@@ -1473,7 +1535,7 @@ test("doctor rejects malformed Codex startup wiring fields", async (t) => {
     { label: "missing root", command: command.replace(' --root "$workflow_root"', ''), reason: /trusted --root/ },
     { label: "conflicting root", command: command.replace(' --root "$workflow_root"', ' --root "/untrusted"'), reason: /trusted --root/ },
     { label: "unbound root", command: command.replace("workflow_root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 2; ", ""), reason: /trusted --root/ },
-    { label: "wrong timeout", command, timeout: 5, reason: /timeout is not 8/ },
+    { label: "wrong timeout", command, timeout: 5, reason: /timeout is not 12/ },
     { label: "wrong handler type", command, type: "prompt", reason: /not a command hook/ },
   ];
   for (const item of cases) {

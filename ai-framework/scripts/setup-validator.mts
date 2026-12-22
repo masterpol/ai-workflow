@@ -13,6 +13,7 @@ import { readProjectText } from "./consolidation-migrate.mts";
 import { MAX_SOURCE_BYTES } from "./runtime/validate.mts";
 import { parseUntrusted } from "./runtime/bun.mts";
 import type { RuntimeDeps } from "./runtime/types.mts";
+import { TS_PARSE_SCRIPT as NODE_PARSE_SCRIPT, TS_BATCH_PARSE_SCRIPT, batchParsed } from "./workflow-doctor.mts";
 
 type Status = "pass" | "info" | "warn" | "fail";
 interface CheckResult { status: Status; name: string; detail: string }
@@ -50,8 +51,6 @@ const defaultLibs: ValidatorLibs = {
 
 const palette: Record<string, string> = { pass: "\u001b[32m", info: "\u001b[34m", warn: "\u001b[33m", fail: "\u001b[31m", heading: "\u001b[35m", reset: "\u001b[0m" };
 
-// Runs under plain `node -e` (CommonJS): parses a TypeScript file by stripping types; exits 1 with the parser message on a syntax error.
-const NODE_PARSE_SCRIPT = 'const m=require("module"),fs=require("fs");if(typeof m.stripTypeScriptTypes!=="function")process.exit(3);m.stripTypeScriptTypes(fs.readFileSync(process.argv[1],"utf8"));';
 // Helper checks come from the running bundle, never from the checked project; they take that project from the working directory.
 const bundleScript = (deps: RuntimeDeps, name: string): string => deps.path.join(import.meta.dirname, name);
 const isCount = (value: unknown): boolean => Number.isSafeInteger(value) && (value as number) >= 0;
@@ -108,7 +107,10 @@ export async function consolidationResults(root: string, deps: RuntimeDeps): Pro
 function makeValidator(argv: string[], deps: RuntimeDeps, libs: ValidatorLibs) {
   const root = deps.proc.cwd();
   const json = argv.includes("--json");
-  const color = !json && !argv.includes("--no-color") && !deps.proc.env.NO_COLOR;
+  // A pipe is usually an agent: passing lines cost context and say nothing. --verbose restores them.
+  const quiet = !json && !deps.io.stdout.isTTY && !argv.includes("--verbose");
+  // Colour is for a terminal: a pipe or an agent's tool call gets plain text.
+  const color = !json && deps.io.stdout.isTTY && !argv.includes("--no-color") && !deps.proc.env.NO_COLOR;
   const results: CheckResult[] = [];
   const out = (text: string): void => { deps.io.stdout.write(text); };
 
@@ -118,7 +120,7 @@ function makeValidator(argv: string[], deps: RuntimeDeps, libs: ValidatorLibs) {
     // File names and some details come from the project: no control character may start a line or move the cursor.
     const entry = { status, name: printable(name), detail: printable(detail) };
     results.push(entry);
-    if (!json) out(`${paint(status, status.toUpperCase().padEnd(5))} ${entry.name}: ${entry.detail}\n`);
+    if (!json && !(quiet && status === "pass")) out(`${paint(status, status.toUpperCase().padEnd(5))} ${entry.name}: ${entry.detail}\n`);
   }
   // The Bun adapter's exists() is false for directories (Bun.file().exists()), so fall back to readdir.
   const exists = async (relativePath: string): Promise<boolean> =>
@@ -302,11 +304,17 @@ function makeValidator(argv: string[], deps: RuntimeDeps, libs: ValidatorLibs) {
     const env = { ...deps.proc.env, AI_WORKFLOW_RUNNER: "node" };
     // Bound process pressure; preserve discovery order without skipping or retrying failures.
     const outcomes: { file: string; result: CheckRun }[] = new Array(files.length);
+    // One process parses every file; only a file it does not clear gets its own process, for the exact diagnosis.
+    if (files.length > 1) {
+      const batch = await run(["-e", TS_BATCH_PARSE_SCRIPT, ...files.map(absolute)], env);
+      for (const index of batchParsed(batch.code, batch.stdout, files.length)) outcomes[index] = { file: files[index], result: { code: 0, stdout: "", stderr: "", signal: null } };
+    }
     let next = 0;
     await Promise.all(Array.from({ length: Math.min(4, files.length) }, async () => {
       while (next < files.length) {
         const index = next++;
         const file = files[index];
+        if (outcomes[index]) continue;
         outcomes[index] = { file, result: await run(["-e", NODE_PARSE_SCRIPT, absolute(file)], env) };
       }
     }));
@@ -343,12 +351,12 @@ function makeValidator(argv: string[], deps: RuntimeDeps, libs: ValidatorLibs) {
     if (!(await exists(".project"))) { record("fail", ".project", "missing; setup has not completed"); return; }
     await Promise.all([checkWorkflowDoctor(), checkWorkflowConfig(), checkContext(), checkEntryFiles(), checkCavemanEntryFiles(), checkKnowledgeGraph(), checkConsolidation(), checkScaffold(), checkCursorMirrors(), checkTypeScriptEntries()]);
   }
-  return { results, json, paint, out, validate };
+  return { results, json, quiet, paint, out, validate };
 }
 
 export async function main(argv: string[], deps: RuntimeDeps, libs: ValidatorLibs = defaultLibs): Promise<number> {
   try {
-    const { results, json, paint, out, validate } = makeValidator(argv, deps, libs);
+    const { results, json, quiet, paint, out, validate } = makeValidator(argv, deps, libs);
     if (!json) out(`${paint("heading", "Setup validator: checking generated setup artifacts concurrently...\n")}`);
     await validate();
     const failures = results.filter((result) => result.status === "fail");
@@ -364,7 +372,9 @@ export async function main(argv: string[], deps: RuntimeDeps, libs: ValidatorLib
       out(`\n${paint("pass", "Setup status: READY")}\n${detail}\n`);
     }
     if (!json && syntaxSkipped) out("Syntax check: some files were not parse-checked.\n");
-    if (!json) out(`Validated ${results.filter((result) => result.status === "pass").length} checks. Use --json for automation or --no-color for plain text.\n`);
+    const passed = results.filter((result) => result.status === "pass").length;
+    if (quiet && passed > 0) out(`${passed} passing checks hidden; --verbose shows them.\n`);
+    if (!json) out(`Validated ${passed} checks. Use --json for automation or --no-color for plain text.\n`);
     return failures.length > 0 ? 1 : 0;
   } catch (error) {
     deps.io.stderr.write(`Setup validator failed unexpectedly (${codeOf(error)})\n`);

@@ -83,12 +83,15 @@ export async function check(data: unknown, deps: RuntimeDeps): Promise<number> {
 
   // Skip test files for most checks
   const isTest = /\.(test|spec)\.(ts|tsx|mts|cts|js|jsx)$/.test(filePath);
-  // Skip files in common dependency/build/tooling directories
+  // Skip files in common dependency/build directories, and the project's own .claude tooling. A worktree under
+  // .claude/worktrees/<name>/ is project source, so only its own .claude folder is skipped.
+  const root = deps.proc.env?.CLAUDE_PROJECT_DIR || deps.proc.cwd();
+  const relative = deps.path.relative(root, filePath).split(deps.path.sep).join("/").replace(/^\.claude\/worktrees\/[^/]+\//, "");
   if (
     filePath.includes("node_modules") ||
     filePath.includes("/dist/") ||
     filePath.includes("/build/") ||
-    filePath.includes(".claude")
+    relative.startsWith(".claude/")
   ) {
     return 0;
   }
@@ -212,16 +215,14 @@ export async function check(data: unknown, deps: RuntimeDeps): Promise<number> {
   }
 
   const allIssues = [...errors.map((e) => `  ❌ ${e}`), ...warnings.map((w) => `  ⚠️  ${w}`)];
-  deps.io.stdout.write(
-    `\n🔍 Post-edit check [${fileName}]:\n${allIssues.join("\n")}\n`
-  );
+  const detail = `\n🔍 Post-edit check [${fileName}]:\n${allIssues.join("\n")}\n`;
 
   if (errors.length > 0) {
-    deps.io.stderr.write(
-      `\n${errors.length} critical issue(s) — fix before proceeding.\n`
-    );
+    // On exit 2 the host gives the model stderr only, so the cause goes there with the count.
+    deps.io.stderr.write(`${detail}\n${errors.length} critical issue(s) — fix before proceeding.\n`);
     return 2; // Block on critical errors
   }
+  deps.io.stdout.write(detail);
 
   // Warnings only
   return 0;

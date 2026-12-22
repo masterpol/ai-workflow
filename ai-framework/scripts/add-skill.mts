@@ -152,7 +152,8 @@ export function run(options: AddSkillOptions = {}, deps: RuntimeDeps = defaultDe
   }
   if (snapshot(ctx, `${ctx.state}/transaction.json`)) throw new Error("Interrupted transaction: run recover before continuing");
   const { registry, stored } = readRegistry(ctx);
-  if (action === "list") return { scope: ctx.scope, skills: Object.values(registry.skills) };
+  // The per-file hash map is the registry's business (156 KB for one large skill); a listing carries the count.
+  if (action === "list") return { scope: ctx.scope, skills: Object.values(registry.skills).map(({ owned, ...skill }) => ({ ...skill, ownedFiles: Object.keys(owned || {}).length })) };
   const id = identity(options.skill).id;
   const previous: SkillEntry | undefined = registry.skills[id];
   if (action !== "install" && !previous) throw new Error(`Skill is not installed: ${id}`);

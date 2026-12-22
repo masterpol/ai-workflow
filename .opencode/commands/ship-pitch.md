@@ -1,5 +1,5 @@
 ---
-description: Close a pitch cleanly after /audit passes. Final /verify gauntlet, pitch ↔ implementation reconciliation, knowledge extraction, status compaction.
+description: Close a pitch cleanly after /audit passes. Final verification, pitch ↔ implementation reconciliation, knowledge extraction, status compaction.
 model: opencode-go/minimax-m3.1-flash
 ---
 

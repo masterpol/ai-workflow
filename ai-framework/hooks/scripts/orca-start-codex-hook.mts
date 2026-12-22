@@ -3,8 +3,8 @@ import { runDirect } from "../../scripts/runtime/cli.mts";
 import { orcaMultiAgentEnabled } from "../../scripts/runtime/select.mts";
 import type { RuntimeDeps } from "../../scripts/runtime/types.mts";
 
-const DEADLINE_MS = 5000;
-const DECISION_MS = 4000;
+const DEADLINE_MS = 9000;
+const DECISION_MS = 8000;
 // Ordinary prompts can be large pastes; only a phase invocation's arguments are size-limited.
 const MAX_INPUT_BYTES = 4 * 1024 * 1024;
 const MAX_ARGS_BYTES = 64 * 1024;

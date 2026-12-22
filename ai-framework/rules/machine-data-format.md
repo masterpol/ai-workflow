@@ -11,8 +11,8 @@ source: toon-machine-data
 # Rule: workflow-only data that agents load starts as TOON
 
 Data an agent reads into context costs tokens for every brace, quote and repeated key. TOON (data grammar 1.0) writes
-the same values without them. The grammar, limits and refusal codes are owned by
-`.project/decisions/toon-data-grammar.md`; this rule only says which files use it.
+the same values without them. The grammar, limits and refusal codes are defined in
+`ai-framework/scripts/runtime/toon-data.mts`; this rule only says which files use it.
 
 ## Scope test (all three must hold)
 

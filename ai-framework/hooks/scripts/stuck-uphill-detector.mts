@@ -142,7 +142,8 @@ export function main(_argv: string[] = [], deps: RuntimeDeps = createNodeDeps())
       appendAudit(slug, rows, deps);
       const stuck = detectStuck(slug, deps);
       for (const s of stuck) {
-        deps.io.stderr.write(
+        // SessionStart adds stdout to the model's context; stderr with exit 0 reaches nobody.
+        deps.io.stdout.write(
           `[stuck-uphill] pitch=${slug} scope=${s.scope} stuck at ${s.pos} for ${s.count} sessions over ~${s.hours}h. Re-shape or push to no-go?\n`
         );
       }

@@ -7,7 +7,7 @@ description: Validate structural drift between an already-unpacked project and a
 
 > **Recommended capability profile:** `standard` — reviewing a structural diff and deciding what to apply requires judgment, not just mechanical diffing.
 
-> **Caveman mode:** resolve via `node ai-framework/scripts/skill-defaults.mts resolve-mode --phase utility --args-text "$ARGUMENTS"` (pass the raw, unparsed invocation text — the script extracts a `caveman=<mode>` token if present and ignores everything else; no `caveman=` mention is not an error, it just falls through to the instance/bundle default). If not `off` and the skill is installed and enabled (check `.project/skills/registry.json`), load it and follow it at that level before this skill's other instructions; pass the same resolved mode to any subagent this skill dispatches. If not installed, proceed normally — this is optional, never required.
+> **Caveman mode:** resolve with `node ai-framework/scripts/skill-defaults.mts resolve-mode --phase utility --args-text "$ARGUMENTS"` (the raw invocation text, as one argument). If the result is not `off` and the caveman skill is installed and enabled in `.project/skills/registry.json`, follow it at that level and pass the mode to every agent you dispatch; otherwise proceed normally.
 
 Run this **inside a target project that already went through `/setup`** (not inside this
 source bundle itself). It fetches `https://github.com/masterpol/ai-workflow.git` at `main` into
@@ -75,66 +75,16 @@ Statuses:
 - **flagged** — the six paths listed above: manual merging,
   apart from recognized workflow paths handled by the direct-TypeScript migration above.
 
-Every dry run and apply also reports a **skill registry** section (from
-`ai-framework/scripts/skill-sync.mts reconcile`, covered by this same approval — never a second
-gate): each installed skill's vendor coverage is checked against whatever vendor descriptors and
-wrapper template are now on disk. `current`/`clean` needs nothing; `needs-reconciliation` means a
-project vendor (existing or newly registered) is missing that skill's adapter and `--apply` will
-render it — package content is never re-fetched or reformatted, only vendor wrapper files;
-`conflict` means an owned file was edited locally or a target collides with something unowned,
-and that skill is left untouched; `incompatible`/`coverage-unresolved`/`pending-transaction`
-block the whole registry until resolved (an unsupported schema, an unregistered vendor layout, or
-an interrupted `add-skill` transaction — run `add-skill recover` first). Global skill registries
-are never read or touched by a project sync.
+Every dry run and apply also reports a **skill registry** section (from `skill-sync.mts reconcile`, covered by this same approval, never a second gate). Relay it as printed: `current`/`clean` needs nothing; `needs-reconciliation` means `--apply` will render a missing vendor adapter (wrapper files only, package content is never re-fetched); `conflict` leaves that skill untouched; `incompatible`, `coverage-unresolved` and `pending-transaction` block the whole registry until resolved (for an interrupted transaction run `add-skill recover` first). Global skill registries are never read or touched.
 
 If the source bundle has a `CHANGELOG.md`, read the entries newer than the manifest's
 `sourceVersion` to explain *why* files changed, not just that they did.
 
 ### Next steps (what a sync cannot do for the project)
 
-A dry run or apply prints a **NEXT STEPS** list when something is left to do, computed from the source being synced.
-Apart from the report reset (item 5), these are instance-owned files or choices bundle-sync deliberately never writes, so
-they are named instead of left for the next doctor run to fail on:
+A dry run or apply prints a **NEXT STEPS** list when something is left to do. Each line names its own command; relay the list verbatim and run nothing from it without approval. These are instance-owned files or choices the sync never writes (missing scaffold files, entry-file sections, recommended skills, the consolidation scaffold, the Archify pin). The one write under `.project/` besides the sync manifest is the report reset: `--apply` removes the last `/state` delivery only where each file's SHA-256 matches its receipt, so re-run `/state` afterwards.
 
-1. **Missing scaffold files** (a template added in this bundle version, e.g. `.project/done-work.md`):
-   `node ai-framework/scripts/workflow-doctor.mts --fix` — restores missing files only.
-2. **Entry files** (`AGENTS.md`/`CLAUDE.md`) lacking the `## Response style (caveman mode)` section:
-   copy it from the source `AGENTS.md` by hand (these files are flagged, never auto-applied).
-3. **Recommended default skills not installed** (currently `caveman`): the instruction that
-   references it now exists in every skill and agent but is inert until it is installed —
-   run the printed `/add-skill ...` command. The choice to install stays with the human.
-4. **Consolidation scaffold**: when the source ships `consolidation-migrate.mts`, one
-   `consolidation` step reports the number of legacy compacted pitches and names
-   `node ai-framework/scripts/consolidation-migrate.mts`. Complete the two sync passes below first:
-   the old script installs the new scripts; the new script then reports their current next steps.
-   Run the migration without flags to review its plan, then `--apply` after approval. It preserves
-   local templates and all legacy records. Upgrading legacy pitch content is a separate gated operation.
-5. **Report reset** (`reports`): when the sync applies or prunes files, `--apply` removes the last `/state` delivery, page by page (each page's HTML and drafts,
-   then its `<page>.delivery.json`), only when each file's SHA-256 matches that page's receipt. An edited file is kept and named,
-   and so are legacy pre-2.51 pages. This is the single exception to "`.project/` is never touched". It refuses
-   symlinks, a reports folder that changed identity, and a file swapped in after its hash check. Re-run `/state` afterwards so the page reflects the new bundle.
-6. **Archify pin** (`archify-pin`): when the source's pinned Archify commit differs from the installed one, the
-   `add-skill install ... --ref <pin>` command is printed. Installing it stays the human's choice.
-
-A project synced from an **older** bundle version runs its own older script for the first apply.
-For an installation with JavaScript entries, that command is still
-`node ai-framework/scripts/bundle-sync.js` before the update; afterwards, run
-`node ai-framework/scripts/bundle-sync.mts` for another dry run and approved apply, using the
-same `--base-ref` for both passes. The old sync
-may not know new paths such as `.opencode/plugins/`. Review removed JavaScript files and use
-`--prune` for unmodified retired copies; migrate local customizations separately. The first pass
-may report skill reconciliation unavailable after removing the old entry; the new tool handles
-it on the second pass. During `--apply`, the new sync narrowly updates recognized workflow
-script paths in regular `AGENTS.md`/`CLAUDE.md` and recognized commands in instance-owned
-`.claude/settings.json` and `.codex/hooks.json`, preserving unrelated instructions and hooks.
-Review reported manual merges for custom commands or malformed/symlinked configuration.
-Migrated hook commands include `--experimental-strip-types --disable-warning=ExperimentalWarning`
-before their paths. Other flagged content still requires manual review.
-See [the upgrade guide](../../../ai-framework/docs/versioning-and-sync.md) for both passes and
-runtime prerequisites. Skills installed with `/add-skill` are instance data on **both** sides: a
-target's own installs are never overwritten or pruned, and a source checkout's own installs are
-never shipped (keep them untracked — this repo gitignores them — because an older script in a
-target has no such protection and would copy a tracked wrapper as an orphan).
+A project on an **older** bundle version, or one that still has JavaScript entries, needs two passes with the same `--base-ref`: follow `ai-framework/docs/versioning-and-sync.md` ("Upgrade from JavaScript entry files" and "Consolidation scaffold migration"). Skills installed with `/add-skill` are instance data on **both** sides: a target's own installs are never overwritten or pruned, and a source checkout's own installs are never shipped (keep them untracked, because an older script in a target would copy a tracked wrapper as an orphan).
 
 ## Step 2 — Gate
 

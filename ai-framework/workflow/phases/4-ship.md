@@ -99,7 +99,7 @@ written, run `node ai-framework/scripts/graphify.mts` to rebuild `graphify-out/g
 
 ### 4. Status compaction (≤100 lines hard cap)
 
-- Pitch's full log → `runs/{date}-{slug}.md`
+- Pitch's full log → `runs/{date}-{slug}.md`. When one pitch ships in several tracks, snapshot the full log once (the umbrella's run); each track's run keeps its reconciliation, its hill rows and a link to that snapshot, never another copy of the log.
 - Pitch's hill chart → `runs/{date}-{slug}-hill.md`
 - Top-level `status.md`: pitch row dropped from "Active"; 5-line "Recent ship" entry appended
 

@@ -341,3 +341,17 @@ test("the plugin list is not repointed when the bundle has no capture plugin", (
   assert.deepEqual(result.map((item) => [item.path, item.status]), [[".opencode/opencode.json", "manual"]]);
   assert.equal(readFileSync(join(root, ".opencode/opencode.json"), "utf8"), text);
 });
+
+test("raises the timeout of the bundle's own hook command to the shipped value, and leaves a custom command or a longer timeout alone", (t) => {
+  const { root, source, deps } = fixture(t);
+  const own = 'node "$CLAUDE_PROJECT_DIR/ai-framework/hooks/scripts/orca-start-hook.mts"';
+  const custom = `wrap ${own}`;
+  const group = (command: string, timeout: number) => ({ matcher: "Skill", hooks: [{ type: "command", command, timeout }] });
+  write(source, ".claude/settings.json", JSON.stringify({ hooks: { PreToolUse: [group(own, 12)] } }));
+  write(root, ".claude/settings.json", JSON.stringify({ hooks: { PreToolUse: [group(own, 8), group(custom, 8), group(own, 30)] } }));
+  const result = migrateInstanceEntries(root, source, true, deps);
+  assert.deepEqual(result.map((item) => [item.path, item.status]), [[".claude/settings.json", "applied"]]);
+  const hooks = JSON.parse(readFileSync(join(root, ".claude/settings.json"), "utf8")).hooks.PreToolUse;
+  assert.deepEqual(hooks.map((entry: { hooks: { timeout: number }[] }) => entry.hooks[0].timeout), [12, 8, 30]);
+  assert.deepEqual(migrateInstanceEntries(root, source, true, deps), []);
+});

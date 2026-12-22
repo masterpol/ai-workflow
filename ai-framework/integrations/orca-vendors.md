@@ -181,8 +181,8 @@ subagent calls. The hook is silent for `off` and `worker`; `ready` and `bypassed
 as `hookSpecificOutput.additionalContext`. A blocked decision writes the line to stderr and
 exits 2, preventing the phase invocation.
 
-The decision budget is 4 seconds, the hook script deadline is 5 seconds, and each configured
-hook timeout is 8 seconds. The script enforces its own deadline with a timer and an elapsed-time
+The decision budget is 8 seconds, the hook script deadline is 9 seconds, and each configured
+hook timeout is 12 seconds (a start inside an Orca terminal makes nine sequential `orca` calls, about 4 seconds on a quiet machine). The script enforces its own deadline with a timer and an elapsed-time
 check after synchronous probes, exiting 2 itself so blocking does not depend on a host timeout
 that can allow the invocation to continue.
 
@@ -193,7 +193,7 @@ its hook and entry instructions. Startup hook commands force
 `AI_WORKFLOW_RUNNER=node` before invoking Node, so a configured Bun runner that is missing
 cannot bypass readiness checks. `workflow-doctor` fails a wiring that drifts from this: "Claude startup wiring" checks
 the `PreToolUse` (`Skill`) and `UserPromptExpansion` entries in `.claude/settings.json`, and "Codex startup wiring" the
-`UserPromptSubmit` entry in `.codex/hooks.json` (exact Node command, 8-second timeout). A bun-wired or wrapped command is
+`UserPromptSubmit` entry in `.codex/hooks.json` (exact Node command, 12-second timeout). A bun-wired or wrapped command is
 a failure even when it works, because a missing Bun would skip the gate. This environment assignment prefix requires a POSIX shell;
 it is not valid in Windows cmd. Workers share the coordinator checkout;
 automatic start provides no checkout isolation.
@@ -258,8 +258,8 @@ succeeds. Payload `cwd`
 and other vendors' root environment variables cannot select the policy root. Input is
 bounded to 64 KiB. Off and worker decisions are silent; ready and bypass decisions add
 `hookSpecificOutput.additionalContext` for `UserPromptSubmit`. A blocked decision emits
-the safe reason to stderr and exits 2. The adapter enforces the same four-second decision,
-five-second script and eight-second host budgets described above. It never creates a Run
+the safe reason to stderr and exits 2. The adapter enforces the same eight-second decision,
+nine-second script and twelve-second host budgets described above. It never creates a Run
 or launches workers.
 
 Codex requires review and trust of changed hook definitions through `/hooks`; use a fresh

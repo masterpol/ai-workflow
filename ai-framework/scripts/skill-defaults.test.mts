@@ -283,19 +283,26 @@ test("every canonical skill and agent carries exactly one caveman instruction na
   }
 });
 
-// This integration test launches two CLIs per canonical prompt; Bun's five-second default is too short.
+// This integration test launches two CLIs per distinct phase; Bun's five-second default is too short.
 test("the exact command each skill and agent instruction names runs successfully as written", { timeout: 30000 }, (t: TestContext) => {
   const root = fixture(t);
   write(root, ".project/skills/modes.json", JSON.stringify({ schemaVersion: 1, caveman: { default: "ultra", phases: { agent: "lite", utility: "wenyan-lite" } } }));
   const expectedByScope: Record<string, string> = { agent: "lite", utility: "wenyan-lite", build: "ultra" };
   const script = path.join(here, "skill-defaults.mts");
+  // Every file names the same command but for its phase, so each distinct phase runs once and every file is checked against it.
+  const runs = new Map<string, ReturnType<typeof spawnSync<string>>>();
+  const once = (phase: string, text: string): ReturnType<typeof spawnSync<string>> => {
+    const key = `${phase}\n${text}`;
+    if (!runs.has(key)) runs.set(key, spawnSync(process.execPath, [...RUNTIME_FLAGS, script, "resolve-mode", "--phase", phase, "--args-text", text, "--root", root], { encoding: "utf8" }));
+    return runs.get(key)!;
+  };
   for (const { file } of canonicalFiles()) {
     const text = fs.readFileSync(path.join(BUNDLE, file), "utf8");
     const phase = text.match(/resolve-mode --phase ([a-z]+)/)![1];
-    const plain = spawnSync(process.execPath, [...RUNTIME_FLAGS, script, "resolve-mode", "--phase", phase, "--args-text", "please review this", "--root", root], { encoding: "utf8" });
+    const plain = once(phase, "please review this");
     assert.equal(plain.status, 0, `${file}: ${plain.stderr}`);
     assert.equal(plain.stdout.trim(), expectedByScope[phase] || "ultra", `${file} (${phase}) must resolve through the instance override/default chain`);
-    const withArg = spawnSync(process.execPath, [...RUNTIME_FLAGS, script, "resolve-mode", "--phase", phase, "--args-text", "caveman=off do the thing", "--root", root], { encoding: "utf8" });
+    const withArg = once(phase, "caveman=off do the thing");
     assert.equal(withArg.status, 0, `${file}: ${withArg.stderr}`);
     assert.equal(withArg.stdout.trim(), "off", `${file}: an invocation-scoped caveman=off must win`);
   }

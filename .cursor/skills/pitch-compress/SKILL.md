@@ -7,7 +7,7 @@ description: Compact a shipped pitch's full history into durable knowledge and a
 
 > **Recommended capability profile:** `standard` — bounded extraction and coverage judgment against an existing pitch record, not open-ended architecture.
 
-> **Caveman mode:** resolve via `node ai-framework/scripts/skill-defaults.mts resolve-mode --phase utility --args-text "$ARGUMENTS"` (pass the raw, unparsed invocation text — the script extracts a `caveman=<mode>` token if present and ignores everything else; no `caveman=` mention is not an error, it just falls through to the instance/bundle default). If not `off` and the skill is installed and enabled (check `.project/skills/registry.json`), load it and follow it at that level before this skill's other instructions; pass the same resolved mode to any subagent this skill dispatches. If not installed, proceed normally — this is optional, never required.
+> **Caveman mode:** resolve with `node ai-framework/scripts/skill-defaults.mts resolve-mode --phase utility --args-text "$ARGUMENTS"` (the raw invocation text, as one argument). If the result is not `off` and the caveman skill is installed and enabled in `.project/skills/registry.json`, follow it at that level and pass the mode to every agent you dispatch; otherwise proceed normally.
 
 `ai-framework/scripts/pitch-compress.mts` (inventory, coverage ledger, `done-work.md`) and
 `ai-framework/scripts/pitch-archive.mts` (recovery archive, transactional deletion, restore) do

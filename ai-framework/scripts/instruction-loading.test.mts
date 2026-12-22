@@ -22,7 +22,7 @@ const OWNERS: Record<string, Record<string, string[]>> = {
   ship: { "ai-framework/workflow/phases/4-ship.md": ["## Activities (in order)", "## Confirmation gate", "## Optional Orca multi-agent (off by default)"] },
 };
 const LEGACY_HEADINGS: Record<string, string[]> = { build: ["## Activities", "## Adaptive gate"], audit: ["## Loop discipline", "## Adaptive gate"], ship: ["## Activities (in order)", "## Confirmation gate"] };
-const BANNER_SHA = "8e1a549955555052bfc49714f38e28d4088cafdad793827e6eeb538583c6f679";
+const BANNER_SHA = "00404587c0b53d8d752a892a5a30223383c9993dfb1e8f4282966b2a5f907542";
 const wrappers = (phase: string): string[] => [`.agents/skills/${skillDir(phase)}/SKILL.md`, `.opencode/commands/${skillDir(phase)}.md`];
 const cursor = (phase: string): string => `.cursor/skills/${skillDir(phase)}/SKILL.md`;
 const orcaBlock = (text: string): string => text.match(/<!-- orca-multi-agent:begin -->([\s\S]*?)<!-- orca-multi-agent:end -->/)?.[1] ?? "";
@@ -120,7 +120,7 @@ test("negative mutants: each broken loading contract is reported", () => {
   assert.match(mutate((f) => { f[entry] = f[entry]!.replace("**Caveman mode:**", "Mode:"); }).join("\n"), /caveman banner changed/);
   assert.match(mutate((f) => { f[entry] = f[entry]!.replaceAll("ai-framework/workflow/overview.md", "missing.md"); }).join("\n"), /missing applicability\/gate pointer/);
   assert.match(mutate((f) => { f[entry] = f[entry]!.replaceAll("ai-framework/integrations/orca-vendors.md", "missing.md"); }).join("\n"), /missing conditional Orca pointer/);
-  assert.match(mutate((f) => { const p = ".claude/skills/ship-pitch/SKILL.md"; f[p] = f[p]!.replace("## Activities (in order)", "## Steps"); }).join("\n"), /missing legacy requirement/);
+  assert.match(mutate((f) => { const p = ".claude/skills/ship-pitch/SKILL.md"; f[p] = f[p]!.replace("**Activities (in order)**", "the steps"); }).join("\n"), /missing applicable section ## Activities \(in order\)/);
   assert.match(mutate((f) => { f[entry] = f[entry]!.replace("<!-- orca-multi-agent:begin -->", "<!-- orca-multi-agent:begin -->\nor the command exits 3, continue"); }).join("\n"), /lets exit 3 fall back/);
   assert.match(mutate((f) => { f[wrappers("build")[0]] = undefined; }).join("\n"), /absent wrapper/);
 });

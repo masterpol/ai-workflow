@@ -95,7 +95,8 @@ If touching UI component files → load component-architecture.md
 If touching backend/data-access files → load your project's generated backend rule(s)
 If touching *.test.* → load testing.md
 If touching styles → load your project's generated styling rule (if /setup created one)
-Always load → coding-standards.md, boundaries.md, security.md
+If touching user input, authentication, API endpoints, secrets or file/process access → load security.md
+Always load → coding-standards.md, boundaries.md
 ```
 
 Stack-specific rule files (backend patterns, styling system, framework conventions) are generated

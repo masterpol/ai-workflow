@@ -37,7 +37,7 @@ function fixture(t: TestContext, extra: Record<string, string | FixtureFile> = {
   for (const key of ["ORCA_TERMINAL_HANDLE", "ORCA_DEV_REPO_ROOT", "ORCA_AGENT_SESSION_ID", "CLAUDE_PROJECT_DIR"]) delete env[key];
   function run(input: unknown, overrides: Record<string, string | undefined> = {}, options: { entry?: string; args?: string[]; cwd?: string } = {}): RunResult {
     return runScript(deps, options.entry ?? script, options.args ?? ["--root", root], { cwd: options.cwd ?? root,
-      env: { ...env, ...overrides }, input: typeof input === "string" ? input : JSON.stringify(input), timeoutMs: 10_000 });
+      env: { ...env, ...overrides }, input: typeof input === "string" ? input : JSON.stringify(input), timeoutMs: 15_000 });
   }
   const dropPolicy = () => deps.fs.rmSync(deps.path.join(root, ".project/orchestration.json"));
   return { root, env, run, dropPolicy };
@@ -155,7 +155,7 @@ import { main } from "./ai-framework/hooks/scripts/orca-start-codex-hook.mts";
 import { createTestDeps } from "./ai-framework/scripts/runtime/test-helpers.mts";
 const base = createTestDeps();
 let step = 0;
-process.exitCode = await main(process.argv.slice(2), { ...base, clock: { ...base.clock, perfNowMs: () => [0, 1000, 6000][step++] ?? 6000 } });
+process.exitCode = await main(process.argv.slice(2), { ...base, clock: { ...base.clock, perfNowMs: () => [0, 1000, 10000][step++] ?? 10000 } });
 `);
   blocked(f.run(prompt("/plan"), {}, { entry: driver }), "timeout");
   const guard = 'if (deps.clock.perfNowMs() >= end) return block("timeout");';
@@ -166,15 +166,15 @@ process.exitCode = await main(process.argv.slice(2), { ...base, clock: { ...base
   assert.throws(() => blocked(mutant, "timeout"));
 });
 
-test("a stalled synchronous probe blocks within the decision budget", { timeout: 15_000 }, (t) => {
+test("a stalled synchronous probe blocks within the decision budget", { timeout: 20_000 }, (t) => {
   const f = fixture(t, { "bin/orca": { content: `#!${deps.proc.execPath}\nwhile (true) {}\n`, mode: 0o755 } });
   const started = deps.clock.perfNowMs();
   const result = f.run(prompt("/plan"));
   blocked(result, "timeout");
-  assert.ok(deps.clock.perfNowMs() - started < 8000);
+  assert.ok(deps.clock.perfNowMs() - started < 12_000);
 });
 
-test("stdin that never finishes is blocked by the script-owned deadline", { timeout: 10_000 }, async () => {
+test("stdin that never finishes is blocked by the script-owned deadline", { timeout: 15_000 }, async () => {
   const exits: number[] = [];
   let release: () => void = () => {};
   const exited = new Promise<void>((resolve) => { release = resolve; });
@@ -186,7 +186,7 @@ test("stdin that never finishes is blocked by the script-owned deadline", { time
   await exited;
   const elapsed = deps.clock.perfNowMs() - started;
   assert.deepEqual(exits, [2]); assert.deepEqual(hung.out, []); assert.deepEqual(hung.err, [blockedText("timeout")]);
-  assert.ok(elapsed >= 4500 && elapsed < 7500, `deadline fired after ${elapsed} ms`);
+  assert.ok(elapsed >= 8500 && elapsed < 12_000, `deadline fired after ${elapsed} ms`);
 });
 
 test("stdin read exceptions never expose private messages", async () => {
@@ -214,7 +214,7 @@ test("exact Codex registration runs under a shell where Bun is configured but mi
   const entries = hooks.hooks.UserPromptSubmit;
   assert.equal(entries.length, 1); assert.equal(entries[0].hooks.length, 1);
   const hook = entries[0].hooks[0];
-  assert.equal(hook.type, "command"); assert.equal(hook.timeout, 8);
+  assert.equal(hook.type, "command"); assert.equal(hook.timeout, 12);
   assert.equal(hook.command, "workflow_root=$(git rev-parse --show-toplevel 2>/dev/null) || { printf '%s\\n' 'Orca requested but not ready: project-root-unavailable. Run the Codex startup check from the project root before continuing.' >&2; exit 2; }; AI_WORKFLOW_RUNNER=node node --experimental-strip-types --disable-warning=ExperimentalWarning \"$workflow_root/ai-framework/hooks/scripts/orca-start-codex-hook.mts\" --root \"$workflow_root\"");
   const node = deps.proc.versions.bun ? deps.child.runSync("node", ["-p", "process.execPath"]).stdout.trim() : deps.proc.execPath;
   const f = fixture(t, { "ai_workflow_env.json": '{"AI_WORKFLOW_RUNNER":"bun"}' });
@@ -223,7 +223,7 @@ test("exact Codex registration runs under a shell where Bun is configured but mi
   deps.fs.writeFileSync(deps.path.join(f.root, "bin/git"), `#!/bin/sh\n[ "$1 $2" = "rev-parse --show-toplevel" ] && echo '${f.root}'\n`);
   deps.fs.chmodSync(deps.path.join(f.root, "bin/git"), 0o755);
   const shell = (input: unknown, enabled: string) => deps.child.runSync("/bin/sh", ["-c", hook.command], { cwd: deps.path.join(f.root, "nested"),
-    env: { ...f.env, AI_WORKFLOW_RUNNER: "bun", AI_WORKFLOW_ORCA_MULTI_AGENT: enabled }, input: JSON.stringify(input), timeoutMs: 10_000 });
+    env: { ...f.env, AI_WORKFLOW_RUNNER: "bun", AI_WORKFLOW_ORCA_MULTI_AGENT: enabled }, input: JSON.stringify(input), timeoutMs: 15_000 });
   context(shell(prompt("/plan"), "true"), READY);
   silent(shell(prompt("/plan"), "false"));
   f.dropPolicy();
@@ -244,7 +244,7 @@ test("a direct entry with an unavailable configured Bun fails non-blocking even 
   if (deps.runtime === "bun") return;
   const result = deps.child.runSync(deps.proc.execPath, ["--experimental-strip-types", "--disable-warning=ExperimentalWarning", script, "--root", f.root], {
     cwd: f.root, env: { ...f.env, AI_WORKFLOW_ORCA_MULTI_AGENT: "false", AI_WORKFLOW_RUNNER: "bun", PATH: "" },
-    input: JSON.stringify(prompt("/plan")), timeoutMs: 10_000 });
+    input: JSON.stringify(prompt("/plan")), timeoutMs: 15_000 });
   assert.equal(result.status, 1); assert.equal(result.stdout, ""); assert.notEqual(result.status, 2);
   assert.match(result.stderr, /bun.*not found|ENOENT|spawn/i);
 });

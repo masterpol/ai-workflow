@@ -10,7 +10,7 @@ The token report reads usage numbers that your agents already keep in their loca
 ```sh
 node ai-framework/scripts/token-tool.mts install   # once per machine: pinned ccusage, checksums checked
 node ai-framework/scripts/token-tool.mts verify    # offline: re-hashes the installed files
-node ai-framework/scripts/token-usage-report.mts   # runs ccusage, joins to pitches, writes the draft
+node ai-framework/scripts/token-tool.mts report   # runs ccusage, joins to pitches, writes the draft
 ```
 
 `install` fetches the exact version in `ai-framework/integrations/ccusage.pin.json` (the `ccusage` package and the

@@ -25,7 +25,6 @@ Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 
 - **13** archify-local-reports: complete 2026-12-10. Track A (v2.76.0) shared `archify-draft.mts` and workflow-usage on Archify; Track B (v2.78.0) flow-report on Archify.
 - **14** graph-reference-limit: shipped 2026-12-11 (v2.81.1).
 - **15** prompt-audit-decisions: shaped 2026-12-11 from the 2.81.0 audit. Track A (the five owner answers) shipped 2026-12-14 (v2.82.0); B to E need their own `/shape`. Track A ships before 06, so the rollout carries its text.
-- **Before 00, two small bug fixes with no pitch** (`_followups.md`): installed skill packages are committed and indexed (the largest size win); new installs inherit this repository's identity.
 
 ## Parked pitches
 - **03-knowledge-distill** (passed 2026-11-27; compacted 2026-12-09): summaries loaded more text; a single-topic loader does not fit real gate questions, which miss cards rather than load too many words. See `done-work.md` and decision `knowledge-distill-passed-condensing-loads-more-and-finding-cards-is-the-gap`.
@@ -35,16 +34,14 @@ Folder numbers are the **implementation order** (lower first, ranked 2026-11-25 
 ## Recent ships (last 5)
 | Pitch | Shipped | Notes |
 |-------|---------|-------|
+| release-3.0 review (no pitch) | 2026-12-22 | v3.0.0. Whole-project scan before the 3.0 tag: about 45 KB less prompt text, quiet script output when piped, hook fixes, the release archive as the install source, Orca start budget 8 s, `deep` on Fable. Open: pitch 15 tracks B to E, the overdue /cooldown, pitch 06 rollout. See `CHANGELOG.md` |
 | prompt-audit-decisions (15), Track A | 2026-12-14 | v2.82.0. The five owner answers are settled in the rule files and pinned by contract tests: H8 passes at 2; the eval minimum and a drop over 0.3 both block, and a direct AI bug fix saves a golden case; /ship-pitch needs every required review (hotfix may accept a named one); parallel writers share a worktree only through Orca; a blocked reviewer command runs `author-run` in a scratch copy without changing the sandbox. Live evals 12 of 12 on Claude and OpenCode (Codex, Cursor not run). 2 audit cycles, 0 must-fix open. See `runs/2026-12-14-15-prompt-audit-decisions-a.md` |
 | graph-reference-limit (14) | 2026-12-11 | v2.81.1. The limit of 400 graph references counts only what the graph keeps (259 in a checkout that counted 397); the check prints the count, and the doctor names the failing limit. 2 audit cycles, 0 must-fix. See `runs/2026-12-11-14-graph-reference-limit.md` |
 | state-multi-page (11), Track B | 2026-12-10 | v2.79.0. Opt-in dependency star map: `state-star-map.mts --apply` runs Archify Code Analysis with fixed arguments, an allow-listed environment and its own exclude config in a fresh run folder; the report map links it or shows the recorded reason. 2 audit cycles, 1 must-fix fixed (planted-folder write redirect). Compacted; see done-work.md and `runs/2026-12-10-11-state-multi-page-b.md` |
 | fix-orca-ledger-update-busy | 2026-12-10 | v2.78.1. A post-launch Orca ledger update now waits up to 3 s for a busy mutation lock instead of reporting a running worker as unrecorded; found as a full-suite flake by the pitch 11 Track B verify. Compacted; see done-work.md and `runs/2026-12-10-fix-orca-ledger-update-busy.md` |
-| archify-local-reports (13), Track B (complete) | 2026-12-10 | v2.78.0. flow-report renders through Archify: `--format explainer`, draft written after the metrics lease through the shared owned write, generation id as a visible fact; old metrics HTML left as found; glued secret keys now redacted. Compacted; see done-work.md and `runs/2026-12-10-13-archify-local-reports-b.md` |
 
 ## Open rabbit holes across active pitches
-- Legacy source access, content and media totals, and school-site ownership.
-- Identity, privacy, data residency, infrastructure, and operational vendor decisions.
-- Canonical paths and redirect treatment for current school domains.
+_none_
 
 ## Followups backlog
 → `.project/pitches/_followups.md` (includes six orca-balanced-role-pools followups, six state-project-sources followups, five state-project-depth followups, seven orca-api-currency-and-opencode2 followups, eight orca-bounded-control-receipts followups, nine archify-replaces-state followups and a "Superseded by archify-replaces-state" section; prior backlog retained)

@@ -63,8 +63,13 @@ See [One source, every vendor](ai-framework/docs/vendors.md).
 1. Get the bundle:
 
    ```bash
-   git clone https://github.com/masterpol/ai-workflow.git ai-workflow-portable
+   mkdir ai-workflow-portable
+   curl -L https://github.com/masterpol/ai-workflow/archive/refs/heads/main.tar.gz | tar xz --strip-components 1 -C ai-workflow-portable
    ```
+
+   Use the archive, not a clone: a clone also carries this repository's own `.project/` records and built graph, and
+   setup would treat your project as already set up. From a clone, export first with
+   `git archive HEAD | tar x -C <folder>`.
 
 2. Install it into your project in one of two ways:
    - **Folder-in-project:** move the `ai-workflow-portable` folder inside your project, open the project in your AI
@@ -191,7 +196,7 @@ Pull a newer release, then preview and apply the changes to an installed project
 node "/path/to/new-release/ai-framework/scripts/bundle-sync.mts" --source "/path/to/new-release"
 ```
 
-Sync never writes into `.project/` and flags `README.md` and `SETUP.md` for manual review instead of overwriting them.
+Sync never touches project records under `.project/` (it keeps only its own `.bundle-sync.json` there) and flags `README.md` and `SETUP.md` for manual review instead of overwriting them.
 Release notes are in [CHANGELOG.md](https://github.com/masterpol/ai-workflow/blob/main/CHANGELOG.md). See [Version Log & Bundle Sync](ai-framework/docs/versioning-and-sync.md).
 
 ## Contributing

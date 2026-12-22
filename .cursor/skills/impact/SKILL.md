@@ -7,7 +7,7 @@ description: Impact analysis before development. Scans the codebase to identify 
 
 > **Recommended capability profile:** `fast` — repository/dependency-graph scan, mechanical blast-radius mapping. Select an available model using `ai-framework/integrations/harnesses.md`.
 
-> **Caveman mode:** resolve via `node ai-framework/scripts/skill-defaults.mts resolve-mode --phase utility --args-text "$ARGUMENTS"` (pass the raw, unparsed invocation text — the script extracts a `caveman=<mode>` token if present and ignores everything else; no `caveman=` mention is not an error, it just falls through to the instance/bundle default). If not `off` and the skill is installed and enabled (check `.project/skills/registry.json`), load it and follow it at that level before this skill's other instructions; pass the same resolved mode to any subagent this skill dispatches. If not installed, proceed normally — this is optional, never required.
+> **Caveman mode:** resolve with `node ai-framework/scripts/skill-defaults.mts resolve-mode --phase utility --args-text "$ARGUMENTS"` (the raw invocation text, as one argument). If the result is not `off` and the caveman skill is installed and enabled in `.project/skills/registry.json`, follow it at that level and pass the mode to every agent you dispatch; otherwise proceed normally.
 
 > Run during `/plan`, before scopes are finalized, to understand the blast radius of the planned changes.
 
@@ -36,7 +36,7 @@ Read the draft pitch plan and extract:
 - Schema changes (if any)
 
 ### 2. Trace downstream consumers
-For each **modified** file, search for:
+For each **modified** file (new files have no consumers yet), run one search per file for its module path and exported names, and read only the matching lines. Cover:
 - **Direct imports**: search for the module path, its aliases, and its exported identifiers. Verify references using the project's resolver conventions.
 - **Re-exports**: Check if the file is re-exported via `index.ts` barrel files
 - **Type consumers**: If types/interfaces change, find all consumers of those types
@@ -107,7 +107,7 @@ Query the knowledge graph for related issues and patterns, then inspect the refe
 ```
 
 ## Output
-Impact analysis document appended to the design plan or presented inline.
+Impact analysis document appended to the draft `plan.md` or presented inline.
 
 ## Record
 

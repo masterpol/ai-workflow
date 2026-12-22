@@ -12,6 +12,8 @@ import {
   main,
   packageCommand,
   runCheck,
+  failureTail,
+  FAILURE_TAIL_LINES,
 } from './pre-ship-verify.mts';
 
 import type { RunResult, RuntimeDeps, SpawnOptions } from '../../scripts/runtime/types.mts';
@@ -706,4 +708,26 @@ test('a symlinked untracked file is not followed', async (t) => {
   testDeps.fs.symlinkSync(join(outside, 'key.txt'), join(repo.root, 'link.txt'));
   const { code, text } = await repo.verify();
   assert.equal(code, 0, text);
+});
+
+test('a passing check prints none of its output; a failing one shows only the tail of stdout and stderr', async () => {
+  const check = { name: 'tests', source: 'manifest' as const, command: 'x', args: [], required: true };
+  const run = async (scripted: Record<string, unknown>) => {
+    const out: string[] = [], err: string[] = [];
+    const base = createTestDeps();
+    const deps = { ...base, io: { ...base.io, stdout: { ...base.io.stdout, write: (t: string) => void out.push(t) }, stderr: { ...base.io.stderr, write: (t: string) => void err.push(t) } },
+      child: { ...base.child, run: async () => ({ status: 0, signal: null, stdout: '', stderr: '', ...scripted }) } } as RuntimeDeps;
+    return { result: await runCheck(check, deps), out: out.join(''), err: err.join('') };
+  };
+  const pass = await run({ stdout: 'ok 1\nok 2\n', stderr: 'note\n' });
+  assert.equal(pass.result.ok, true);
+  assert.equal(pass.out, '[pre-ship-verify] running tests (source: manifest)...\n');
+  assert.equal(pass.err, '');
+  const lines = Array.from({ length: 100 }, (_, i) => `line ${i + 1}`).join('\n');
+  const fail = await run({ status: 1, stdout: lines, stderr: 'boom\n' });
+  assert.equal(fail.result.ok, false);
+  assert.equal(fail.err.split('\n').length - 1, FAILURE_TAIL_LINES + 1);
+  assert.match(fail.err, /^\[pre-ship-verify\] \.\.\. 61 earlier line\(s\) omitted\nline 62\n[\s\S]*line 100\nboom\n$/);
+  assert.equal(failureTail(''), '');
+  assert.equal(failureTail('one\n'), 'one\n');
 });

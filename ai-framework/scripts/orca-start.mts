@@ -206,7 +206,7 @@ export function decideStart(options: StartOptions): StartDecision {
     if (!orcaMultiAgentEnabled(options.root, deps, env)) return { state: "off", reason: "orca-multi-agent-disabled", line: "" };
     if (hasNormalBypass(options.argsText)) return { state: "bypassed", reason: "orca-normal", line: "Orca: bypassed by request (orca=normal)" };
     if (options.workerContext === true) return { state: "worker", reason: "worker-context", line: "" };
-    budget = new Budget(() => deps.clock.perfNowMs(), options.deadlineMs ?? 4000);
+    budget = new Budget(() => deps.clock.perfNowMs(), options.deadlineMs ?? 8000);
     const deadline = budget;
     deadline.remaining();
     // Preflight has its own per-call budget. This wrapper caps every call by the same outer deadline.

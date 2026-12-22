@@ -7,7 +7,7 @@ description: See, adopt, remove, install and connect MCP servers for every vendo
 
 > **Recommended capability profile:** `standard` — reading previews and asking the right confirmations needs judgment; every file and vendor write is scripted.
 
-> **Caveman mode:** resolve via `node ai-framework/scripts/skill-defaults.mts resolve-mode --phase utility --args-text "$ARGUMENTS"` (pass the raw, unparsed invocation text — the script extracts a `caveman=<mode>` token if present and ignores everything else; no `caveman=` mention is not an error, it just falls through to the instance/bundle default). If not `off` and the skill is installed and enabled (check `.project/skills/registry.json`), load it and follow it at that level before this skill's other instructions; pass the same resolved mode to any subagent this skill dispatches. If not installed, proceed normally — this is optional, never required.
+> **Caveman mode:** resolve with `node ai-framework/scripts/skill-defaults.mts resolve-mode --phase utility --args-text "$ARGUMENTS"` (the raw invocation text, as one argument). If the result is not `off` and the caveman skill is installed and enabled in `.project/skills/registry.json`, follow it at that level and pass the mode to every agent you dispatch; otherwise proceed normally.
 
 The server list in `ai-workflow.toon` (`integrations.mcp`) is the control for MCP servers on this machine: hand-added servers are
 adopted into it, deleting a line removes that server from every vendor that the workflow owns it in, and servers from the official
@@ -22,7 +22,7 @@ decides what to show the human and when to apply. The contract is `ai-framework/
 - The human wants to find, install or connect a server from the official MCP registry.
 - The workflow doctor reports an `MCP access` warning, or an interrupted removal.
 
-Check the host's own tools first (K14): in Claude Code, `/mcp` already lists, authenticates and toggles servers. Use this skill for
+Check the host's own tools first: in Claude Code, `/mcp` already lists, authenticates and toggles servers. Use this skill for
 what the host cannot do: one list for every vendor, guarded adoption and removal, registry installs.
 
 ## See

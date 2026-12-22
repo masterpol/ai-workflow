@@ -17,7 +17,7 @@ import { runDirect } from "./runtime/cli.mts";
  *   query <question> prepends ranked knowledge paths to the native query
  *   queries with options and other Graphify commands (path, explain, export, ...) are passed through
  *
- * Flags: --check (alias of `check`), --json (machine-readable report). `check` exits 1 on an error-level problem.
+ * Flags: --check (alias of `check`), --json (machine-readable report), --tags (add the tag index to the --json report; it is large). `check` exits 1 on an error-level problem.
  * Graphify is resolved as `uv tool run --from graphifyy==<pinned> graphify`; GRAPHIFY_BIN overrides it with a
  * local executable. Imports no node:* module at runtime: every fs/path/process effect goes through RuntimeDeps.
  */
@@ -375,6 +375,7 @@ graphify-out/
 .project/runs/
 .project/metrics/
 .project/reports/
+.project/skills/packages/
 .project/pitches/_archive/
 _archive/
 .opencode/node_modules/
@@ -601,11 +602,11 @@ const STDERR_PROBLEMS = 3;
 /** File names come from the checked project, so a control character or line separator in one must not reach the terminal. */
 const problemText = (problem: Problem): string => `${problem.file}: ${problem.message}`.replace(/[\p{C}\u2028\u2029]/gu, "?");
 
-function report(graph: Graph, problems: Problem[], io: RuntimeDeps["io"], json: boolean, wrote: string[], note: string, workflow?: WorkflowResult): void {
+function report(graph: Graph, problems: Problem[], io: RuntimeDeps["io"], json: boolean, wrote: string[], note: string, workflow?: WorkflowResult, tags = false): void {
   const errors = problems.filter((problem) => problem.level === "error");
   const warnings = problems.filter((problem) => problem.level === "warn");
   if (json) {
-    io.stdout.write(`${JSON.stringify({ stats: graph.stats, problems, wrote: wrote.length > 0, files: wrote, tagIndex: graph.tagIndex, ...(workflow ? { workflow: { edges: workflow.counts, hubsDropped: workflow.hubs, ...(workflow.references ? { references: workflow.references } : {}) } } : {}) }, null, 2)}\n`);
+    io.stdout.write(`${JSON.stringify({ stats: graph.stats, problems, wrote: wrote.length > 0, files: wrote, ...(tags ? { tagIndex: graph.tagIndex } : {}), ...(workflow ? { workflow: { edges: workflow.counts, hubsDropped: workflow.hubs, ...(workflow.references ? { references: workflow.references } : {}) } } : {}) }, null, 2)}\n`);
     // The doctor prints a failed check's stderr in place of "invalid knowledge entries", which is wrong for these errors. Bounded: the JSON has them all.
     const shown = (workflow?.problems ?? []).filter((problem) => problem.level === "error").slice(0, STDERR_PROBLEMS);
     for (const problem of shown) io.stderr.write(`${problemText(problem)}\n`);
@@ -803,6 +804,7 @@ export function main(argv: string[], deps: RuntimeDeps): number {
   const { fs, path, io, child } = deps;
   const root = deps.proc.cwd();
   const json = argv.includes("--json");
+  const tags = argv.includes("--tags");
   const first = argv.find((arg) => !arg.startsWith("-"));
   const command = argv.includes("--check") ? "check" : first ?? "update";
 
@@ -828,11 +830,20 @@ export function main(argv: string[], deps: RuntimeDeps): number {
   const errors = problems.filter((problem) => problem.level === "error");
 
   if (command === "check") {
-    report(graph, problems, io, json, [], "Dry run (check) — no files written.", workflow);
+    // The entries can be valid while the built graph on disk predates them; say so here, not only in the doctor.
+    const built = path.join(root, "graphify-out", "graph.json");
+    if (fs.existsSync(built)) {
+      let stats: { total?: number; edges?: number } | undefined;
+      try { stats = JSON.parse(fs.readFileSync(built, "utf8"))?.graph?.workflow?.stats; } catch { stats = undefined; }
+      if (!stats || stats.total !== graph.stats.total || stats.edges !== graph.stats.edges) {
+        problems.push({ level: "warn", file: "graphify-out/graph.json", message: `built graph is out of date with the knowledge entries (${stats?.total ?? "?"} entries and ${stats?.edges ?? "?"} links on disk, ${graph.stats.total} and ${graph.stats.edges} now); run node ai-framework/scripts/graphify.mts` });
+      }
+    }
+    report(graph, problems, io, json, [], "Dry run (check) — no files written.", workflow, tags);
     return errors.length > 0 ? 1 : 0;
   }
   if (errors.length > 0) {
-    report(graph, problems, io, json, [], "Not building: fix the error-level problems first.", workflow);
+    report(graph, problems, io, json, [], "Not building: fix the error-level problems first.", workflow, tags);
     return 1;
   }
 
@@ -879,7 +890,7 @@ export function main(argv: string[], deps: RuntimeDeps): number {
     note += "error" in hooks ? `; git hooks not installed (${hooks.error})`
       : `; installed the workflow graph rebuild in ${hooks.installed.join(" and ")} hooks${hooks.replacedRaw.length ? ` (replaced the raw graphify block in ${hooks.replacedRaw.join(" and ")}, which skipped the knowledge overlay)` : ""}${hooks.removed.length ? `; removed the older after-commit rebuild from ${hooks.removed.join(" and ")}, which left the graph uncommitted` : ""}`;
   }
-  report(graph, problems, io, json, wrote, `${note}.`, workflow);
+  report(graph, problems, io, json, wrote, `${note}.`, workflow, tags);
   return 0;
 }
 

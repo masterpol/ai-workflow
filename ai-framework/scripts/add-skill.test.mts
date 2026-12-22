@@ -390,7 +390,10 @@ test("updates pinned resources and toggles activation before removing owned file
   fs.unlinkSync(ignoreFile);
   run({ ...options, action: "disable" });
   assert.deepEqual(fs.readFileSync(ignoreFile), ignore);
-  assert.equal(run({ ...options, action: "list" }).skills[0].enabled, false);
+  const listed = run({ ...options, action: "list" }).skills[0] as { enabled: boolean; owned?: unknown; ownedFiles: number };
+  assert.equal(listed.enabled, false);
+  assert.equal(listed.owned, undefined, "a listing carries the owned-file count, not the per-file hash map");
+  assert.ok(listed.ownedFiles > 0);
   assert.match(fs.readFileSync(path.join(root, ".claude/skills/sample/SKILL.md"), "utf8"), /disabled/);
   write(repo, "skills/sample/references/guide.md", "New guidance\n");
   const revision = commit(repo);

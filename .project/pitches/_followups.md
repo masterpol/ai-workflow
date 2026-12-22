@@ -662,6 +662,7 @@ Moved to the `01-review-bench-hardening` pitch, shipped and compacted ([record](
 
 ## From workspace-slim shaping (2026-11-25)
 - **Installed skill packages are indexed and committed** (high, bug): `GRAPHIGNORE` and `GITIGNORE_BLOCK` in `graphify.mts` and `SETUP.md`'s minimum ignore list omit `.project/skills/packages/` (this checkout's own `.gitignore` has it). In LAH 87% of graph data (58.9 of 67.5 MB) is that folder, rewritten and staged by the pre-commit hook on every commit. LAH also tracks 624 files / 23 MB of packages (597 are Archify, committed by the assistant on 2026-11-24 against `state-report.md`). Fix the templates, warn in the doctor when packages are tracked, and in LAH untrack them and rebuild the graph (history keeps them).
+  Closed 2026-12-22: `add-skill` writes the ignore rules, the doctor checks them, and `GRAPHIGNORE` now lists `.project/skills/packages/`; LAH's tracked packages are cleaned by its own sync.
 
 ## From package-less-ship-verification (audit, 2026-11-25)
 

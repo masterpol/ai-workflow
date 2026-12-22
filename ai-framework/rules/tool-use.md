@@ -104,6 +104,34 @@ if (duplicatesRemoved > 0) {
 - [ ] Monitoring/logging added for debugging
 - [ ] Documented in this rule file
 
+## Tool Renderer Coverage
+
+If your project has a pluggable "tool"/"action" system (e.g. tools an AI agent can call, plugins
+a workflow can invoke), every registered tool **must have a corresponding UI renderer**. Missing
+renderers cause raw/unstyled output to leak to users.
+
+**When adding a new tool:**
+1. Register the tool in the tool definitions
+2. Add a rendering case for the tool's result type in your result-renderer component
+3. Choose the appropriate renderer style:
+   - **Context/retrieval tools** → minimal pill/badge (tool name + brief status)
+   - **Output/generation tools** → full card with structured display
+
+Log a `.project/knowledge/issues/` entry the first time a missing renderer ships, to catch the
+class going forward.
+
+## Tool Scoping by Intent Mode
+
+Tools/actions exposed to an AI agent or a mode-based UI must follow the **principle of least
+privilege** — only expose what's relevant to the current mode or intent. Including tools from
+other modes causes the agent (or user) to reach for irrelevant actions.
+
+- Content mode → content generation tools only
+- Analysis mode → analysis/retrieval tools only
+- Review each mode's tool list when adding new tools
+
+Log a `.project/knowledge/issues/` entry if this class of bug shows up in your project.
+
 ## Related Issues
 
 Log the first real occurrence of a duplicate-tool-call bug in `.project/knowledge/issues/` and

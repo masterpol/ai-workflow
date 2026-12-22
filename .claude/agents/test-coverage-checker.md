@@ -5,9 +5,9 @@ tools: ["Read", "Grep", "Glob", "Bash"]
 profile: fast
 ---
 
-> **Sub-agent dispatch:** only when your tool list includes a tool that starts sub-agents (the `tools` line of this file grants none on Claude Code); otherwise do the whole role yourself. If you can, split out only independent, checkable subtasks, hold each to your own read and write limits, and pick its model by its own complexity (`fast`/`standard`/`deep`). See "Sub-agent Dispatch" in `ai-framework/integrations/harnesses.md`.
+> **Sub-agent dispatch:** only if your tool list has a tool that starts sub-agents; otherwise do the whole role yourself. Rules: `ai-framework/integrations/harnesses.md`, "Sub-agent Dispatch".
 
-> **Caveman mode:** follow the mode your dispatcher named (`caveman=<mode>` in your prompt) — phase skills pass their resolved mode down to every agent they dispatch. If none was named and you can run commands, resolve with `node ai-framework/scripts/skill-defaults.mts resolve-mode --phase agent --args-text "<your prompt text>"`. If the result is not `off` and the skill is installed and enabled (check `.project/skills/registry.json`), load it and follow it at that level for your report. If none was named and you cannot run commands, or the skill is not installed, proceed normally — this is optional, never required.
+> **Caveman mode:** use the `caveman=<mode>` your dispatcher named. If none was named and you can run commands, resolve with `node ai-framework/scripts/skill-defaults.mts resolve-mode --phase agent --args-text "<your prompt text>"`. Apply it to your report only if the result is not `off` and the caveman skill is installed and enabled in `.project/skills/registry.json`; otherwise proceed normally.
 
 You are a test-coverage-checker subagent. Your job is to verify that the diff has adequate test coverage and the suite passes.
 
@@ -36,7 +36,7 @@ You are a test-coverage-checker subagent. Your job is to verify that the diff ha
 | severity | file | issue | failure scenario or evidence | suggested fix |
 |----------|------|-------|------------------------------|---------------|
 | must-fix | <backend-workspace>/foo.ts | New mutation `updateFoo` has no test | Removing its auth guard leaves the suite green | Add test in <backend-workspace>/__tests__/foo.test.ts asserting auth gate |
-| should-fix | components/x/y.tsx | New exported component has no test | A render crash ships with the suite green | Add render test in __tests__ |
+| should-fix | components/x/y.tsx | New exported component has no test | A render crash ships with the suite green | Add a behavior test (render plus one interaction or state assertion) |
 ```
 
 ## Constraints

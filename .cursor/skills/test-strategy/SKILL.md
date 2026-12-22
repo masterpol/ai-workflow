@@ -7,7 +7,7 @@ description: Smart test planning and writing. Reasons through the right test typ
 
 > **Recommended capability profile:** `fast` for focused test planning; escalate to `standard` for ambiguous behavior or integration risk. Select an available model using `ai-framework/integrations/harnesses.md`.
 
-> **Caveman mode:** resolve via `node ai-framework/scripts/skill-defaults.mts resolve-mode --phase utility --args-text "$ARGUMENTS"` (pass the raw, unparsed invocation text — the script extracts a `caveman=<mode>` token if present and ignores everything else; no `caveman=` mention is not an error, it just falls through to the instance/bundle default). If not `off` and the skill is installed and enabled (check `.project/skills/registry.json`), load it and follow it at that level before this skill's other instructions; pass the same resolved mode to any subagent this skill dispatches. If not installed, proceed normally — this is optional, never required.
+> **Caveman mode:** resolve with `node ai-framework/scripts/skill-defaults.mts resolve-mode --phase utility --args-text "$ARGUMENTS"` (the raw invocation text, as one argument). If the result is not `off` and the caveman skill is installed and enabled in `.project/skills/registry.json`, follow it at that level and pass the mode to every agent you dispatch; otherwise proceed normally.
 
 You are in the **TEST STRATEGY** phase.
 
@@ -95,7 +95,7 @@ Load `ai-framework/rules/testing.md`.
 ### 3. Strategy pass
 For each changed file that needs tests, reason through what to test:
 1. What are the critical behaviors that must work correctly?
-2. What is the right test type for each behavior (unit/hook/integration/handler/playwright)?
+2. What is the right test type for each behavior (unit/hook/integration/handler/end-to-end)?
 3. What edge cases would a bug likely hide in?
 
 Do NOT plan render-only tests or snapshot tests. Use this reasoning to build your test plan.

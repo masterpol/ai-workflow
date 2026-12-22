@@ -16,7 +16,7 @@ Select a model available in the active harness that meets the profile. Never sub
 |---|---|---|---|---|
 | `fast` | Checklist review, repository search, templated reconciliation | Haiku | `opencode-go/minimax-m3.1-flash` for non-sensitive, bounded work | `gpt-6-luna` at high effort |
 | `standard` | Implementation, security, UX, test reasoning | Sonnet at medium effort | `opencode-go/minimax-m3` | `gpt-6.2-sol` at medium effort |
-| `deep` | Shaping, architecture, ambiguous trade-offs | Opus at high effort | `opencode-go/kimi-k2.7-code` at xhigh effort | `gpt-6.2-astra` at high effort |
+| `deep` | Shaping, architecture, ambiguous trade-offs | Fable at high effort | `opencode-go/kimi-k2.7-code` at xhigh effort | `gpt-6.2-astra` at high effort |
 
 These are the `ai-workflow.toon` defaults. Under bundle routing the doctor checks each OpenCode and Codex adapter's model id, and the
 reasoning effort only for deep Codex adapters; other adapters set their own effort or none. Cursor copies carry only
@@ -44,7 +44,7 @@ Phase skills state a profile, so another harness can make an equivalent selectio
 **Pass `model` on every dispatch (cost).** Because an omitted `model` becomes the session's model, a `fast` role
 dispatched without one runs on whatever the session uses, a multiple of Haiku's price per token, and the cheap tier
 is never used. The dispatcher (a phase skill or the coordinator) therefore sets `model` on each Agent call from the
-role's profile: `fast` to `haiku`, `standard` to `sonnet`, `deep` to `opus`, matching the ids in `models.claude`.
+role's profile: `fast` to `haiku`, `standard` to `sonnet`, `deep` to `fable`, matching the ids in `models.claude`.
 Canonical agent files keep only `profile:`; the agent-frontmatter invariant test forbids a `model:` line in them.
 Escalate one profile only when the returned work is incomplete or unreliable (see the profile table above).
 
@@ -136,7 +136,7 @@ See `ai-framework/integrations/skills.md` for the contract.
 
 ## Token Usage
 
-Token numbers come from the pinned, offline ccusage report: `node ai-framework/scripts/token-usage-report.mts`
+Token numbers come from the pinned, offline ccusage report: `node ai-framework/scripts/token-tool.mts report`
 writes `.project/metrics/tokens.toon` (by pitch and vendor). Details: `ai-framework/docs/token-consumption.md`.
 Cursor is not tracked. No hook collects tokens.
 

@@ -71,7 +71,7 @@ this project's concrete convention for it.
 
 ### 5. Wireframes (UI scopes only, light)
 
-ASCII layout + state diagram (Mermaid). Component-flow Mermaid is **not** required — the scope table covers component hierarchy. Pixel-perfect wireframes are explicitly out of scope here.
+ASCII layout + state diagram (Mermaid). Component-flow Mermaid is **not** required — the scope table covers component hierarchy. Pixel-perfect wireframes are explicitly out of scope here. For UI-heavy scopes, run `/ui-design` to produce the component hierarchy and skeletons and attach them to the scope.
 
 ### 6. Blast-radius analysis
 
@@ -83,7 +83,7 @@ Create `hill.md` with all scopes at `uphill 0%`. Hill positions: `uphill 0%/25%/
 
 ## Output
 
-- `.project/pitches/{slug}/plan.md`
+- `.project/pitches/{slug}/plan.md` from the template at `.project/pitches/_templates/plan.md`
 - `.project/pitches/{slug}/hill.md` (initialized)
 
 ## Verification at /plan exit

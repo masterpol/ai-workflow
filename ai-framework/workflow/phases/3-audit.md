@@ -44,16 +44,14 @@ classes of failure, both promoted from pitch deviations:
 - **Reviewer report contradicted by measurement.** Numbers, file names, or behaviour
   claims in a subagent's report that the cited code or a re-run command contradicts must
   be dropped (or downgraded to should-fix with "unverified" noted). The dispatch record
-  records the discrepancy so `/cooldown` can tune the role prompt. See
-  `.project/knowledge/issues/reviewer-reports-contradicted-by-measurement.md`.
+  records the discrepancy so `/cooldown` can tune the role prompt.
 - **False cross-pitch attribution in a shared uncommitted file.** When ≥ 2 active pitches
   share an uncommitted file, the `cross-pitch-conflict-checker` cannot decide which pitch
   owns a line from a dirty diff alone. The check distinguishes *actual ownership* (the
   pitch whose plan names the file at scope time) from *shared dirty diff* (any pitch
   whose working tree touched it). Findings of pure overlap require ownership evidence,
   not just a name match; otherwise the report is marked `attribution: shared-diff` and the
-  merge order is decided by the plan files. See
-  `.project/knowledge/issues/false-cross-pitch-attribution-in-a-shared-uncommitted-file.md`.
+  merge order is decided by the plan files.
 
 ## Reviewer contract (every dispatch)
 

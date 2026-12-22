@@ -102,26 +102,7 @@ Stuck-uphill detector: a scope at the same uphill position across 3 session upda
 
 ## Status.md (≤100 lines hard cap)
 
-Top-level `.project/status.md` is an **index**, not a log:
-
-```markdown
-## Active pitches
-| Pitch | Hill | Phase | Appetite | Last touched |
-
-## Parked pitches
-
-## Recent ships (last 5)
-- YYYY-MM-DD slug → runs/...
-
-## Open rabbit holes across active pitches
-
-## Followups backlog
-→ .project/pitches/_followups.md ({N} items)
-
-## /cooldown due in: {N} ships
-```
-
-Detail lives per-pitch in `pitches/{slug}/`; history lives in `.project/runs/`.
+Top-level `.project/status.md` is an **index**, not a log (shape in `phases/4-ship.md`, "Status compaction"). Detail lives per-pitch in `pitches/{slug}/`; history lives in `.project/runs/`.
 
 ## Multi-pitch parallel work (first-class)
 
@@ -133,13 +114,7 @@ Cross-pitch contention is checked twice:
 
 ## Response style (caveman mode)
 
-Every skill, every dispatched agent, and the main session agent of every vendor resolves one
-brevity level per invocation (`caveman`, default `full`) through a single precedence chain:
-`caveman=<mode>` in the invocation > instance per-scope override > instance default > bundle
-default. Phase commands pass their resolved mode to the agents they dispatch. The instruction is
-carried by every canonical skill and agent and by the entry files, and is inert until the
-`caveman` skill is installed (`/add-skill`); `workflow-doctor.mts` reports which state it is in.
-Detail and the per-vendor notes: `ai-framework/integrations/skill-defaults.md`.
+One brevity level per invocation, carried by every skill, agent and entry file, and inert until the `caveman` skill is installed. Precedence and per-vendor notes: `ai-framework/integrations/skill-defaults.md`.
 
 ## Subagent model routing
 
@@ -168,16 +143,8 @@ See `workflow/phases/`:
 - `4-ship.md`
 - `5-cooldown.md`
 
-The portable bundle contains the current phase documents. Older phase names may appear in historical records, but no `workflow/phases/_legacy/` directory is included. Use the current pipeline for active work.
-
 Hill updates and final verification are activities inside `/build` and `/ship-pitch`; they do not require separate `/hill` or `/verify` commands. Supporting skills such as `/impact`, `/ui-design`, and `/test-strategy` contribute to those phases without adding new pipeline stages.
 
 ## Process relations in the graph
 
-The pipeline above is also in the knowledge graph, so an agent entering a phase can ask what that phase depends on instead of searching for it.
-`ai-framework/workflow/relations.toon` declares, for each skill and agent, its `phase-doc`, the agents it `dispatches` and the rules it `reads`
-(or a `standalone` reason). A project's own skills, agents and rules go in `.project/relations.toon`, which a bundle sync never writes.
-Vendor adapters (`.opencode`, `.codex`, `.cursor`, `.agents`) are linked to their canonical `.claude` file with `mirrors`, and path mentions between docs
-become `references` edges (a file named by more than 20 others is boilerplate and gets none). `node ai-framework/scripts/graphify.mts explain .claude/skills/audit/SKILL.md`
-lists a phase's doc, roles and gating rules in one hop; `node ai-framework/scripts/graphify-relations.mts --check` (also part of `graphify.mts --check`) fails when a skill or agent
-has no entry, a target is missing, or an adapter has no canonical file.
+`ai-framework/workflow/relations.toon` declares each skill's and agent's phase doc, dispatched agents and rules (a project's own go in `.project/relations.toon`). `node ai-framework/scripts/graphify.mts explain <path>` lists them in one hop; `node ai-framework/scripts/graphify-relations.mts --check` validates them.
