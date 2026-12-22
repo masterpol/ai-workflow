@@ -37,6 +37,7 @@ Three checks cover local data that must stay out of Git or stay fresh:
   non-symlink `.project/` directory already exists. Run it only after approving the repair; it
   refuses linked or non-regular repair templates and never overwrites existing project files or credentials.
 - `--json` for machine-readable output; `--no-color` for plain text.
+- When the output is not a terminal (an agent's tool call, a pipe), passing lines are hidden and one line gives their count; `--verbose` prints every line. `setup-validator.mts` does the same.
 - `--live-opencode` adds `opencode debug config` to the default static adapter checks. Use it
   with Node only in a trusted project because OpenCode can load and run project plugins. The
   command can leave an OpenCode service running. When no OpenCode worker is active, use

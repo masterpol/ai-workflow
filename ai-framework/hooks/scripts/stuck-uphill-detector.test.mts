@@ -10,11 +10,12 @@ import type { RuntimeDeps } from "../../scripts/runtime/types.mts";
 const NOW = Date.parse("2026-03-01T00:00:00.000Z");
 const P = "/proj/.project/pitches";
 
-interface Fake { deps: RuntimeDeps; files: Map<string, string>; err: string[] }
+interface Fake { deps: RuntimeDeps; files: Map<string, string>; err: string[]; out: string[] }
 
 function fake(initial: Record<string, string>, dirs: string[] = [], throwOnAppend = false): Fake {
   const files = new Map(Object.entries(initial));
   const err: string[] = [];
+  const out: string[] = [];
   const deps = {
     path: nodePath.posix,
     fs: {
@@ -48,9 +49,9 @@ function fake(initial: Record<string, string>, dirs: string[] = [], throwOnAppen
     },
     clock: { now: () => NOW },
     proc: { cwd: () => "/proj", pid: 7 },
-    io: { stderr: { write: (t: string) => err.push(t) } },
+    io: { stdout: { write: (t: string) => out.push(t) }, stderr: { write: (t: string) => err.push(t) } },
   } as unknown as RuntimeDeps;
-  return { deps, files, err };
+  return { deps, files, err, out };
 }
 
 const HILL = "| Scope | Pos | Last |\n|---|---|---|\n| S1 api | Uphill (figuring out) | 2026-01-01 |\n| S2 ui | Downhill | 2026-01-02 |\n| S3 x | uphill | — |\nnot a row\n";
@@ -94,11 +95,12 @@ test("detectStuck needs 3 observations spanning at least 24 hours", () => {
   );
 });
 
-test("main warns on stderr for a stuck scope, appends audit lines, skips underscore pitches, exits 0", () => {
+test("main warns on stdout (what SessionStart adds to context) for a stuck scope, appends audit lines, skips underscore pitches, exits 0", () => {
   const old = ["2026-01-01T00:00:00.000Z", "2026-01-02T00:00:00.000Z", "2026-01-03T01:00:00.000Z"].map((t) => `${t}\tS1 api\tUphill (figuring out)\n`).join("");
   const f = fake({ [`${P}/a/hill.md`]: HILL, [`${P}/a/.hill-audit.log`]: old, [`${P}/_arch/hill.md`]: HILL });
   assert.equal(main([], f.deps), 0);
-  assert.deepEqual(f.err, ["[stuck-uphill] pitch=a scope=S1 api stuck at Uphill (figuring out) for 4 sessions over ~1416h. Re-shape or push to no-go?\n"]);
+  assert.deepEqual(f.err, []);
+  assert.deepEqual(f.out, ["[stuck-uphill] pitch=a scope=S1 api stuck at Uphill (figuring out) for 4 sessions over ~1416h. Re-shape or push to no-go?\n"]);
   assert.ok(f.files.get(`${P}/a/.hill-audit.log`)?.endsWith("2026-03-01T00:00:00.000Z\tS3 x\tuphill\n"));
   assert.equal(f.files.has(`${P}/_arch/.hill-audit.log`), false);
 });

@@ -7,7 +7,7 @@ description: Record a version-log entry in this bundle's VERSION and CHANGELOG.m
 
 > **Recommended capability profile:** `fast` — deterministic version bump and log entry. Use the paid fast route because the change summary can reference broad project/source content.
 
-> **Caveman mode:** resolve via `node ai-framework/scripts/skill-defaults.mts resolve-mode --phase utility --args-text "$ARGUMENTS"` (pass the raw, unparsed invocation text — the script extracts a `caveman=<mode>` token if present and ignores everything else; no `caveman=` mention is not an error, it just falls through to the instance/bundle default). If not `off` and the skill is installed and enabled (check `.project/skills/registry.json`), load it and follow it at that level before this skill's other instructions; pass the same resolved mode to any subagent this skill dispatches. If not installed, proceed normally — this is optional, never required.
+> **Caveman mode:** resolve with `node ai-framework/scripts/skill-defaults.mts resolve-mode --phase utility --args-text "$ARGUMENTS"` (the raw invocation text, as one argument). If the result is not `off` and the caveman skill is installed and enabled in `.project/skills/registry.json`, follow it at that level and pass the mode to every agent you dispatch; otherwise proceed normally.
 
 Run this in **this repo (`ai-workflow-portable`)**, not in a project that has unpacked the
 bundle. It is how the bundle tracks its own history, so `bundle-sync` (run inside target

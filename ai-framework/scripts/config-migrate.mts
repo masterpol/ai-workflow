@@ -232,7 +232,7 @@ function buildModel(base: string, deps: RuntimeDeps): Built | { error: string } 
 /** The default `models` block injected by the migrator; mirrors the current per-vendor table in `integrations/harnesses.md`. */
 export const DEFAULT_MODELS_TOON = [
   "models:",
-  "  claude:", "    fast:", "      model: claude-haiku-5-5", "    standard:", "      model: claude-sonnet-5-5", "    deep:", "      model: claude-opus-5-5",
+  "  claude:", "    fast:", "      model: claude-haiku-5-5", "    standard:", "      model: claude-sonnet-5-6", "    deep:", "      model: claude-fable-5-2",
   "  opencode:", "    fast:", "      model: opencode-go/minimax-m3.1-flash", "    standard:", "      model: opencode-go/minimax-m3", "    deep:", "      model: opencode-go/kimi-k2.7-code",
   "  codex:", "    fast:", "      model: gpt-6-luna", "      effort: high", "    standard:", "      model: gpt-6.2-sol", "      effort: medium", "    deep:", "      model: gpt-6.2-astra", "      effort: high",
 ].join("\n");

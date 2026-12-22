@@ -7,7 +7,7 @@ description: Audit knowledge graph. Checks for stale entries, unused patterns, i
 
 > **Recommended capability profile:** `standard` — staleness/promotion judgment on top of graphify.mts's mechanical checks. Select an available model using `ai-framework/integrations/harnesses.md`.
 
-> **Caveman mode:** resolve via `node ai-framework/scripts/skill-defaults.mts resolve-mode --phase utility --args-text "$ARGUMENTS"` (pass the raw, unparsed invocation text — the script extracts a `caveman=<mode>` token if present and ignores everything else; no `caveman=` mention is not an error, it just falls through to the instance/bundle default). If not `off` and the skill is installed and enabled (check `.project/skills/registry.json`), load it and follow it at that level before this skill's other instructions; pass the same resolved mode to any subagent this skill dispatches. If not installed, proceed normally — this is optional, never required.
+> **Caveman mode:** resolve with `node ai-framework/scripts/skill-defaults.mts resolve-mode --phase utility --args-text "$ARGUMENTS"` (the raw invocation text, as one argument). If the result is not `off` and the caveman skill is installed and enabled in `.project/skills/registry.json`, follow it at that level and pass the mode to every agent you dispatch; otherwise proceed normally.
 
 You are performing a **knowledge health check** — auditing the knowledge graph for quality, staleness, and improvement opportunities.
 
@@ -37,7 +37,7 @@ Read `.project/knowledge/index.md` and count entries by type:
 ```
 
 ### 2. Check for staleness
-For each entry, check:
+Run `node ai-framework/scripts/graphify.mts --check --json` first; it reports dead links, orphans and duplicate ids. Do not open every entry: read only entries it flags, plus entries whose frontmatter `updated` (one grep per folder) is older than 60 days. For those, check:
 - **Age**: Entries older than 60 days without updates may be stale
 - **Referenced files**: Do the files mentioned in `## Examples in Codebase` still exist?
 - **Related entries**: Are the `related:` links still valid?
@@ -51,7 +51,7 @@ For each entry, check:
 ```
 
 ### 3. Check usage (pattern references)
-Search `.project/pitches/*/` (pitch, plan, log, deviations, SHIPPED) and `.project/runs/*.md` for references to each knowledge entry:
+Count references with one search per folder (`.project/pitches/*/` and `.project/runs/*.md`) for all entry ids at once, not one search per entry:
 
 ```markdown
 ## Usage Report
@@ -78,7 +78,7 @@ Scan `.project/knowledge/issues/` for patterns that should graduate to rules:
 ```
 
 ### 5. Cross-reference validation
-Run `node ai-framework/scripts/graphify.mts --check --json` and use its report directly instead of
+Run `node ai-framework/scripts/graphify.mts --check --json --tags` and use its report directly instead of
 re-deriving this by hand — it already computes:
 - Orphaned entries (no `related`/`[[wiki-links]]` and no `tags`)
 - Broken links (a `related`/wiki-link target that doesn't resolve to any known entry id)
@@ -90,7 +90,7 @@ the script can't infer intent) and circular dependencies (not itself a problem, 
 if the loop obscures which entry is authoritative).
 
 ### 6. Tag coverage
-Take the tags from the same `--check --json` report used in step 5: its `tagIndex` maps each tag to the entry ids that carry it,
+Take the tags from the same `--check --json --tags` report used in step 5: its `tagIndex` maps each tag to the entry ids that carry it,
 so a tag's count is the length of its list. Do not count tags from `index.md`; it lists no tags. Check that tags are consistent
 and cover the codebase:
 ```markdown

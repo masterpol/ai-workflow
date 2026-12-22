@@ -8,7 +8,7 @@ description: Fast, compressed framing for a small task or a user rejection mid-f
 > **Recommended capability profile:** `standard` — bounded framing, no deep breadboarding. Select an available model using `ai-framework/integrations/harnesses.md`.
 
 Variant of `/shape` (`ai-framework/workflow/phases/0-shape.md`). Full `/shape` is unchanged; this is the short path.
-> **Caveman mode:** resolve via `node ai-framework/scripts/skill-defaults.mts resolve-mode --phase utility --args-text "$ARGUMENTS"` (pass the raw, unparsed invocation text — the script extracts a `caveman=<mode>` token if present and ignores everything else; no `caveman=` mention is not an error, it just falls through to the instance/bundle default). If not `off` and the skill is installed and enabled (check `.project/skills/registry.json`), load it and follow it at that level before this skill's other instructions; pass the same resolved mode to any subagent this skill dispatches. If not installed, proceed normally — this is optional, never required.
+> **Caveman mode:** resolve with `node ai-framework/scripts/skill-defaults.mts resolve-mode --phase utility --args-text "$ARGUMENTS"` (the raw invocation text, as one argument). If the result is not `off` and the caveman skill is installed and enabled in `.project/skills/registry.json`, follow it at that level and pass the mode to every agent you dispatch; otherwise proceed normally.
 
 ## When to use
 

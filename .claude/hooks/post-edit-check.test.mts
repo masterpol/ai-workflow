@@ -42,11 +42,11 @@ test("clean file passes silently", async () => {
   assert.deepEqual([f.out, f.err], [[], []]);
 });
 
-test("hardcoded secret blocks with exit 2 and a stderr summary", async () => {
+test("hardcoded secret blocks with exit 2, and stderr carries the cause as well as the count", async () => {
   const f = fake({ "/p/a.js": 'const k = "sk-abcdefghijklmnopqrstuvwxyz123";\n' });
   assert.equal(await check(edit("/p/a.js"), f.deps), 2);
-  assert.equal(f.out.join(""), "\n🔍 Post-edit check [a.js]:\n  ❌ SECURITY: Possible OpenAI-style API key detected — use environment variables instead\n");
-  assert.equal(f.err.join(""), "\n1 critical issue(s) — fix before proceeding.\n");
+  assert.deepEqual(f.out, []);
+  assert.equal(f.err.join(""), "\n🔍 Post-edit check [a.js]:\n  ❌ SECURITY: Possible OpenAI-style API key detected — use environment variables instead\n\n1 critical issue(s) — fix before proceeding.\n");
 });
 
 test("each secret pattern is detected", async () => {
@@ -59,7 +59,7 @@ test("each secret pattern is detected", async () => {
   for (const [content, name] of cases) {
     const f = fake({ "/p/a.js": content });
     assert.equal(await check(edit("/p/a.js"), f.deps), 2, name);
-    assert.match(f.out.join(""), new RegExp(`Possible ${name} detected`));
+    assert.match(f.err.join(""), new RegExp(`Possible ${name} detected`));
   }
 });
 
@@ -94,11 +94,19 @@ test("test files skip console.log and any checks", async () => {
 
 test("skips non-checkable extensions, tooling directories and missing paths", async () => {
   const bad = 'const k = "sk-abcdefghijklmnopqrstuvwxyz123";';
-  const f = fake({ "/p/a.md": bad, "/p/node_modules/x.js": bad, "/p/dist/x.js": bad, "/p/build/x.js": bad, "/p/.claude/x.js": bad });
-  for (const file of ["/p/a.md", "/p/node_modules/x.js", "/p/dist/x.js", "/p/build/x.js", "/p/.claude/x.js", "/p/missing.js"]) {
+  const f = fake({ "/p/a.md": bad, "/p/node_modules/x.js": bad, "/p/dist/x.js": bad, "/p/build/x.js": bad, "/p/.claude/x.js": bad, "/p/.claude/worktrees/w/.claude/hooks/x.js": bad }, "", "/p");
+  for (const file of ["/p/a.md", "/p/node_modules/x.js", "/p/dist/x.js", "/p/build/x.js", "/p/.claude/x.js", "/p/.claude/worktrees/w/.claude/hooks/x.js", "/p/missing.js"]) {
     assert.equal(await check(edit(file), f.deps), 0, file);
   }
-  assert.deepEqual(f.out, []);
+  assert.deepEqual([f.out, f.err], [[], []]);
+});
+
+test("source in a worktree under .claude/worktrees, or with .claude only in a name, is still checked", async () => {
+  const bad = 'const k = "sk-abcdefghijklmnopqrstuvwxyz123";';
+  const f = fake({ "/p/.claude/worktrees/w/src/a.js": bad, "/p/src/my.claude.js": bad, "/q/.claude/b.js": bad }, "", "/p");
+  for (const file of ["/p/.claude/worktrees/w/src/a.js", "/p/src/my.claude.js", "/q/.claude/b.js"]) {
+    assert.equal(await check(edit(file), f.deps), 2, file);
+  }
 });
 
 test("main never blocks on empty, malformed or odd payloads", async () => {
@@ -147,8 +155,8 @@ test("TypeScript syntax errors from the project's own typescript block with exit
     const file = nodePath.join(p.dir, "bad.ts");
     fs.writeFileSync(file, "const a = 1;\nconst b = BAD;\n");
     assert.equal(await check(edit(file), p.deps), 2);
-    assert.match(p.out.join(""), /SYNTAX: Parse error at line 2 — boom/);
-    assert.match(p.out.join(""), /SYNTAX: Parse error at line \? — chain/);
+    assert.match(p.err.join(""), /SYNTAX: Parse error at line 2 — boom/);
+    assert.match(p.err.join(""), /SYNTAX: Parse error at line \? — chain/);
     assert.match(p.err.join(""), /2 critical issue\(s\)/);
     const ok = nodePath.join(p.dir, "ok.tsx");
     fs.writeFileSync(ok, "const a = 1;\n");
@@ -182,7 +190,7 @@ for (const extension of ["mts", "cts"]) {
     const file = `/p/source.${extension}`;
     const f = fake({ [file]: 'password = "hunter22"' });
     assert.equal(await check(edit(file), f.deps), 2);
-    assert.match(f.out.join(""), /hardcoded password/);
+    assert.match(f.err.join(""), /hardcoded password/);
   });
   test(`recognizes ${extension} test fixtures and skips console/any warnings`, async () => {
     const file = `/p/source.test.${extension}`;
@@ -196,7 +204,7 @@ for (const extension of ["mts", "cts"]) {
       const file = nodePath.join(p.dir, `bad.${extension}`);
       fs.writeFileSync(file, "const b = BAD;\n");
       assert.equal(await check(edit(file), p.deps), 2);
-      assert.match(p.out.join(""), /SYNTAX: Parse error/);
+      assert.match(p.err.join(""), /SYNTAX: Parse error/);
     } finally { fs.rmSync(p.dir, { recursive: true, force: true }); }
   });
 }

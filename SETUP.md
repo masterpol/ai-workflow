@@ -29,11 +29,14 @@ ai-workflow-portable/
 ├── .claude/                     ← Claude Code role prompts, skills, and hooks
 ├── .opencode/                   ← OpenCode commands + native role adapters
 ├── .codex/                      ← Codex configuration + native role adapters
-└── .agents/                     ← Codex-native phase skills
+├── .agents/                     ← Codex-native phase skills
+└── .cursor/                     ← Cursor role and skill copies (shipped; regenerated from .claude/)
 ```
 
 Nothing here is project-specific. Secrets, local settings, and prior project data are
-intentionally **excluded**. The per-project layer (`.project/` and `AGENTS.md` project specifics)
+intentionally **excluded** from the release archive (`.gitattributes` marks `.project/`, `graphify-out/` and
+`critique-out/` as `export-ignore`). A git clone of the bundle repository still has them: if `.project/` came
+from the bundle and not from this project, export the bundle with `git archive HEAD | tar x -C <folder>` and install from that. The per-project layer (`.project/` and `AGENTS.md` project specifics)
 is generated in Steps 3–4.
 
 ---
@@ -106,7 +109,7 @@ if a harness requires them.
 - `ai-workflow-portable/.claude/` → `<root>/.claude/`  *(merge if `.claude/` already exists — never overwrite an existing `settings.local.json`)*
 - `ai-workflow-portable/AGENTS.md` → `<root>/AGENTS.md`  *(see Step 2 for tool nuances)*
 - `ai-workflow-portable/CLAUDE.md` → `<root>/CLAUDE.md`  *(the self-triggering bootstrap — see below)*
-- `ai-workflow-portable/.opencode/{opencode.json,commands/,agents/,plugins/,package.json}` → `<root>/.opencode/`
+- `ai-workflow-portable/.opencode/{opencode.json,commands/,agents/,plugins/}` → `<root>/.opencode/`
 - `ai-workflow-portable/.codex/` → `<root>/.codex/` and `ai-workflow-portable/.agents/` → `<root>/.agents/`
 - `.claude/agents/*.md` → `<root>/.cursor/agents/` and `.claude/skills/*/` → `<root>/.cursor/skills/`
   *(Cursor uses the same agent and skill format; after copying the rest, run
@@ -350,7 +353,7 @@ Claude Code's `.claude/settings.json` ships with the workflow-capture hooks and 
 (silent while Orca is off) enabled. Merge it with an existing settings file; never overwrite `settings.local.json`.
 
 The token report is optional and needs no hook. To use it, run
-`node ai-framework/scripts/token-tool.mts install` once, then `node ai-framework/scripts/token-usage-report.mts`, which writes
+`node ai-framework/scripts/token-tool.mts install` once, then `node ai-framework/scripts/token-tool.mts report`, which writes
 `.project/metrics/tokens.toon`. It runs
 the pinned ccusage offline with telemetry off and reads only usage numbers from local agent logs. Pitch attribution
 starts when the session ledger starts, and Cursor is not tracked. Details: `ai-framework/docs/token-consumption.md`.
@@ -374,10 +377,10 @@ Minimal merge for the post-edit and hill-chart hooks:
 {
   "hooks": {
     "PostToolUse": [
-      { "matcher": "Edit|Write", "hooks": [ { "type": "command", "command": "node --experimental-strip-types --disable-warning=ExperimentalWarning .claude/hooks/post-edit-check.mts" } ] }
+      { "matcher": "Edit|Write", "hooks": [ { "type": "command", "command": "node --experimental-strip-types --disable-warning=ExperimentalWarning \"$CLAUDE_PROJECT_DIR/.claude/hooks/post-edit-check.mts\"" } ] }
     ],
     "SessionStart": [
-      { "matcher": "*", "hooks": [ { "type": "command", "command": "node --experimental-strip-types --disable-warning=ExperimentalWarning ai-framework/hooks/scripts/stuck-uphill-detector.mts" } ] }
+      { "matcher": "*", "hooks": [ { "type": "command", "command": "node --experimental-strip-types --disable-warning=ExperimentalWarning \"$CLAUDE_PROJECT_DIR/ai-framework/hooks/scripts/stuck-uphill-detector.mts\"" } ] }
     ]
   }
 }
@@ -395,7 +398,7 @@ plugin enables automatically after restart. Codex has only the Orca startup hook
 Confirm the install works end-to-end:
 
 1. **Files present:** `ai-framework/`, `.claude/agents/`, `.claude/skills/` (pipeline
-   skills), `.opencode/{opencode.json,commands/,agents/,plugins/,package.json}`, `.codex/` + `.agents/`,
+   skills), `.opencode/{opencode.json,commands/,agents/,plugins/}`, `.codex/` + `.agents/`,
    `.cursor/{agents/,skills/}`, `.project/` scaffold, `AGENTS.md`, and a `CLAUDE.md` that is either the full
    mirror or a valid one-line `@AGENTS.md` import kept from before (not the Step-1 bootstrap stub — confirm it was
    replaced or kept in Step 4).

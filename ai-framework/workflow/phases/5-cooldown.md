@@ -30,6 +30,9 @@ Walk the knowledge graph — traverse `graphify-out/graph.json` (`links` whose `
 | Pattern with `confidence: high` | Promote to **hard rule** referenced by relevant subagent prompts |
 | Issue with `confidence: low` for 60+ days | Archive (move to `_archive/`) |
 | Same root cause across 2+ ships | Bundle into a candidate rule |
+| Same issue class in 2+ later `pitches/*/deviations.md`, **even if the issue is marked `resolved`** (fixed once is not codified) | Promote to a candidate **rule** |
+
+Scan `deviations.md` across pitches for repeated issue references, not only issue metadata.
 
 User approves each promotion individually before write.
 
@@ -66,7 +69,7 @@ Triggered: automatic / manual
 ## Promotions proposed
 | Source | Target rule file | Reason | Approve? |
 |--------|-----------------|--------|----------|
-| issue/wizard-lossy-round-trip (3 refs) | ai-framework/rules/data-roundtrip.md | Recurring class | ☐ |
+| issue/<entry-id> (3 refs) | ai-framework/rules/<rule>.md | Recurring class | ☐ |
 
 ## Parked pitches review
 - {slug}: revive (context shifted) / keep parked / discard
@@ -83,8 +86,9 @@ Triggered: automatic / manual
 
 User reviews the report and explicitly approves:
 - Rule promotions (each individually)
-- Parked pitch revivals
+- Parked pitch revivals and discards
 - Archive moves
+- Followup bundles (items → candidate pitch slug)
 
 Approved actions are then applied: rules written, pitches moved, archives moved. If any archive
 or promotion changed what's in `.project/knowledge/`, rebuild the graph:
@@ -102,6 +106,7 @@ User can override: `/cooldown --force` to run early; `/cooldown --skip` to defer
 - Approved rule promotions written to `ai-framework/rules/`
 - Approved pitch revivals moved out of `_parked/`
 - Approved archives moved to `_archive/`
+- Updated `pitches/_followups.md`
 - Rebuilt `graphify-out/graph.json` + `index.md` if knowledge entries changed
 
 ## Confirmation gate

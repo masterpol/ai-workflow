@@ -1,6 +1,6 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
-  "_comment": "Portable wiring template for the current hook set. This file is NOT auto-loaded \u2014 copy the entries you want into .claude/settings.json (or settings.local.json) to activate them. pre-ship-verify.mts is not an event hook; it is a script the /ship-pitch phase runs.",
+  "_comment": "Portable wiring template for the current hook set. This file is NOT auto-loaded — copy the entries you want into .claude/settings.json (or settings.local.json) to activate them. pre-ship-verify.mts is not an event hook; it is a script the /ship-pitch phase runs.",
   "hooks": {
     "PreToolUse": [
       {
@@ -11,17 +11,7 @@
             "command": "node --experimental-strip-types --disable-warning=ExperimentalWarning \"$CLAUDE_PROJECT_DIR/ai-framework/hooks/scripts/workflow-notice.mts\" dev-server"
           }
         ],
-        "description": "Block dev servers outside tmux - ensures you can access logs"
-      },
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node --experimental-strip-types --disable-warning=ExperimentalWarning \"$CLAUDE_PROJECT_DIR/ai-framework/hooks/scripts/workflow-notice.mts\" push"
-          }
-        ],
-        "description": "Reminder before git push to review changes"
+        "description": "Block dev servers outside tmux (a tmux command or a session inside tmux passes) - ensures you can access logs"
       },
       {
         "matcher": "Skill",
@@ -29,7 +19,7 @@
           {
             "type": "command",
             "command": "AI_WORKFLOW_RUNNER=node node --experimental-strip-types --disable-warning=ExperimentalWarning \"$CLAUDE_PROJECT_DIR/ai-framework/hooks/scripts/orca-start-hook.mts\"",
-            "timeout": 8
+            "timeout": 12
           }
         ],
         "description": "Check Orca readiness before workflow phases; block when requested but unavailable"
@@ -77,7 +67,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node --experimental-strip-types --disable-warning=ExperimentalWarning \".claude/hooks/post-edit-check.mts\""
+            "command": "node --experimental-strip-types --disable-warning=ExperimentalWarning \"$CLAUDE_PROJECT_DIR/.claude/hooks/post-edit-check.mts\""
           }
         ],
         "description": "Deterministic post-edit quality gate: blocks on hardcoded-secret formats and TS syntax errors; warns on console.log, any, TODO comments and files over 150 lines"
@@ -111,7 +101,7 @@
           {
             "type": "command",
             "command": "AI_WORKFLOW_RUNNER=node node --experimental-strip-types --disable-warning=ExperimentalWarning \"$CLAUDE_PROJECT_DIR/ai-framework/hooks/scripts/orca-start-hook.mts\"",
-            "timeout": 8
+            "timeout": 12
           }
         ],
         "description": "Check Orca readiness before workflow phases; block when requested but unavailable"

@@ -8,7 +8,7 @@
           {
             "type": "command",
             "command": "workflow_root=$(git rev-parse --show-toplevel 2>/dev/null) || { printf '%s\\n' 'Orca requested but not ready: project-root-unavailable. Run the Codex startup check from the project root before continuing.' >&2; exit 2; }; AI_WORKFLOW_RUNNER=node node --experimental-strip-types --disable-warning=ExperimentalWarning \"$workflow_root/ai-framework/hooks/scripts/orca-start-codex-hook.mts\" --root \"$workflow_root\"",
-            "timeout": 8
+            "timeout": 12
           }
         ]
       }

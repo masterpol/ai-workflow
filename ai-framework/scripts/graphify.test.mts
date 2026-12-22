@@ -192,6 +192,17 @@ test("--check on a clean tree: exit 0, CLEAN, nothing written", () => {
   assert.deepEqual(f.err, []);
 });
 
+test("--check warns when the built graph on disk predates the entries, and stays quiet when it matches", () => {
+  const built = (total: number): string => JSON.stringify({ graph: { workflow: { stats: { total, edges: 2 } } }, nodes: [], links: [] });
+  const stale = fake({ ...cleanTree(), [`${ROOT}/graphify-out/graph.json`]: built(1) });
+  assert.equal(main(["--check"], stale.deps), 0);
+  assert.match(stale.out.join(""), /WARN  graphify-out\/graph\.json: built graph is out of date .*1 entries and 2 links on disk, 2 and 2 now/);
+  assert.match(stale.out.join(""), /Graph status: OK WITH WARNINGS \(1\)/);
+  const fresh = fake({ ...cleanTree(), [`${ROOT}/graphify-out/graph.json`]: built(2) });
+  assert.equal(main(["--check"], fresh.deps), 0);
+  assert.match(fresh.out.join(""), /Graph status: CLEAN\n/);
+});
+
 test("--check with a duplicate id fires: exit 1, NEEDS ATTENTION (guard must not be removed)", () => {
   const f = fake({
     ...cleanTree(),
@@ -327,7 +338,7 @@ test("--json prints stats, problems, wrote flag and files", () => {
   const f = fake(cleanTree());
   assert.equal(main(["--json"], f.deps), 0);
   const report = JSON.parse(f.out.join(""));
-  assert.deepEqual(Object.keys(report), ["stats", "problems", "wrote", "files", "tagIndex"]);
+  assert.deepEqual(Object.keys(report), ["stats", "problems", "wrote", "files"]);
   assert.equal(report.wrote, true);
   assert.deepEqual(report.problems, []);
   assert.deepEqual(Object.keys(report.stats), ["total", "decisions", "patterns", "entities", "issues", "edges", "brokenLinks", "orphans", "decisionStatus"]);
@@ -557,13 +568,16 @@ test("the index's Traversal section says tags and links are in graphify-out/grap
   assert.match(index, /Tags and links for these entries are in `graphify-out\/graph\.json`/);
 });
 
-test("--check --json carries tagIndex: tag to sorted entry ids, and an empty object when no entry has tags", () => {
+test("--check --json --tags carries tagIndex: tag to sorted entry ids, and an empty object when no entry has tags; without --tags it is left out", () => {
   const tagged = fake(cleanTree());
-  assert.equal(main(["--check", "--json"], tagged.deps), 0);
+  assert.equal(main(["--check", "--json", "--tags"], tagged.deps), 0);
   assert.deepEqual(JSON.parse(tagged.out.join("")).tagIndex, { alpha: ["a-pattern", "b-pattern"] });
   const untagged = fake({ [`${KNOW}/patterns/bare.md`]: "---\nid: bare\ntype: pattern\n---\n# Bare\n" });
-  assert.equal(main(["--check", "--json"], untagged.deps), 0);
+  assert.equal(main(["--check", "--json", "--tags"], untagged.deps), 0);
   assert.deepEqual(JSON.parse(untagged.out.join("")).tagIndex, {});
+  const plain = fake(cleanTree());
+  assert.equal(main(["--check", "--json"], plain.deps), 0);
+  assert.equal("tagIndex" in JSON.parse(plain.out.join("")), false);
 });
 
 // ---- workflow relations overlay ---------------------------------------------------------------------------------

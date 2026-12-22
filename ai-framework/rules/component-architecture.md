@@ -153,7 +153,7 @@ component SchoolCard(school, onDelete?):
 - A section of UI has its own loading/error states
 - A piece of UI has its own event handlers or local state
 - You need to test a piece of logic in isolation
-- The parent component exceeds the line-count guideline
+- The parent component exceeds the line-count limit
 
 ### Extract a hook/composable when:
 - The same data-fetching + transformation pattern appears in 2+ components
@@ -169,43 +169,6 @@ component SchoolCard(school, onDelete?):
 
 ## Folder Structure by Feature
 
-Adapt the shape below to your project's actual layout (single app, monorepo, etc.) — the
-principle is what matters, not the literal folder names.
-
-```text
-<web-workspace>/components/
-├── ui/                              # Design-system primitives — DO NOT MODIFY directly
-│   ├── button.*
-│   ├── card.*
-│   └── ...
-├── shared/                          # Shared across features
-│   ├── empty-state.*                # Generic empty state
-│   ├── confirm-dialog.*             # Reusable confirmation modal
-│   ├── data-table.*                 # Generic data table wrapper
-│   ├── loading-skeleton.*           # Common skeleton patterns
-│   └── page-header.*                # Page title + description + actions
-├── layout/                          # App-level layout
-│   ├── dashboard-sidebar.*
-│   ├── dashboard-topbar.*
-│   └── role-gate.*
-├── features/                        # Feature-specific (domain)
-│   ├── schools/
-│   │   ├── school-card.*            # Presentation
-│   │   ├── school-list.*            # Presentation
-│   │   ├── school-list-container.*  # Data container
-│   │   ├── create-school-form.*     # Form with mutation
-│   │   └── school-settings.*        # Settings panel
-│   ├── members/
-│   │   ├── member-list.*
-│   │   ├── member-list-container.*
-│   │   ├── invite-form.*
-│   │   └── member-role-badge.*
-│   └── onboarding/
-│       ├── role-selector.*
-│       └── school-join.*
-```
-
-### Rules:
 - `components/ui/` — design-system primitives only. Never modify directly.
 - `components/shared/` — reusable across features. No domain-specific logic.
 - `components/layout/` — app shell components, used in layouts.
@@ -276,47 +239,6 @@ renderer without updating the others creates visual drift bugs that are hard to 
 
 Once you've hit a drift bug from this class of issue, log it under `.project/knowledge/issues/`
 (e.g. `dual-renderer-parity`, `<renderer>-css-specificity-mismatch`).
-
-## Framework-Specific Extension Patterns (Rich Text, Drag-and-Drop, etc.)
-
-Rich-text editors, drag-and-drop libraries, and similar systems have their own extension/plugin
-architectures (registries, node/widget types, plugin state) that vary a lot between libraries
-and have no generic equivalent worth prescribing here.
-
-Once you build this kind of thing for real — a shared extension registry, a plugin-state-driven
-overlay pattern for transient UI, or a rule about which extensions belong in a shared registry
-vs. wired inline per host — record the concrete pattern under
-`.project/knowledge/patterns/`, including the library involved, the failure mode it prevents,
-and the canonical implementation file to reference. That written-down pattern is more useful to
-future sessions than a generic paragraph could be.
-
-## Tool Renderer Coverage
-
-If your project has a pluggable "tool"/"action" system (e.g. tools an AI agent can call, plugins
-a workflow can invoke), every registered tool **must have a corresponding UI renderer**. Missing
-renderers cause raw/unstyled output to leak to users.
-
-**When adding a new tool:**
-1. Register the tool in the tool definitions
-2. Add a rendering case for the tool's result type in your result-renderer component
-3. Choose the appropriate renderer style:
-   - **Context/retrieval tools** → minimal pill/badge (tool name + brief status)
-   - **Output/generation tools** → full card with structured display
-
-Log a `.project/knowledge/issues/` entry the first time a missing renderer ships, to catch the
-class going forward.
-
-## Tool Scoping by Intent Mode
-
-Tools/actions exposed to an AI agent or a mode-based UI must follow the **principle of least
-privilege** — only expose what's relevant to the current mode or intent. Including tools from
-other modes causes the agent (or user) to reach for irrelevant actions.
-
-- Content mode → content generation tools only
-- Analysis mode → analysis/retrieval tools only
-- Review each mode's tool list when adding new tools
-
-Log a `.project/knowledge/issues/` entry if this class of bug shows up in your project.
 
 ## Forms Pattern
 

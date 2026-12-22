@@ -30,7 +30,20 @@ import { MAX_SOURCE_BYTES } from "./runtime/validate.mts";
 import { parseUntrusted } from "./runtime/bun.mts";
 import type { RuntimeDeps } from "./runtime/types.mts";
 
-const TS_PARSE_SCRIPT = 'const m=require("module"),fs=require("fs");if(typeof m.stripTypeScriptTypes!=="function")process.exit(3);m.stripTypeScriptTypes(fs.readFileSync(process.argv[1],"utf8"));';
+// Both run under plain `node -e` (CommonJS) and parse TypeScript by stripping types; exit 3 means this Node cannot. Shared with setup-validator.mts.
+/** One file: exits 1 with the parser message on a syntax error. */
+export const TS_PARSE_SCRIPT = 'const m=require("module"),fs=require("fs");if(typeof m.stripTypeScriptTypes!=="function")process.exit(3);m.stripTypeScriptTypes(fs.readFileSync(process.argv[1],"utf8"));';
+/** Every path in one process: prints the indices that parse. A file it does not list is re-checked alone, for the exact diagnosis. */
+export const TS_BATCH_PARSE_SCRIPT = 'const m=require("module"),fs=require("fs");if(typeof m.stripTypeScriptTypes!=="function")process.exit(3);const parsed=[];process.argv.slice(1).forEach((f,i)=>{try{m.stripTypeScriptTypes(fs.readFileSync(f,"utf8"));parsed.push(i)}catch{}});process.stdout.write(JSON.stringify({parsed}));';
+/** Indices the batch run proved parse; empty for any other exit or output, so the caller falls back to one process per file. */
+export function batchParsed(code: number | null | undefined, stdout: string, count: number): number[] {
+  if (code !== 0) return [];
+  try {
+    const parsed: unknown = (JSON.parse(stdout) as { parsed?: unknown })?.parsed;
+    if (!Array.isArray(parsed) || !parsed.every((index) => Number.isInteger(index) && index >= 0 && index < count)) return [];
+    return [...new Set(parsed as number[])];
+  } catch { return []; }
+}
 const MCP_REFRESH = "run node ai-framework/scripts/mcp.mts check";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MCP_IGNORE_RULES = [ACCESS_PATH, LEDGER_PATH, JOURNAL_PATH] as const;
@@ -76,10 +89,14 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
   const root = deps.proc.cwd();
   const fix = argv.includes("--fix");
   const json = argv.includes("--json");
-  const color = !json && !argv.includes("--no-color") && !deps.proc.env.NO_COLOR;
+  // A pipe is usually an agent: passing lines cost context and say nothing. --verbose restores them.
+  const quiet = !json && !deps.io.stdout.isTTY && !argv.includes("--verbose");
+  // Colour is for a terminal: a pipe or an agent's tool call gets plain text.
+  const color = !json && deps.io.stdout.isTTY && !argv.includes("--no-color") && !deps.proc.env.NO_COLOR;
   const bun = deps.proc.versions ? Boolean(deps.proc.versions.bun) : deps.runtime === "bun";
   interface CheckResult { status: string; name: string; detail: string }
   const results: CheckResult[] = [];
+  const recorded = new Set<string>();
 
   const colors: Record<string, string> = {
     pass: "\u001b[32m",
@@ -172,9 +189,13 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
   function record(status: string, name: string, detail: string): void {
     const safe = (text: string): string => text.replace(/[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "");
     name = safe(name); detail = safe(detail);
+    // Several checks vouch for the same file; one identical line is enough.
+    const key = `${status}\n${name}\n${detail}`;
+    if (recorded.has(key)) return;
+    recorded.add(key);
     const result = { status, name, detail };
     results.push(result);
-    if (!json) {
+    if (!json && !(quiet && status === "pass")) {
       deps.io.stdout.write(`${paint(status, status.toUpperCase().padEnd(5))} ${name}: ${detail}\n`);
     }
   }
@@ -377,15 +398,15 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
     if (!executable) {
       problems.push("startup command does not execute the adapter with supported wiring");
     }
-    if ((commandEntry as Record<string, unknown>).timeout !== 8) {
-      problems.push("timeout is not 8");
+    if ((commandEntry as Record<string, unknown>).timeout !== 12) {
+      problems.push("timeout is not 12");
     }
 
     if (problems.length) {
       record("fail", name, problems.join("; "));
       return;
     }
-    record("pass", name, "UserPromptSubmit wired to orca-start-codex-hook.mts with Node runner, root argument, and 8s timeout");
+    record("pass", name, "UserPromptSubmit wired to orca-start-codex-hook.mts with Node runner, root argument, and 12s timeout");
   }
 
   // Claude Code counterpart of the Codex wiring check: the Orca start hook must be registered for both the Skill
@@ -409,11 +430,11 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
         return ((group as Record<string, unknown>).hooks as unknown[]).map((hook) => ({ matcher: (group as Record<string, unknown>).matcher, hook: hook as Record<string, unknown> }));
       }).filter(({ hook }) => hook && typeof hook.command === "string" && hook.command.includes("ai-framework/hooks/scripts/orca-start-hook.mts"));
       if (!entries.length) { problems.push(`${event} does not register orca-start-hook.mts`); continue; }
-      const wired = entries.find(({ matcher: m, hook }) => m === matcher && hook.type === "command" && hook.command === expected && hook.timeout === 8);
+      const wired = entries.find(({ matcher: m, hook }) => m === matcher && hook.type === "command" && hook.command === expected && hook.timeout === 12);
       if (!wired) problems.push(`${event} (matcher ${JSON.stringify(matcher)}) must run exactly AI_WORKFLOW_RUNNER=node node --experimental-strip-types --disable-warning=ExperimentalWarning "$CLAUDE_PROJECT_DIR/ai-framework/hooks/scripts/orca-start-hook.mts" with timeout 8`);
     }
     if (problems.length) { record("fail", name, problems.join("; ")); return; }
-    record("pass", name, "PreToolUse (Skill) and UserPromptExpansion wired to orca-start-hook.mts with the Node runner and 8s timeout");
+    record("pass", name, "PreToolUse (Skill) and UserPromptExpansion wired to orca-start-hook.mts with the Node runner and 12s timeout");
   }
 
   async function checkClaudeCaptureWiring() {
@@ -522,8 +543,22 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
 
   async function checkSyntax(scripts: string[]): Promise<void> {
     const env = { ...deps.proc.env, AI_WORKFLOW_RUNNER: "node" };
+    // One process parses every TypeScript file; only a file it does not clear gets its own process below.
+    const typed = bun ? [] : scripts.filter((file) => /\.(mts|ts)$/.test(file));
+    const present = await Promise.all(typed.map((file) => exists(absolute(file))));
+    const typedFiles = typed.filter((_, index) => present[index]);
+    const cleared = new Set<string>();
+    if (typedFiles.length > 1) {
+      const batch = await runProcess(deps.proc.execPath, ["-e", TS_BATCH_PARSE_SCRIPT, ...typedFiles.map(absolute)], { env });
+      for (const index of batchParsed(batch.code, batch.stdout, typedFiles.length)) cleared.add(typedFiles[index]);
+    }
     const skipped = await Promise.all(scripts.map(async (file) => {
       if (!(await requireFile(file, false))) return false;
+      if (cleared.has(file)) {
+        record("pass", file, "present");
+        record("pass", file, "valid Node.js syntax");
+        return false;
+      }
       if (bun) {
         // This read is in-process, so links, special files and oversized files stay unchecked.
         const source = await Promise.resolve().then(() => readProjectText(root, file, MAX_SOURCE_BYTES, deps)).catch(() => null);
@@ -1452,7 +1487,9 @@ export async function main(argv: string[], deps: RuntimeDeps): Promise<number> {
       if (results.some((result) => result.name === ".project" && result.status === "info")) {
         deps.io.stdout.write("Setup: no .project is installed yet. Run /setup in the target application and approve its generated context files before starting the pipeline.\n");
       }
-      deps.io.stdout.write(`Validated ${results.filter((result) => result.status === "pass").length} checks. Use --json for machine-readable output or --no-color for plain text.\n`);
+      const passed = results.filter((result) => result.status === "pass").length;
+      if (quiet && passed > 0) deps.io.stdout.write(`${passed} passing checks hidden; --verbose shows them.\n`);
+      deps.io.stdout.write(`Validated ${passed} checks. Use --json for machine-readable output or --no-color for plain text.\n`);
     }
     return failures.length > 0 ? 1 : 0;
   }

@@ -229,6 +229,15 @@ export function loadManifest(deps: RuntimeDeps): Check[] | null {
   return list;
 }
 
+/** Lines of a failing check's output that are shown; the cause is almost always at the end. */
+export const FAILURE_TAIL_LINES = 40;
+export function failureTail(output: string): string {
+  const lines = output.replace(/\n$/, "").split("\n");
+  if (lines.length === 1 && lines[0] === "") return "";
+  const kept = lines.slice(-FAILURE_TAIL_LINES);
+  return `${lines.length > kept.length ? `[pre-ship-verify] ... ${lines.length - kept.length} earlier line(s) omitted\n` : ""}${kept.join("\n")}\n`;
+}
+
 export async function runCheck(check: Check, deps: RuntimeDeps): Promise<CheckResult> {
   deps.io.stdout.write(`[pre-ship-verify] running ${check.name} (source: ${check.source})...\n`);
   let result;
@@ -250,11 +259,12 @@ export async function runCheck(check: Check, deps: RuntimeDeps): Promise<CheckRe
     deps.io.stderr.write(`[pre-ship-verify] ${check.name}: executable not found\n`);
     return { name: check.name, ok: false, code: 127, required: check.required, errorCode: "ENOENT" };
   }
-  if (result.stdout) deps.io.stdout.write(result.stdout);
+  // A passing check's output is noise in the caller's context: the result line says it passed. A failing one shows its tail.
   if (result.status === 0 && result.signal === null && result.errorCode === undefined) {
     return { name: check.name, ok: true, required: check.required };
   }
-  if (result.stderr) deps.io.stderr.write(result.stderr);
+  const tail = failureTail(`${result.stdout ?? ""}${result.stdout && !result.stdout.endsWith("\n") ? "\n" : ""}${result.stderr ?? ""}`);
+  if (tail) deps.io.stderr.write(tail);
   return { name: check.name, ok: false, code: result.status === 0 ? 1 : result.status ?? 1, required: check.required,
     ...(result.errorCode ? { errorCode: result.errorCode } : {}), ...(result.signal ? { signal: result.signal } : {}) };
 }

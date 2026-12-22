@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Frame the problem, set appetite, and bound the work — *before* engineering. Most recurring failures (lossy round-trips, OpenAI strict-mode rejections, dndkit ordering, build-gate misses) are rabbit-hole classes that pre-shaping catches at this phase for a fraction of the cost of catching them post-implementation.
+Frame the problem, set appetite, and bound the work — *before* engineering. Most recurring failures are rabbit-hole classes that pre-shaping catches at this phase for a fraction of the cost of catching them post-implementation.
 
 ## Trigger
 
@@ -21,11 +21,8 @@ decisions). Also check `ai-framework/rules/` and `.project/rules/*.md` for any e
 constraint on the area the pitch touches (e.g. an auth-related pitch should surface
 `.project/rules/backend.md`'s auth-guard pattern here, not discover it for the first time at
 `/build`). Surface 3-5 hits inline before any writing. This is what catches "we already learned
-this" — examples that would have been pre-empted:
-
-- pitch about wizard or upsert flows → hits `wizard-lossy-round-trip-and-openai-strict`
-- pitch touching AI prompts → hits `generation-skill-coverage-weakness`, `step-generation-schema-chat-bugs`
-- pitch touching a component library's polymorphic/slot pattern → hits memory `<framework>-build-gate-required`
+this": a pitch touching an area with a recorded issue or pattern cites that entry (`issues/<entry-id>`) in its
+"Knowledge consulted" section.
 
 ### 2. Set boundaries
 
@@ -77,7 +74,9 @@ Within `/shape`, skip only for non-AI small-batch work; changes to AI behavior r
 or file location. Bug-fix and hotfix bypass this pre-bet step under the overview's direct workflows, but their
 AI-prompt scopes still require the evaluation checks in `/audit`.
 
-Output: a "Critique findings" section appended to `pitch.md` with severity / type / suggested addition.
+Each perspective receives the current `pitch.md`. Output: a "Critique findings" section appended to `pitch.md` with severity / type / suggested addition (table format in `.claude/skills/critique/SKILL.md`).
+
+The user reviews findings before the bet and chooses per finding: **Address** (revise the pitch, loop in `/shape`), **Acknowledge** (accept it and bet anyway) or **Override** (reject it). Acknowledge and Override log their reason in the pitch's "Bet decision" section.
 
 ### 7. Bet decision (three outcomes)
 
@@ -95,7 +94,7 @@ For a small task or a user rejection mid-flow, `/shape-lite` (`.claude/skills/sh
 
 ## Output
 
-- `.project/pitches/{slug}/pitch.md` (≤500 tokens for small-batch, ≤900 for big-batch, ≤1500 for epic-with-decomposition)
+- `.project/pitches/{slug}/pitch.md` from the template at `.project/pitches/_templates/pitch.md` (≤500 tokens for small-batch, ≤900 for big-batch, ≤1500 for epic-with-decomposition)
 - AI-prompt scopes: at least one golden case at `.project/evals/datasets/`
 
 ## Confirmation gate

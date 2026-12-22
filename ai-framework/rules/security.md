@@ -10,7 +10,7 @@
 
 Apply to every server-side handler (function, mutation, query, API route) and client component in
 this codebase. These rules are checked during the `/audit` phase by the `security-reviewer`
-subagent and enforced by the post-edit hook.
+subagent.
 
 **This file ships stack-agnostic on purpose.** The concrete auth API, validator syntax, and
 storage APIs depend on your backend/auth provider. `/setup` (or your own setup) should generate a
@@ -242,8 +242,7 @@ The `/audit` security-reviewer flags every pattern below. The optional post-edit
 ## 9. Scripts That Read or Write a Project Tree
 
 Applies to workflow scripts, hooks and reports that scan a project they did not author (doctor,
-`/state`, sync, compaction, collectors). Background:
-`.project/knowledge/patterns/a-report-over-an-untrusted-tree-runs-only-bundle-code.md`.
+`/state`, sync, compaction, collectors).
 
 ### ✅ Read through one guarded reader
 Refuse symlinks, non-regular files (a FIFO blocks forever), paths whose realpath leaves the
@@ -256,9 +255,7 @@ Unicode NFKC expands text up to about 18×. Prefer linear patterns and cap the s
 Resolve helper scripts from the running script's directory, never from the analyzed project.
 
 ### ✅ Parse and re-emit untrusted values; allow-list labels at ingest and again at render
-Never copy project text into CSS, SQL, a shell command or markup
-(`patterns/parse-untrusted-values-and-re-emit-them.md`,
-`patterns/allow-list-untrusted-labels-at-ingest-and-at-render.md`).
+Never copy project text into CSS, SQL, a shell command or markup.
 
 ### ✅ Never copy error text into output; write atomically
 Keep the error code, not the message (absolute paths, file fragments). Write with a temp file
@@ -266,15 +263,13 @@ opened `wx` plus rename, through a resolver that refuses symlinked destinations.
 
 ### 🚫 Never let a helper's "absent" result stand for "refused"
 If a reader starts refusing symlinks or non-regular files, list every caller that writes on
-"absent" and give the refusal its own outcome
-(`issues/hardening-a-shared-reader-made-its-writer-destructive.md`).
+"absent" and give the refusal its own outcome.
 
 ### ✅ Resolve config only from a trusted root
 When invoking a tool over untrusted content, do not let the analyzed project choose which
 config file the tool reads. Config must come from the running tool's own root (the bundle
 that ships it), never from the project being scanned. Resolve via the trusted root, then
-re-validate as a subprocess before trusting the result. See
-`.project/knowledge/patterns/resolve-config-only-from-trusted-root.md`.
+re-validate as a subprocess before trusting the result.
 
 ---
 

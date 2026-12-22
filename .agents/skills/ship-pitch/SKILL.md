@@ -1,6 +1,6 @@
 ---
 name: ship-pitch
-description: Close a pitch cleanly after /audit passes. Final /verify gauntlet, pitch ↔ implementation reconciliation, knowledge extraction, status compaction.
+description: Close a pitch cleanly after /audit passes. Final verification, pitch ↔ implementation reconciliation, knowledge extraction, status compaction.
 ---
 
 # Ship pitch

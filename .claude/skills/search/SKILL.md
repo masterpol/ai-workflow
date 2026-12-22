@@ -7,7 +7,7 @@ description: Search knowledge graph, past sessions, ADRs, and requirements. Find
 
 > **Recommended capability profile:** `fast` — repository/graph search and ranking, no judgment. Select an available model using `ai-framework/integrations/harnesses.md`.
 
-> **Caveman mode:** resolve via `node ai-framework/scripts/skill-defaults.mts resolve-mode --phase utility --args-text "$ARGUMENTS"` (pass the raw, unparsed invocation text — the script extracts a `caveman=<mode>` token if present and ignores everything else; no `caveman=` mention is not an error, it just falls through to the instance/bundle default). If not `off` and the skill is installed and enabled (check `.project/skills/registry.json`), load it and follow it at that level before this skill's other instructions; pass the same resolved mode to any subagent this skill dispatches. If not installed, proceed normally — this is optional, never required.
+> **Caveman mode:** resolve with `node ai-framework/scripts/skill-defaults.mts resolve-mode --phase utility --args-text "$ARGUMENTS"` (the raw invocation text, as one argument). If the result is not `off` and the caveman skill is installed and enabled in `.project/skills/registry.json`, follow it at that level and pass the mode to every agent you dispatch; otherwise proceed normally.
 
 You are searching the project's accumulated knowledge to find relevant context.
 
@@ -37,7 +37,7 @@ Identify:
 #### All (default)
 Search across all sources, prioritize by relevance:
 1. Knowledge graph (patterns, decisions, entities, issues)
-2. Current feature's docs (requirement, design plan)
+2. Current pitch's docs (`pitch.md`, `plan.md`)
 3. ADRs
 4. Recent runs
 5. Other requirements
@@ -93,10 +93,6 @@ Found [N] results across [scopes searched]
 - [Title](path) — [one-line summary]
 ...
 
-### Search Tips
-- Narrow scope: `/search knowledge "query"`
-- Filter type: `/search runs "decision:topic"`
-- No results? Try broader terms or check spelling
 ```
 
 ### 5. Offer Actions
@@ -129,14 +125,9 @@ Would you like to:
 ```
 
 ## Search Tips
-- **Start broad**: General query across all sources
-- **Then narrow**: Scope to specific folder if too many results
-- **Use filters**: For specific types of information
-- **Check knowledge first**: Often has the distilled answer
+- Start broad across all sources, then narrow the scope or add a filter. No results: try broader terms.
+- Check knowledge first; it often has the distilled answer.
 
 ## Important Rules
-- **Summarize, don't dump** — show relevant snippets, not full files
-- **Rank by relevance** — most useful results first
-- **Offer to read full** — if user wants more detail
-- **Note freshness** — indicate if results are old
-- **Handle no results** — suggest alternative queries
+- Show relevant snippets ranked by relevance, not full files; offer to read a result in full.
+- Say when a result is old.

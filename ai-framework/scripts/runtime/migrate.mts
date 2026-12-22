@@ -178,6 +178,35 @@ function addMissingHooks(instance: Record<string, unknown>, source: unknown): bo
   return changed;
 }
 
+/**
+ * Raises the timeout of an instance hook whose command is byte-identical to the bundle's own command for the same
+ * event and matcher, when the bundle now ships a longer one (the Orca start budget grew from 8 s to 12 s). A
+ * customized command, a missing timeout and a timeout already at or above the bundle's are left as found.
+ */
+function raiseOwnTimeouts(instance: Record<string, unknown>, source: unknown): boolean {
+  if (!isRecord(source) || !isRecord(source.hooks) || !isRecord(instance.hooks)) return false;
+  let changed = false;
+  for (const [event, groups] of Object.entries(source.hooks)) {
+    const present = instance.hooks[event];
+    if (!Array.isArray(groups) || !Array.isArray(present)) continue;
+    for (const group of groups) {
+      if (!isRecord(group) || !Array.isArray(group.hooks)) continue;
+      for (const shipped of group.hooks) {
+        if (!isRecord(shipped) || typeof shipped.command !== "string" || typeof shipped.timeout !== "number" || !groupScripts(shipped).size) continue;
+        for (const existing of present) {
+          if (!isRecord(existing) || existing.matcher !== group.matcher || !Array.isArray(existing.hooks)) continue;
+          for (const hook of existing.hooks) {
+            if (!isRecord(hook) || hook.command !== shipped.command || typeof hook.timeout !== "number" || hook.timeout >= shipped.timeout) continue;
+            hook.timeout = shipped.timeout;
+            changed = true;
+          }
+        }
+      }
+    }
+  }
+  return changed;
+}
+
 /** The bundle's own copy of an instance hook file; absent means nothing to add. */
 function sourceHooks(source: string, relative: string, deps: RuntimeDeps): unknown {
   let file: string;
@@ -216,8 +245,10 @@ export function migrateInstanceEntries(root: string, sourceRoot: string, apply: 
           if (retired.manual) result.push({ path: relative, status: "manual", reason: "a wrapped or compound hook still runs the retired token collector; remove it manually" });
           const migration = migrateHooks(config.hooks, source, deps);
           if (migration.manual) result.push({ path: relative, status: "manual", reason: "custom hook command or missing replacement; merge that hook manually" });
-          const added = addMissingHooks(config, sourceHooks(source, relative, deps));
-          if (!retired.changed && !migration.changed && !added) continue;
+          const shipped = sourceHooks(source, relative, deps);
+          const added = addMissingHooks(config, shipped);
+          const raised = raiseOwnTimeouts(config, shipped);
+          if (!retired.changed && !migration.changed && !added && !raised) continue;
         }
         after = `${JSON.stringify(parsed, null, 2)}\n`;
       } else after = replace(before, source, deps);

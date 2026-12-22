@@ -72,7 +72,7 @@ function makeDeps(files: Record<string, string>, script: (call: Call) => RunResu
     crypto: { sha256Hex: unsupported },
     os: { tmpdir: unsupported, platform: () => "test" },
     clock: { now: () => 0, monotonicMs: () => 0 },
-    io: { stdout: { write: (text) => { out.push(text); } }, stderr: { write: (text) => { err.push(text); } } },
+    io: { stdout: { write: (text) => { out.push(text); }, isTTY: true }, stderr: { write: (text) => { err.push(text); } } },
     proc: { argv: [], env, execPath: "/bin/runtime", cwd: () => ROOT },
   };
   return { deps, out, err, calls };
@@ -528,6 +528,7 @@ test("parser probes are bounded and all settle exactly once before validation co
   const finished: string[] = [];
   const run = makeDeps(files, async (call) => {
     if (!call.args.includes("-e")) return healthy(call);
+    if (call.args.slice(call.args.indexOf("-e") + 2).length > 1) return ok(""); // the batch clears nothing here, so every file gets its own probe
     active++;
     peak = Math.max(peak, active);
     await new Promise<void>((resolve) => setImmediate(resolve));
@@ -540,7 +541,50 @@ test("parser probes are bounded and all settle exactly once before validation co
   assert.ok(peak >= 2 && peak <= 4);
   assert.equal(finished.length, 12);
   assert.equal(new Set(finished).size, 12);
-  assert.equal(run.calls.filter((call) => call.args.includes("-e")).length, 12);
+  assert.equal(run.calls.filter((call) => call.args.includes("-e")).length, 13);
+});
+
+test("one batch process clears the files it lists; only the rest are probed alone", async () => {
+  const files = baseFiles();
+  for (let index = 0; index < 3; index++) files["ai-framework/scripts/probe-" + index + ".mts"] = "export {};";
+  const run = makeDeps(files, (call) => {
+    if (!call.args.includes("-e")) return healthy(call);
+    const named = call.args.slice(call.args.indexOf("-e") + 2);
+    return named.length > 1 ? ok(JSON.stringify({ parsed: named.map((_, index) => index).filter((index) => !named[index].endsWith("probe-1.mts")) })) : { ...ok(""), status: 1, stderr: "SyntaxError" };
+  });
+  assert.equal(await main(["--json"], run.deps, libs), 1);
+  const probes = run.calls.filter((call) => call.args.includes("-e"));
+  assert.equal(probes.length, 2);
+  assert.ok(probes[1].args.at(-1)!.endsWith("probe-1.mts"));
+  const report = JSON.parse(run.out.join("")) as Report;
+  assert.deepEqual(report.results.filter((item) => item.name.endsWith("probe-1.mts")), [{ status: "fail", name: "ai-framework/scripts/probe-1.mts", detail: "does not parse (parse check exited with code 1)" }]);
+  assert.ok(report.results.some((item) => item.name === "TypeScript entries" && item.status === "pass"));
+});
+
+test("passing lines are hidden from a pipe, shown on a terminal and with --verbose", async () => {
+  const run = async (argv: string[], tty: boolean): Promise<string> => {
+    const made = makeDeps(baseFiles(), healthy);
+    (made.deps.io.stdout as { isTTY: boolean }).isTTY = tty;
+    await main(argv, made.deps, libs);
+    return made.out.join("");
+  };
+  const piped = await run([], false);
+  assert.doesNotMatch(piped, /^PASS /m);
+  assert.match(piped, /^(\d+) passing checks hidden; --verbose shows them\.\nValidated \1 checks\./m);
+  assert.match(piped, /Setup status: /);
+  const verbose = await run(["--verbose"], false);
+  assert.match(verbose, /^PASS /m);
+  assert.doesNotMatch(verbose, /passing checks hidden/);
+  const terminal = await run(["--no-color"], true);
+  assert.match(terminal, /^PASS /m);
+  assert.doesNotMatch(terminal, /passing checks hidden/);
+});
+
+test("colour is off when stdout is not a terminal", async () => {
+  const piped = makeDeps(baseFiles(), healthy);
+  (piped.deps.io.stdout as { isTTY: boolean }).isTTY = false;
+  await main([], piped.deps, libs);
+  assert.ok(!piped.out.join("").includes("\u001b["));
 });
 
 test("parser process failures retain safe diagnostics rather than claiming syntax errors", async () => {

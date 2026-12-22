@@ -8,7 +8,7 @@ profile: standard
 
 > **Recommended capability profile:** `standard`. Select an available model using `ai-framework/integrations/harnesses.md`.
 
-> **Caveman mode:** Resolve with `node ai-framework/scripts/skill-defaults.mts resolve-mode --phase utility --args-text "$ARGUMENTS"`. Pass the raw invocation text as one argument without interpreting it as shell code. If the resolved mode is enabled and the skill is installed and enabled in `.project/skills/registry.json`, follow that mode in conversation. Otherwise proceed normally. Write project files in normal prose.
+> **Caveman mode:** resolve with `node ai-framework/scripts/skill-defaults.mts resolve-mode --phase utility --args-text "$ARGUMENTS"` (the raw invocation text, as one argument). If the result is not `off` and the caveman skill is installed and enabled in `.project/skills/registry.json`, follow it at that level and pass the mode to every agent you dispatch; otherwise proceed normally.
 
 ## Start and route check
 

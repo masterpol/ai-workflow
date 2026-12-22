@@ -1,1 +1,5 @@
 graphify-out/graph.json merge=graphify
+# The release archive is the install source: this repository's own records and built graph stay out of it.
+.project/ export-ignore
+graphify-out/ export-ignore
+critique-out/ export-ignore

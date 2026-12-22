@@ -30,6 +30,11 @@ export async function execute(script: string, argv: string[], main: ScriptMain, 
 /** A library import has no CLI side effects. Each executable calls this once. */
 export function runDirect(moduleUrl: string, main: ScriptMain): void {
   if (!isDirect(moduleUrl)) return;
+  // A reader such as `head` closes the pipe early: stop quietly instead of printing an EPIPE stack.
+  process.stdout.on("error", (error: Error & { code?: string }) => {
+    if (error.code === "EPIPE") process.exit(0);
+    throw error;
+  });
   execute(fileURLToPath(moduleUrl), process.argv.slice(2), main).then(
     (code) => { process.exitCode = code; },
     (error: unknown) => { process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`); process.exitCode = 1; },

@@ -6,7 +6,7 @@ description: Pre-bet red-team via parallel perspective subagents. Runs automatic
 # Critique
 
 Pre-bet step inside `/shape`. See `ai-framework/workflow/phases/0-shape.md` activity #6.
-> **Caveman mode:** resolve via `node ai-framework/scripts/skill-defaults.mts resolve-mode --phase critique --args-text "$ARGUMENTS"` (pass the raw, unparsed invocation text — the script extracts a `caveman=<mode>` token if present and ignores everything else; no `caveman=` mention is not an error, it just falls through to the instance/bundle default). If not `off` and the skill is installed and enabled (check `.project/skills/registry.json`), load it and follow it at that level before this phase's other instructions; pass the same resolved mode to any subagent this phase dispatches. If not installed, proceed normally — this is optional, never required.
+> **Caveman mode:** resolve with `node ai-framework/scripts/skill-defaults.mts resolve-mode --phase critique --args-text "$ARGUMENTS"` (the raw invocation text, as one argument). If the result is not `off` and the caveman skill is installed and enabled in `.project/skills/registry.json`, follow it at that level and pass the mode to every agent you dispatch; otherwise proceed normally.
 
 
 ## When to use
@@ -18,15 +18,7 @@ Pre-bet step inside `/shape`. See `ai-framework/workflow/phases/0-shape.md` acti
 
 ## Perspective subagents (parallel fan-out)
 
-| Perspective | Triggers | Profile |
-|---|---|---|
-| `knowledge-historian` | always | fast |
-| `skeptic` | always | standard |
-| `appetite-auditor` | always | fast |
-| `cross-pitch-projector` | ≥2 active pitches | fast |
-| `eval-regression-projector` | AI-prompt scopes | standard |
-
-Each receives the current `pitch.md` as input. Each returns structured findings.
+Dispatch the perspectives whose trigger applies, at the profile listed, from the table in `ai-framework/workflow/phases/0-shape.md` §6. Each receives the current `pitch.md` and returns structured findings.
 
 ## Output
 
@@ -37,8 +29,8 @@ A "Critique findings" section appended to `pitch.md`:
 
 | ID | Perspective | Severity | Type | Suggestion |
 |----|-------------|----------|------|------------|
-| C1 | knowledge-historian | medium | missed-knowledge | Reference `issues/wizard-lossy-round-trip` for echo-back rule |
-| C2 | skeptic | high | rabbit-hole | Mobile sheet auto-open is a render-cycle trap — see `useState-during-render` |
+| C1 | knowledge-historian | medium | missed-knowledge | Reference `issues/<entry-id>` for <rule> |
+| C2 | skeptic | high | rabbit-hole | <unnamed risk> — see `patterns/<entry-id>` |
 | C3 | appetite-auditor | high | scope-overrun | Projected 22 files for big-batch (cap 15); decompose recommended |
 ```
 

@@ -3,7 +3,8 @@ import { runDirect } from "../../scripts/runtime/cli.mts";
 import { orcaMultiAgentEnabled } from "../../scripts/runtime/select.mts";
 import type { RuntimeDeps } from "../../scripts/runtime/types.mts";
 
-const DEADLINE_MS = 5000;
+const DEADLINE_MS = 9000;
+const DECISION_MS = 8000;
 // Ordinary prompts and unrelated skills can carry large pastes; only a phase invocation's arguments are size-limited.
 const MAX_INPUT_BYTES = 4 * 1024 * 1024;
 const MAX_ARGS_BYTES = 64 * 1024;
@@ -53,7 +54,7 @@ export async function main(_argv: string[], deps: RuntimeDeps): Promise<number> 
     const remaining = Math.floor(end - deps.clock.perfNowMs());
     if (remaining < 1) return block("timeout");
     const decision = decideStart({ root, phase, vendor: "claude", argsText,
-      deps, deadlineMs: Math.min(4000, remaining) });
+      deps, deadlineMs: Math.min(DECISION_MS, remaining) });
     // Synchronous probes cannot yield to the timer; check elapsed time before any success output.
     if (deps.clock.perfNowMs() >= end) return block("timeout");
     if (decision.state === "blocked") { deps.io.stderr.write(decision.line + "\n"); return 2; }

@@ -189,14 +189,14 @@ test("accepts a runtime newer than the supported floor, coordinator and worker s
 });
 
 test("caps every probe by one cumulative deadline", (t) => {
-  const f = fixture(t); f.state.advance = 1100;
+  const f = fixture(t); f.state.advance = 2200;
   assert.equal(decideStart(f.options).reason, "timeout");
-  assert.deepEqual(f.state.calls.map((call) => call.options.timeout), [4000, 2900, 1800, 700]);
+  assert.deepEqual(f.state.calls.map((call) => call.options.timeout), [5000, 5000, 3600, 1400]);
   assert.ok(f.state.calls.every((call) => call.options.timeout > 0));
 });
 
 test("includes identity lookup in the same deadline", (t) => {
-  const f = fixture(t); f.state.advance = 1000;
+  const f = fixture(t); f.state.advance = 2000;
   assert.equal(decideStart({ ...f.options, terminalHandle: "coordinator" }).reason, "timeout");
   assert.equal(f.state.calls.length, 4);
 });
@@ -311,7 +311,7 @@ test("uses only bounded synchronous RuntimeDeps probes when no run override is s
   const f = fixture(t);
   f.deps.child.runSync = (command, args, options = {}) => {
     assert.equal(options.shell, false);
-    assert.ok(options.timeoutMs && options.timeoutMs <= 4000);
+    assert.ok(options.timeoutMs && options.timeoutMs <= 8000);
     assert.equal(options.maxBufferBytes, 256 * 1024);
     assert.equal(options.killSignal, "SIGKILL");
     const receipt = f.run(command, args, { cwd: options.cwd ?? "", env: options.env ?? {}, shell: false,

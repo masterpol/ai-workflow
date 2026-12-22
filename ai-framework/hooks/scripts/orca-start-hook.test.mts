@@ -39,7 +39,7 @@ console.log(JSON.stringify(value));
   for (const key of ["ORCA_TERMINAL_HANDLE", "ORCA_DEV_REPO_ROOT", "ORCA_AGENT_SESSION_ID"]) delete env[key];
   function run(input: unknown, overrides: Record<string, string | undefined> = {}, entry = script) {
     return spawnSync(node, [...flags, entry], { cwd: root, env: { ...env, ...overrides },
-      input: typeof input === "string" ? input : JSON.stringify(input), encoding: "utf8", timeout: 10_000 });
+      input: typeof input === "string" ? input : JSON.stringify(input), encoding: "utf8", timeout: 15_000 });
   }
   return { root, env, run };
 }
@@ -76,7 +76,7 @@ test("configured hook forces Node when Bun is configured but missing", (t) => {
   rmSync(join(f.root, ".project/orchestration.json"));
   const run = (enabled: string) => spawnSync("/bin/sh", ["-c", command], {
     cwd: f.root, env: { ...f.env, AI_WORKFLOW_RUNNER: "bun", AI_WORKFLOW_ORCA_MULTI_AGENT: enabled },
-    input: JSON.stringify(skill()), encoding: "utf8", timeout: 10_000,
+    input: JSON.stringify(skill()), encoding: "utf8", timeout: 15_000,
   });
   const blocked = run("true");
   assert.equal(blocked.status, 2, blocked.stderr); assert.equal(blocked.stdout, "");
@@ -163,7 +163,7 @@ test("large unrelated skill arguments pass silently; phase arguments over 64 KiB
   assert.match(tooBig.stderr, /invalid-hook-input/);
 });
 
-test("script-owned 5000 ms deadline blocks stdin that never finishes", { timeout: 10_000 }, async (t) => {
+test("script-owned 9000 ms deadline blocks stdin that never finishes", { timeout: 15_000 }, async (t) => {
   const f = fixture(t);
   const started = performance.now();
   const child = spawnTestChild(node, [...flags, script], { cwd: f.root, env: f.env, stdio: "pipe" });
@@ -173,11 +173,11 @@ test("script-owned 5000 ms deadline blocks stdin that never finishes", { timeout
   child.stdout.on("data", (data: string) => { stdout += data; });
   child.stderr.on("data", (data: string) => { stderr += data; });
   const code = await new Promise<number | null>((resolveCode, reject) => {
-    const limit = setTimeout(() => { child.kill("SIGKILL"); reject(new Error("hook missed its deadline")); }, 7500);
+    const limit = setTimeout(() => { child.kill("SIGKILL"); reject(new Error("hook missed its deadline")); }, 12_000);
     child.on("error", reject); child.on("close", (status) => { clearTimeout(limit); resolveCode(status); });
   });
   assert.equal(code, 2); assert.equal(stdout, ""); assert.match(stderr, /not ready: timeout\./);
-  assert.ok(performance.now() - started < 7500);
+  assert.ok(performance.now() - started < 12_000);
 });
 
 test("synchronous probe timeout blocks within the hook budget", (t) => {
@@ -193,13 +193,13 @@ test("stdin and decision exceptions never expose private error messages", async 
   assert.equal(await main([], deps), 2); assert.deepEqual(deps.out, []); assert.doesNotMatch(deps.err.join(""), /private stdin/);
 });
 
-test("both hook configurations use the verified events and eight-second timeout", () => {
+test("both hook configurations use the verified events and twelve-second timeout", () => {
   for (const file of ["ai-framework/hooks/hooks.json", ".claude/settings.json"]) {
     const data = JSON.parse(readFileSync(join(repo, file), "utf8"));
     for (const [event, matcher] of [["PreToolUse", "Skill"], ["UserPromptExpansion", "*"]]) {
       const hook = data.hooks[event].find((entry: { matcher: string; hooks: { command: string }[] }) =>
         entry.matcher === matcher && entry.hooks.some((command) => command.command.includes("orca-start-hook.mts")));
-      assert.ok(hook, `${file}: ${event}`); assert.equal(hook.hooks[0].timeout, 8);
+      assert.ok(hook, `${file}: ${event}`); assert.equal(hook.hooks[0].timeout, 12);
       assert.equal(hook.hooks[0].command, 'AI_WORKFLOW_RUNNER=node node --experimental-strip-types --disable-warning=ExperimentalWarning "$CLAUDE_PROJECT_DIR/ai-framework/hooks/scripts/orca-start-hook.mts"');
       assert.ok(hook.description);
     }

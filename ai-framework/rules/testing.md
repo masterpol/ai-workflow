@@ -48,34 +48,6 @@ describe("<UnitName>", () => {
 ## Mocking Discipline
 
 - Check for an existing shared mock/fixture factory before writing an inline mock.
-
-## Guards and Fixes
-
-These clauses supersede ad-hoc handling. Where one came from a recorded issue or pattern, it links the
-entry under `.project/knowledge/`.
-
-- **Event units for completion evidence.** Hooks count completions by the lifecycle unit the
-  hook declares (e.g. `SubagentStop`, request completion). A hook that fires at *launch*
-  (lifecycle event fired before work is done) cannot count as a completion. Async-agent
-  launch events are recorded as model notes, never as completion rows; the matching
-  `SubagentStop` or completion event is what counts. See
-  `.project/knowledge/issues/async-agent-launch-hook-counted-as-completion.md`.
-- **macOS tmpdir realpath.** `os.tmpdir()` resolves through `/private/var` on macOS.
-  Helpers that hand callers a path (fixtures, scratch dirs, output files) MUST keep the
-  `mkdtempSync` result for `existsSync`/`statSync` checks. Callers that need the symlink-
-  resolved form must opt in explicitly (`{ resolve: true }`); the default keeps the alias so
-  exact-path assertions stay meaningful. See
-  `.project/knowledge/issues/macos-tmpdir-realpath-alias-breaks-path-assertions.md`.
-- **Prove a guard test with an in-memory mutant.** A guard test's value is the proof that it
-  actually guards: run it against an in-memory mutation of the thing it claims to catch and
-  confirm the test fails for the right reason. A guard test that passes against a planted
-  mutant has not earned its keep. See
-  `.project/knowledge/patterns/prove-a-guard-test-with-an-in-memory-mutant.md`.
-- **Schema bumps move with their dependents.** Bumping a schema or config version constant
-  changes the emitter, the reader's refusal text/regex, any migrator and every fixture literal
-  in the same commit (`grep -rn "schemaVersion: <old>"`). Run the whole suite before marking the
-  scope done; a scope closed with a red suite hands the red to the next pitch. See
-  `.project/knowledge/issues/a-schema-version-bump-left-98-stale-tests-and-the-migrator-on-the-old-version.md`.
 - Only write inline mocks when the test needs custom behavior (specific return values, spy
   references).
 - When 2+ tests need the same mock, promote it to a shared factory.
@@ -83,6 +55,29 @@ entry under `.project/knowledge/`.
   `eslint-plugin-react-hooks`), never name a mock variable `useXxx` — it will pattern-match as a
   hook call and produce lint/build failures that don't show up when just running tests. Use
   `xxxMock` or `mockedXxx` instead.
+
+## Guards and Fixes
+
+These clauses supersede ad-hoc handling.
+
+- **Event units for completion evidence.** Hooks count completions by the lifecycle unit the
+  hook declares (e.g. `SubagentStop`, request completion). A hook that fires at *launch*
+  (lifecycle event fired before work is done) cannot count as a completion. Async-agent
+  launch events are recorded as model notes, never as completion rows; the matching
+  `SubagentStop` or completion event is what counts.
+- **macOS tmpdir realpath.** `os.tmpdir()` resolves through `/private/var` on macOS.
+  Helpers that hand callers a path (fixtures, scratch dirs, output files) MUST keep the
+  `mkdtempSync` result for `existsSync`/`statSync` checks. Callers that need the symlink-
+  resolved form must opt in explicitly (`{ resolve: true }`); the default keeps the alias so
+  exact-path assertions stay meaningful.
+- **Prove a guard test with an in-memory mutant.** A guard test's value is the proof that it
+  actually guards: run it against an in-memory mutation of the thing it claims to catch and
+  confirm the test fails for the right reason. A guard test that passes against a planted
+  mutant has not earned its keep.
+- **Schema bumps move with their dependents.** Bumping a schema or config version constant
+  changes the emitter, the reader's refusal text/regex, any migrator and every fixture literal
+  in the same commit (`grep -rn "schemaVersion: <old>"`). Run the whole suite before marking the
+  scope done; a scope closed with a red suite hands the red to the next pitch.
 
 ## Verification Discipline: a green build is evidence of nothing specific
 
